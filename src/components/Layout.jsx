@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 
-// 회원 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
-function AccountMenu({ isAdmin, logout }) {
+// 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
+// 비회원은 로그인·회원가입, 회원은 마이페이지·로그아웃(관리자는 관리자 메뉴 추가).
+// 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
+function AccountMenu({ isMember, isAdmin, logout }) {
+  const location = useLocation()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -18,16 +21,24 @@ function AccountMenu({ isAdmin, logout }) {
   const done = () => setOpen(false)
   return (
     <div className="account-menu" ref={ref} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
-      <button type="button" className="icon-button" aria-label="내 계정 메뉴" aria-expanded={open}
+      <button type="button" className="icon-button" aria-label={isMember ? '내 계정 메뉴' : '로그인·회원가입 메뉴'} aria-expanded={open}
         aria-controls="account-menu-list" onClick={() => setOpen((v) => !v)}>
         <UserIcon />
       </button>
       {open && (
         <ul id="account-menu-list" className="account-menu-list">
-          <li><Link to="/my" onClick={done}>마이페이지</Link></li>
-          <li><Link to="/orders" onClick={done}>주문 내역</Link></li>
-          {isAdmin && <li><Link to="/admin/products" onClick={done}>관리자</Link></li>}
-          <li><button type="button" onClick={() => { done(); logout() }}>로그아웃</button></li>
+          {isMember ? (
+            <>
+              <li><Link to="/my" onClick={done}>마이페이지</Link></li>
+              {isAdmin && <li><Link to="/admin/products" onClick={done}>관리자</Link></li>}
+              <li><button type="button" onClick={() => { done(); logout() }}>로그아웃</button></li>
+            </>
+          ) : (
+            <>
+              <li><Link to="/login" state={{ from: location.pathname + location.search }} onClick={done}>로그인</Link></li>
+              <li><Link to="/login" state={{ from: location.pathname + location.search, signup: true }} onClick={done}>회원가입</Link></li>
+            </>
+          )}
         </ul>
       )}
     </div>
@@ -64,9 +75,7 @@ function Header() {
           </button>
           <Link className="icon-button" to="/wishlist" aria-label="찜 목록"><HeartIcon /></Link>
           <Link className="icon-button" to="/cart" aria-label="장바구니"><BagIcon /></Link>
-          {isMember
-            ? <AccountMenu isAdmin={isAdmin} logout={logout} />
-            : <Link className="icon-button" to="/login" aria-label="로그인"><UserIcon /></Link>}
+          <AccountMenu isMember={isMember} isAdmin={isAdmin} logout={logout} />
         </div>
       </div>
       {searchOpen && (

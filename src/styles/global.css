@@ -355,5 +355,8 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 }
 
 @media (max-width: 480px) {
+  .brand { font-size: 1rem; letter-spacing: .1em; }
+  .bar { gap: 8px 8px; }
+  .icon-button { width: 32px; height: 32px; }
   .product-grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -18,7 +18,10 @@ export default function LoginPage() {
   return (
     <Page>
       <section className="narrow">
-        <PageHeader title="소셜 로그인" desc="카카오 또는 구글 계정으로 로그인합니다. 처음이면 추가 정보를 입력합니다." crumb="회원" />
+        {/* 회원가입도 같은 소셜 로그인으로 시작한다. 처음 로그인하면 추가 정보 입력(A-02)으로 이동한다. */}
+        {state?.signup
+          ? <PageHeader title="회원가입" desc="카카오 또는 구글 계정으로 가입합니다. 가입 후 추가 정보를 입력합니다." crumb="회원" />
+          : <PageHeader title="소셜 로그인" desc="카카오 또는 구글 계정으로 로그인합니다. 처음이면 추가 정보를 입력합니다." crumb="회원" />}
         {suspended && <div className="notice warn">이용이 정지된 계정입니다. 사유: {suspended}</div>}
         <div className="panel stack">
           <Button onClick={() => start('kakao')}>카카오로 계속하기</Button>
