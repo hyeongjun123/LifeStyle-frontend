@@ -13,6 +13,7 @@ export default defineConfig({
       '/api': backend,
       '/oauth2': backend,
       '/login/oauth2': backend,
+      '/images': backend, // 상품·리뷰 이미지 (백엔드 WebConfig가 업로드 폴더에서 응답)
     },
   },
 })
