@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { sampleAccountSummary } from '../data/sampleAccount.js'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
-// 비회원은 로그인·회원가입, 회원은 마이페이지·로그아웃(관리자는 관리자 메뉴 추가).
+// 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃(관리자는 관리자 메뉴 추가).
 // 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
-function AccountMenu({ isMember, isAdmin, logout }) {
+function AccountMenu({ me, isMember, isAdmin, logout, summary }) {
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -19,36 +20,52 @@ function AccountMenu({ isMember, isAdmin, logout }) {
   }, [open])
 
   const done = () => setOpen(false)
+  const from = location.pathname + location.search
   return (
     <div className="account-menu" ref={ref} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
-      <button type="button" className="icon-button" aria-label={isMember ? '내 계정 메뉴' : '로그인·회원가입 메뉴'} aria-expanded={open}
-        aria-controls="account-menu-list" onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="icon-button" aria-label={isMember ? '내 계정 메뉴' : '로그인·회원가입 메뉴'}
+        aria-expanded={open} aria-controls="account-menu-panel" onClick={() => setOpen((v) => !v)}>
         <UserIcon />
       </button>
       {open && (
-        <ul id="account-menu-list" className="account-menu-list">
+        <div id="account-menu-panel" className="account-panel">
           {isMember ? (
             <>
-              <li><Link to="/my" onClick={done}>마이페이지</Link></li>
-              {isAdmin && <li><Link to="/admin/products" onClick={done}>관리자</Link></li>}
-              <li><button type="button" onClick={() => { done(); logout() }}>로그아웃</button></li>
+              <div className="account-panel-head">
+                <strong>{me.nickname || '회원'} 님</strong>
+                <span>AI 검색·피팅 오늘 <b>{summary.aiRemaining}회</b> 남음</span>
+              </div>
+              <ul>
+                <li><Link to="/my" onClick={done}>마이페이지</Link></li>
+                <li><Link to="/orders" onClick={done}>주문·배송 조회
+                  {summary.activeOrders > 0 && <span className="count"><span className="sr">진행 중 </span>{summary.activeOrders}<span className="sr">건</span></span>}</Link></li>
+                <li><Link to="/wishlist" onClick={done}>찜 목록<span className="count muted-count"><span className="sr">, </span>{summary.wishCount}<span className="sr">개</span></span></Link></li>
+                {isAdmin && <li><Link to="/admin/products" onClick={done}>관리자</Link></li>}
+              </ul>
+              <ul>
+                <li><button type="button" onClick={() => { done(); logout() }}>로그아웃</button></li>
+              </ul>
             </>
           ) : (
             <>
-              <li><Link to="/login" state={{ from: location.pathname + location.search }} onClick={done}>로그인</Link></li>
-              <li><Link to="/login" state={{ from: location.pathname + location.search, signup: true }} onClick={done}>회원가입</Link></li>
+              <p className="account-panel-head">로그인하고 AI 검색과<br />가상 피팅을 이용해 보세요</p>
+              <div className="account-panel-actions">
+                <Link className="btn" to="/login" state={{ from }} onClick={done}>로그인</Link>
+                <Link to="/login" state={{ from, signup: true }} onClick={done}>회원가입</Link>
+              </div>
             </>
           )}
-        </ul>
+        </div>
       )}
     </div>
   )
 }
 
 function Header() {
-  const { isMember, isAdmin, logout } = useAuth()
+  const { me, isMember, isAdmin, logout } = useAuth()
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
+  const summary = sampleAccountSummary // API 연결 전 샘플 값
   const [searchOpen, setSearchOpen] = useState(false)
 
   // 일반 키워드 검색(S-02). AI 검색은 메인 화면의 AI 검색창에서 한다.
@@ -74,8 +91,12 @@ function Header() {
             {searchOpen ? <CloseIcon /> : <SearchIcon />}
           </button>
           <Link className="icon-button" to="/wishlist" aria-label="찜 목록"><HeartIcon /></Link>
-          <Link className="icon-button" to="/cart" aria-label="장바구니"><BagIcon /></Link>
-          <AccountMenu isMember={isMember} isAdmin={isAdmin} logout={logout} />
+          <Link className="icon-button cart-button" to="/cart"
+            aria-label={isMember && summary.cartCount > 0 ? `장바구니, ${summary.cartCount}개 담김` : '장바구니'}>
+            <BagIcon />
+            {isMember && summary.cartCount > 0 && <span className="cart-badge" aria-hidden="true">{summary.cartCount}</span>}
+          </Link>
+          <AccountMenu me={me} isMember={isMember} isAdmin={isAdmin} logout={logout} summary={summary} />
         </div>
       </div>
       {searchOpen && (

@@ -79,29 +79,56 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .icon-button[aria-expanded="true"] { color: var(--brass); }
 
 .account-menu { position: relative; }
-.account-menu-list {
+.account-panel {
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  min-width: 160px;
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
+  width: 240px;
   background: #fbf9f4;
   border: 1px solid var(--line);
   box-shadow: 0 12px 28px rgba(23, 23, 26, .08);
+  font-size: .93rem;
 }
-.account-menu-list a, .account-menu-list button {
-  display: block;
+.account-panel-head { margin: 0; padding: 16px 18px 14px; border-bottom: 1px solid var(--line); line-height: 1.5; color: #4a4640; }
+.account-panel-head strong { display: block; font-family: var(--serif); font-size: 1.1rem; font-weight: 500; color: var(--ink); }
+.account-panel-head span { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); }
+.account-panel-head b { color: var(--brass); font-weight: 700; }
+.account-panel ul { margin: 0; padding: 6px 0; list-style: none; }
+.account-panel ul + ul { border-top: 1px solid var(--line); }
+.account-panel ul a, .account-panel ul button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   width: 100%;
   padding: 9px 18px;
   border: 0;
   background: transparent;
   color: var(--ink);
   text-align: left;
-  font-size: .93rem;
 }
-.account-menu-list a:hover, .account-menu-list button:hover { background: var(--surface); color: var(--brass); text-decoration: none; }
+.account-panel ul a:hover, .account-panel ul button:hover { background: var(--surface); color: var(--brass); text-decoration: none; }
+.account-panel .count { min-width: 22px; padding: 0 7px; border-radius: 11px; background: var(--brass); color: #fff; font-size: .78rem; line-height: 20px; text-align: center; }
+.account-panel .muted-count { background: transparent; color: var(--muted); padding: 0; }
+.account-panel-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 16px; }
+.account-panel-actions .btn { flex: 1; min-height: 38px; }
+.account-panel-actions a:not(.btn) { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+.cart-button { position: relative; }
+.cart-badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--brass);
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
 
 .header-search { border-top: 1px solid var(--line); background: var(--paper); }
 .header-search form { display: flex; align-items: center; gap: 14px; min-height: 64px; color: var(--muted); }
