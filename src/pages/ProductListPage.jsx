@@ -73,7 +73,7 @@ function RangeFilter({ kind, params, onApply }) {
   )
 }
 
-function ChipGroup({ title, name, options, selected, onToggle, counts }) {
+function ChipGroup({ title, name, options, selected, onToggle }) {
   if (options.length === 0) return null
   return (
     <fieldset className="filter-group">
@@ -82,7 +82,7 @@ function ChipGroup({ title, name, options, selected, onToggle, counts }) {
         {options.map((o) => (
           <label key={o} className="filter-chip">
             <input type="checkbox" name={name} className="sr" checked={selected.includes(o)} onChange={() => onToggle(o)} />
-            <span>{o}{counts && <span className="chip-count"> {counts[o]}</span>}</span>
+            <span>{o}</span>
           </label>
         ))}
       </div>
@@ -114,9 +114,8 @@ export default function ProductListPage() {
   const showClothes = category !== 'furniture'
 
   // 선택지는 지금 카테고리의 상품에서 뽑는다
-  // 종류는 상품이 없어도 DB 하위 카테고리를 모두 보여 준다 (개수 0으로 표시)
+  // 종류는 상품이 없어도 DB 하위 카테고리를 모두 보여 준다
   const typeOptions = (category === 'all' ? [...subCategories.clothes, ...subCategories.furniture] : subCategories[category]).map((c) => c.name)
-  const typeCounts = Object.fromEntries(typeOptions.map((t) => [t, inCategory.filter((p) => p.type === t).length]))
   const colorOptions = uniq(inCategory.map((p) => p.color))
   const materialOptions = uniq(inCategory.flatMap((p) => p.materials))
   const sizeOptions = uniq(inCategory.flatMap((p) => p.sizes))
@@ -190,7 +189,7 @@ export default function ProductListPage() {
             <h2>필터{activeCount > 0 && <span className="count-dot">{activeCount}</span>}</h2>
             <button type="button" className="link" disabled={!activeCount} onClick={reset}>초기화</button>
           </div>
-          <ChipGroup title="종류" name="type" options={typeOptions} counts={typeCounts} selected={sel.type} onToggle={toggleIn('type')} />
+          <ChipGroup title="종류" name="type" options={typeOptions} selected={sel.type} onToggle={toggleIn('type')} />
           <fieldset className="filter-group">
             <legend>가격 (원)</legend>
             <RangeFilter key={`price-${params.get('minPrice')}-${params.get('maxPrice')}`} kind="price" params={params} onApply={update} />
