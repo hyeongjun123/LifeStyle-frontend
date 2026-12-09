@@ -44,6 +44,3 @@ export const subCategories = {
 // 사이즈 = DB tblSize. 상의·하의에 따라 고를 수 있는 값
 export const sizesByKind = { TOP: ['S', 'M', 'L', 'XL', 'FREE'], BOTTOM: ['28', '30', '32', '34', 'FREE'] }
 export const kindOf = (type) => subCategories.clothes.find((c) => c.name === type)?.kind ?? null
-// 화면에서 하위 카테고리를 DB 정렬 순서(의류 → 가구)로 보여 줄 때 쓴다
-const typeSequence = [...subCategories.clothes, ...subCategories.furniture].map((c) => c.name)
-export const byTypeOrder = (a, b) => typeSequence.indexOf(a) - typeSequence.indexOf(b)
