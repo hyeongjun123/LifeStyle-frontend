@@ -76,7 +76,7 @@ export default function CartPage() {
       <header className="cart-head">
         <p className="eyebrow">Cart</p>
         <h1>장바구니</h1>
-        <p className="muted">담은 상품 {items.length}개 · 총 {totalQuantity(items)}점 · 의류와 가구 모두 무료 배송이에요.</p>
+        <p className="muted">담은 상품 총 {totalQuantity(items)}개 · 의류와 가구 모두 무료 배송이에요.</p>
       </header>
 
       <div className="cart-layout">
@@ -137,7 +137,7 @@ export default function CartPage() {
         <aside className="cart-summary" aria-labelledby="cart-summary-title">
           <h2 id="cart-summary-title">주문 예상 금액</h2>
           <dl>
-            <div><dt>선택한 상품</dt><dd>{selected.length}개 · {totalQuantity(selected)}점</dd></div>
+            <div><dt>선택한 상품</dt><dd>{totalQuantity(selected)}개</dd></div>
             <div><dt>상품 금액</dt><dd>{won(amount)}</dd></div>
             <div><dt>배송비</dt><dd>무료</dd></div>
             <div className="cart-total"><dt>결제 예정 금액</dt><dd>{won(amount)}</dd></div>
