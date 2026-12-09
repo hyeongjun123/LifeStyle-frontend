@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './auth/guards.jsx'
 import Layout from './components/Layout.jsx'
+import MyLayout from './components/MyLayout.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPage from './pages/MyPage.jsx'
@@ -31,15 +32,19 @@ export default function App() {
           <Route path="placement/:productId" element={P('F-03 / F-04', '가상 가구 배치 · 추가 기능', 'F-FUR-01', 'F-FUR-02', 'F-FUR-04', 'F-FUR-05', 'F-FUR-07', 'F-FUR-08', 'F-FUR-09', 'F-FUR-10')} />
           <Route path="cart" element={P('S-04', '장바구니', 'F-CRT-02', 'F-CRT-03', 'F-CRT-04', 'F-CRT-05')} />
           <Route path="checkout" element={P('S-05', '주문서', 'F-ORD-01', 'F-ORD-02', 'F-ORD-03', 'F-MYP-07')} />
-          <Route path="orders" element={P('S-07', '주문 내역', 'F-MYP-03')} />
-          <Route path="orders/:orderId" element={P('S-08', '주문 상세', 'F-MYP-04', 'F-REV-02', 'F-ORD-05')} />
           <Route path="orders/:orderId/complete" element={P('S-06', '주문 완료', 'F-ORD-04')} />
           <Route path="orders/:orderId/cancel" element={P('S-09', '주문 취소·사유 선택', 'F-ORD-05', 'F-ORD-07')} />
           <Route path="orders/:orderId/items/:orderItemId/review" element={P('U-03', '리뷰 관리', 'F-REV-02', 'F-REV-03', 'F-REV-04')} />
-          <Route path="wishlist" element={P('U-01', '찜 목록', 'F-WIS-02', 'F-WIS-03')} />
-          <Route path="my" element={<MyPage />} />
-          <Route path="my/edit" element={P('U-04', '회원 정보 수정', 'F-MYP-02')} />
-          <Route path="my/addresses" element={P('U-05', '배송지 관리', 'F-MYP-06')} />
+
+          {/* 마이페이지 영역: 왼쪽 탭 메뉴(MyLayout) 안에서 열린다 */}
+          <Route element={<MyLayout />}>
+            <Route path="my" element={<MyPage />} />
+            <Route path="orders" element={P('S-07', '주문 내역', 'F-MYP-03')} />
+            <Route path="orders/:orderId" element={P('S-08', '주문 상세', 'F-MYP-04', 'F-REV-02', 'F-ORD-05')} />
+            <Route path="wishlist" element={P('U-01', '찜 목록', 'F-WIS-02', 'F-WIS-03')} />
+            <Route path="my/edit" element={P('U-04', '회원 정보 수정', 'F-MYP-02')} />
+            <Route path="my/addresses" element={P('U-05', '배송지 관리', 'F-MYP-06')} />
+          </Route>
         </Route>
 
         {/* 관리자 전용 */}

@@ -268,7 +268,21 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .wish-button:hover { background: var(--paper); }
 
 /* ── 마이페이지 (U-02) ─────────────────── */
-.my-page { max-width: 1080px; margin: 0 auto; padding: 48px 0 88px; display: grid; gap: 40px; }
+.my-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 56px; align-items: start; max-width: 1240px; margin: 0 auto; padding: 48px 0 88px; }
+.my-nav { position: sticky; top: 24px; display: grid; gap: 22px; }
+.my-nav-title { font-family: var(--serif); font-size: 1.45rem; font-weight: 500; padding-bottom: 14px; border-bottom: 1px solid var(--ink); }
+.my-nav-title:hover { text-decoration: none; color: var(--brass); }
+.my-nav nav { display: grid; gap: 20px; }
+.my-nav-group p { margin: 0 0 6px; font-size: .75rem; letter-spacing: .14em; color: var(--muted); }
+.my-nav-group ul { list-style: none; margin: 0; padding: 0; }
+.my-nav-group a { display: block; padding: 7px 0 7px 12px; border-left: 2px solid transparent; color: #4a4640; }
+.my-nav-group a:hover { color: var(--brass); text-decoration: none; }
+.my-nav-group a.active { border-left-color: var(--brass); color: var(--ink); font-weight: 700; }
+.my-nav-logout { justify-self: start; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); width: 100%; text-align: left; background: transparent; color: var(--muted); font-size: .88rem; }
+.my-nav-logout:hover { color: var(--brass); }
+.my-content { min-width: 0; }
+.my-content .page { padding-top: 0; }
+.my-page { display: grid; gap: 40px; }
 .my-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
 .my-hero h1 { margin: 0 0 6px; font-family: var(--serif); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 500; letter-spacing: 0; }
 .my-hero .muted { margin: 0; font-size: .9rem; }
@@ -318,7 +332,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .my-withdraw p { margin: 8px 0 0; }
 
 @media (max-width: 720px) {
-  .my-page { padding-top: 28px; gap: 32px; }
+  .my-page { gap: 32px; }
   .my-status strong { font-size: 1.4rem; }
   .my-status a { padding: 16px 4px; }
   .my-order { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }
@@ -326,6 +340,19 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
   .my-order-side { grid-column: 2; }
   .my-grid { grid-template-columns: minmax(0, 1fr); }
   .my-info div { grid-template-columns: 90px minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .my-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; }
+  .my-nav { position: static; display: flex; align-items: center; gap: 4px 18px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .my-nav-title { padding: 10px 0; border: 0; font-size: 1.1rem; }
+  .my-nav nav { display: flex; gap: 18px; }
+  .my-nav-group p { display: none; }
+  .my-nav-group ul { display: flex; gap: 18px; }
+  .my-nav-group a { padding: 10px 0; border-left: 0; border-bottom: 2px solid transparent; }
+  .my-nav-group a.active { border-bottom-color: var(--brass); }
+  .my-nav-title.active { color: var(--ink); box-shadow: inset 0 -2px var(--brass); }
+  .my-nav-logout { display: none; }
 }
 
 /* ── 푸터 ───────────────────────────── */
