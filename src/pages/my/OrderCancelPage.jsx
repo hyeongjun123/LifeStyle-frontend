@@ -57,7 +57,7 @@ export default function OrderCancelPage() {
             <li key={i.orderItemId}>
               <img src={i.product.imageUrl} alt="" width="56" height="56" />
               <span>{i.product.name}<span className="muted"> · {i.option} · {i.quantity}개</span></span>
-              <span>{won(i.product.price * i.quantity)}</span>
+              <span>{won(i.unitPrice * i.quantity)}</span>
             </li>
           ))}
         </ul>

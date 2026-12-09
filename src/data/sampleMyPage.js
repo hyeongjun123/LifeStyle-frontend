@@ -26,11 +26,15 @@ export const sampleProfile = {
 }
 
 let nextItemId = 1
-const item = (id, quantity, option) => ({ orderItemId: nextItemId++, product: findSample(id), quantity, option })
+// 단가는 주문 당시 가격(기본 가격 + 옵션 추가 금액)을 복사해 둔다
+const item = (id, quantity, option, extraPrice = 0) => {
+  const product = findSample(id)
+  return { orderItemId: nextItemId++, product, quantity, option, unitPrice: product.price + extraPrice }
+}
 const shipping = { recipient: '김샘플', phone: '010-0000-0000', address: '서울시 ○○구 ○○로 00, 101동 1001호', request: '문 앞에 놓아 주세요' }
 const order = (orderId, orderedAt, status, items, extra = {}) => ({
   orderId, orderedAt, status, items,
-  totalAmount: items.reduce((sum, i) => sum + i.product.price * i.quantity, 0),
+  totalAmount: items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
   paymentMethod: '모의 카드 결제',
   paymentStatus: status === 'CANCELED' ? '결제 취소' : '결제 완료',
   shipping,
@@ -84,4 +88,34 @@ export function cancelSampleOrder(orderId, cancelReason, reasonDetail) {
 export function saveSampleReview(orderItemId, review) {
   if (review) sampleReviews[orderItemId] = review
   else delete sampleReviews[orderItemId]
+}
+
+// 결제 수단 (F-ORD-03, 모의 결제. 금융정보를 받거나 외부 결제를 부르지 않는다)
+export const paymentMethods = [
+  { code: 'CARD', label: '신용카드' },
+  { code: 'BANK_TRANSFER', label: '계좌이체' },
+  { code: 'KAKAO_PAY', label: '카카오페이' },
+  { code: 'NAVER_PAY', label: '네이버페이' },
+]
+// 배송 요청사항 (F-ORD-02): 생략, 보기 중 선택, 또는 직접 입력
+export const deliveryRequests = ['문 앞에 놓아 주세요', '경비실에 맡겨 주세요', '택배함에 넣어 주세요', '배송 전에 연락 주세요']
+export const formatAddress = (a) => [a.postalCode && `(${a.postalCode})`, a.address, a.detailAddress].filter(Boolean).join(' ')
+
+// 모의 결제로 주문을 만든다 (API 연결 전). POST /api/orders 응답의 주문 번호를 돌려준다.
+export function placeSampleOrder({ lines, shipping, paymentMethod, saveAddress, setDefault }) {
+  const orderId = Math.max(...sampleOrders.map((o) => o.orderId)) + 1
+  const items = lines.map((l) => item(l.product.id, l.quantity, l.option, l.extraPrice))
+  const today = new Date().toLocaleDateString('sv-SE') // YYYY-MM-DD
+  const method = paymentMethods.find((m) => m.code === paymentMethod).label
+  sampleOrders.unshift(order(orderId, today, 'ORDERED', items, {
+    paymentMethod: `${method} (모의 결제)`,
+    shipping: { recipient: shipping.recipient, phone: shipping.phone, address: formatAddress(shipping), request: shipping.request },
+  }))
+  if (saveAddress) {
+    const addressId = Math.max(0, ...sampleAddresses.map((a) => a.addressId)) + 1
+    if (setDefault) sampleAddresses.forEach((a) => { a.isDefault = false })
+    sampleAddresses.push({ addressId, label: shipping.label || '새 배송지', recipient: shipping.recipient, phone: shipping.phone,
+      address: formatAddress(shipping), isDefault: setDefault || sampleAddresses.length === 0 })
+  }
+  return orderId
 }

@@ -42,7 +42,7 @@ export default function OrderDetailPage() {
               <div>
                 <Link className="od-item-name" to={`/products/${i.product.id}`}>{i.product.name}</Link>
                 <p className="muted">{i.option} · {i.quantity}개</p>
-                <p className="od-item-price">{won(i.product.price * i.quantity)}</p>
+                <p className="od-item-price">{won(i.unitPrice * i.quantity)}</p>
               </div>
               {delivered && (sampleReviews[i.orderItemId] ? (
                 <div className="od-review">

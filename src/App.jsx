@@ -3,6 +3,7 @@ import { RequireAdmin, RequireMember } from './auth/guards.jsx'
 import Layout from './components/Layout.jsx'
 import MyLayout from './components/MyLayout.jsx'
 import CartPage from './pages/CartPage.jsx'
+import CheckoutPage from './pages/CheckoutPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPage from './pages/MyPage.jsx'
@@ -14,6 +15,7 @@ import ProfileEditPage from './pages/my/ProfileEditPage.jsx'
 import ReviewPage from './pages/my/ReviewPage.jsx'
 import WishlistPage from './pages/my/WishlistPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import OrderCompletePage from './pages/OrderCompletePage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 
 // 화면 ID는 「화면 순서도」, 기능 ID는 「기능명세서」 기준.
@@ -39,8 +41,8 @@ export default function App() {
           <Route path="placement" element={P('F-03', '가구 배치 상품 선택 · 추가 기능', 'F-FUR-03')} />
           <Route path="placement/:productId" element={P('F-03 / F-04', '가상 가구 배치 · 추가 기능', 'F-FUR-01', 'F-FUR-02', 'F-FUR-04', 'F-FUR-05', 'F-FUR-07', 'F-FUR-08', 'F-FUR-09', 'F-FUR-10')} />
           <Route path="cart" element={<CartPage />} />
-          <Route path="checkout" element={P('S-05', '주문서', 'F-ORD-01', 'F-ORD-02', 'F-ORD-03', 'F-MYP-07')} />
-          <Route path="orders/:orderId/complete" element={P('S-06', '주문 완료', 'F-ORD-04')} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="orders/:orderId/complete" element={<OrderCompletePage />} />
 
           {/* 마이페이지 영역: 왼쪽 탭 메뉴(MyLayout) 안에서 열린다 */}
           <Route element={<MyLayout />}>
