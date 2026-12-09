@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
+import { totalQuantity, useSampleCart } from '../data/sampleCart.js'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
@@ -66,6 +67,7 @@ function Header() {
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const summary = sampleAccountSummary // API 연결 전 샘플 값
+  const cartCount = totalQuantity(useSampleCart()) // 장바구니 배지: 담긴 상품의 총수량
   const [searchOpen, setSearchOpen] = useState(false)
 
   // 일반 키워드 검색(S-02). AI 검색은 메인 화면의 AI 검색창에서 한다.
@@ -92,9 +94,9 @@ function Header() {
           </button>
           <Link className="icon-button" to="/wishlist" aria-label="찜 목록"><HeartIcon /></Link>
           <Link className="icon-button cart-button" to="/cart"
-            aria-label={isMember && summary.cartCount > 0 ? `장바구니, ${summary.cartCount}개 담김` : '장바구니'}>
+            aria-label={isMember && cartCount > 0 ? `장바구니, ${cartCount}개 담김` : '장바구니'}>
             <BagIcon />
-            {isMember && summary.cartCount > 0 && <span className="cart-badge" aria-hidden="true">{summary.cartCount}</span>}
+            {isMember && cartCount > 0 && <span className="cart-badge" aria-hidden="true">{cartCount > 99 ? '99+' : cartCount}</span>}
           </Link>
           <AccountMenu me={me} isMember={isMember} isAdmin={isAdmin} logout={logout} summary={summary} />
         </div>

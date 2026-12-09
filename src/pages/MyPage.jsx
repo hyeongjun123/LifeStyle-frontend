@@ -4,6 +4,7 @@ import OrderRow from '../components/OrderRow.jsx'
 import { formatDate } from '../utils/format.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
+import { totalQuantity, useSampleCart } from '../data/sampleCart.js'
 import {
   activeOrderStatuses, orderStatusFlow, orderStatusLabel,
   sampleAddresses, sampleOrders, sampleProfile,
@@ -18,6 +19,7 @@ export default function MyPage() {
   const orders = sampleOrders
   const addresses = sampleAddresses
   const summary = sampleAccountSummary
+  const cartCount = totalQuantity(useSampleCart())
   const defaultAddress = addresses.find((a) => a.isDefault)
   const countBy = (status) => orders.filter((o) => o.status === status).length
   const hasActiveOrder = orders.some((o) => activeOrderStatuses.includes(o.status))
@@ -94,7 +96,7 @@ export default function MyPage() {
 
           <section aria-label="바로가기" className="my-card my-shortcuts">
             <Link to="/wishlist"><span>찜 목록</span><strong>{summary.wishCount}</strong></Link>
-            <Link to="/cart"><span>장바구니</span><strong>{summary.cartCount}</strong></Link>
+            <Link to="/cart"><span>장바구니</span><strong>{cartCount}</strong></Link>
           </section>
         </div>
       </div>

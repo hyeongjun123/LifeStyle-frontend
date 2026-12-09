@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './auth/guards.jsx'
 import Layout from './components/Layout.jsx'
 import MyLayout from './components/MyLayout.jsx'
+import CartPage from './pages/CartPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPage from './pages/MyPage.jsx'
@@ -37,7 +38,7 @@ export default function App() {
           <Route path="fitting/:productId" element={P('C-03 / C-04', '가상 피팅', 'F-FIT-01', 'F-FIT-04', 'F-FIT-06', 'F-FIT-07', 'F-FIT-08', 'F-FIT-09')} />
           <Route path="placement" element={P('F-03', '가구 배치 상품 선택 · 추가 기능', 'F-FUR-03')} />
           <Route path="placement/:productId" element={P('F-03 / F-04', '가상 가구 배치 · 추가 기능', 'F-FUR-01', 'F-FUR-02', 'F-FUR-04', 'F-FUR-05', 'F-FUR-07', 'F-FUR-08', 'F-FUR-09', 'F-FUR-10')} />
-          <Route path="cart" element={P('S-04', '장바구니', 'F-CRT-02', 'F-CRT-03', 'F-CRT-04', 'F-CRT-05')} />
+          <Route path="cart" element={<CartPage />} />
           <Route path="checkout" element={P('S-05', '주문서', 'F-ORD-01', 'F-ORD-02', 'F-ORD-03', 'F-MYP-07')} />
           <Route path="orders/:orderId/complete" element={P('S-06', '주문 완료', 'F-ORD-04')} />
 
