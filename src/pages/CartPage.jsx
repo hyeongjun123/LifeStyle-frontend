@@ -143,7 +143,7 @@ export default function CartPage() {
             <div className="cart-total"><dt>결제 예정 금액</dt><dd>{won(amount)}</dd></div>
           </dl>
           <button type="button" className="btn cart-order" disabled={!selected.length} onClick={order}>
-            {selected.length ? `${totalQuantity(selected)}점 주문하기` : '주문할 상품을 골라 주세요'}
+            {selected.length ? `${amount.toLocaleString('ko-KR')}원 결제하기 (${totalQuantity(selected)}개)` : '주문할 상품을 골라 주세요'}
           </button>
           <p className="muted cart-note">결제는 실제로 이뤄지지 않는 모의 결제예요. 주문할 때 가격과 재고를 한 번 더 확인해요.</p>
         </aside>
