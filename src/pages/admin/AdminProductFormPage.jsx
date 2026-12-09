@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import FormField from '../../components/FormField.jsx'
 import MyHead from '../../components/MyHead.jsx'
 import {
-  categoryLabel, colorOptions, findAdminProduct, groupsFor, MAX_DETAIL_IMAGES, saveAdminProduct, sizeOptions, typeOptions,
+  categoryLabel, colorOptions, findAdminProduct, groupsFor, MAX_DETAIL_IMAGES, saveAdminProduct, sizesForType, typeOptions,
 } from '../../data/sampleAdmin.js'
 
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
@@ -113,7 +113,7 @@ export default function AdminProductFormPage() {
   const setOption = (i, k, val) => set('options', v.options.map((o, j) => (j === i ? { ...o, [k]: val } : o)))
   const setMaterial = (i, k, val) => set('materials', v.materials.map((m, j) => (j === i ? { ...m, [k]: val } : m)))
   const toggleTag = (tagId) => set('tagIds', v.tagIds.includes(tagId) ? v.tagIds.filter((t) => t !== tagId) : [...v.tagIds, tagId])
-  const sizes = sizeOptions[v.type] ?? []
+  const sizes = sizesForType(v.type)
 
   const submit = (e) => {
     e.preventDefault()

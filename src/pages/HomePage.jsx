@@ -16,8 +16,8 @@ const newArrivalIds = ['chair', 'jacket', 'table', 'knit']
 const popularIds = ['shirt', 'shelf', 'denim', 'lounge']
 
 const collections = [
-  { to: '/list/clothes', image: imgMenswear, alt: '벽돌 건물 앞에 선 올리브 재킷 차림의 남성', title: '의류 컬렉션', desc: '아우터 · 상의 · 하의, 실측 사이즈로' },
-  { to: '/list/furniture', image: imgFurniture, alt: '햇살 드는 거실에 놓인 캔버스 라운지 체어', title: '가구 컬렉션', desc: '의자 · 테이블 · 수납, 치수(mm)로' },
+  { to: '/list/clothes', image: imgMenswear, alt: '벽돌 건물 앞에 선 올리브 재킷 차림의 남성', title: '의류 컬렉션', desc: '셔츠 · 니트 · 아우터 · 팬츠, 실측 사이즈로' },
+  { to: '/list/furniture', image: imgFurniture, alt: '햇살 드는 거실에 놓인 캔버스 라운지 체어', title: '가구 컬렉션', desc: '소파 · 테이블 · 수납장 · 의자, 치수(mm)로' },
 ]
 
 // 가구 배치는 추가 기능이라 빠질 수 있다. 빠지면 이 배열에서 placement만 지우면 된다.

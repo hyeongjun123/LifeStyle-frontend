@@ -2,13 +2,13 @@
 // 화면에서 바꾼 값은 메모리에만 남고 새로고침하면 원래대로 돌아간다.
 // 기존 상품의 이름·가격·태그·대표 사진·품절은 쇼핑 화면 샘플(sampleProducts)에도 바로 반영한다.
 import { getSampleDetail } from './sampleProductDetail.js'
-import { sampleProducts } from './sampleProducts.js'
+import { kindOf, sampleProducts, sizesByKind, subCategories } from './sampleProducts.js'
 
 export const saleStatusLabel = { ON_SALE: '판매 중', SOLD_OUT: '품절', STOPPED: '판매 중지', DELETED: '삭제' }
 export const categoryLabel = { clothes: '의류', furniture: '가구' }
-export const typeOptions = { clothes: ['아우터', '상의', '하의'], furniture: ['의자', '테이블', '수납', '소파', '조명'] }
+export const typeOptions = { clothes: subCategories.clothes.map((c) => c.name), furniture: subCategories.furniture.map((c) => c.name) }
 export const colorOptions = ['블랙', '화이트', '아이보리', '그레이', '네이비', '베이지', '브라운', '카키']
-export const sizeOptions = { 아우터: ['S', 'M', 'L', 'XL'], 상의: ['S', 'M', 'L', 'XL'], 하의: ['28', '30', '32', '34', '36'] }
+export const sizesForType = (type) => sizesByKind[kindOf(type)] ?? []
 export const MAX_DETAIL_IMAGES = 10
 export const tagScopeLabel = { clothes: '의류', furniture: '가구', common: '공용' }
 

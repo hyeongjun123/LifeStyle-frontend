@@ -4,24 +4,32 @@
 // 여기서는 문장에서 낱말을 찾아 조건을 뽑고, 태그와 겹치는 정도로 순위를 매긴다.
 import { sampleAccountSummary } from './sampleAccount.js'
 import { getSampleDetail } from './sampleProductDetail.js'
-import { categoryName, sampleProducts } from './sampleProducts.js'
+import { categoryName, sampleProducts, subCategories } from './sampleProducts.js'
 
 export const AI_DAILY_LIMIT = 20 // 회원별 하루 AI 검색 한도 (F-COM-04), 한국 시각 자정에 초기화
 export const aiExamples = [
   '출근할 때 입을 10만원 이하 셔츠',
   '주말에 편하게 입을 네이비 바지',
   '거실에 둘 따뜻한 느낌의 패브릭 의자',
-  '폭 1000mm 이하 원목 수납 선반',
+  '폭 1000mm 이하 원목 수납장',
 ]
 
+// 낱말 → 하위 카테고리(DB tblCategory 이름). '상의'·'바지'처럼 묶어 말하면 여러 하위 카테고리로 찾는다.
 const typeWords = [
-  [['셔츠', '니트', '티셔츠', '상의', '맨투맨'], '상의'],
-  [['재킷', '자켓', '코트', '아우터', '블레이저'], '아우터'],
-  [['바지', '팬츠', '청바지', '데님', '하의', '슬랙스'], '하의'],
-  [['의자', '체어', '소파', '암체어'], '의자'],
-  [['테이블', '식탁', '책상'], '테이블'],
-  [['선반', '수납', '책장', '수납장'], '수납'],
+  [[/(?<!티)셔츠/, '와이셔츠'], ['셔츠']],
+  [['티셔츠', '반팔', '맨투맨'], ['티셔츠']],
+  [['니트', '스웨터'], ['니트']],
+  [['재킷', '자켓', '코트', '아우터', '블레이저'], ['아우터']],
+  [['상의'], ['티셔츠', '셔츠', '니트']],
+  [['데님', '청바지'], ['데님']],
+  [['팬츠', '바지', '슬랙스', '하의'], ['팬츠', '데님']],
+  [['소파', '카우치'], ['소파']],
+  [['의자', '체어', '암체어'], ['의자']],
+  [['테이블', '식탁', '책상'], ['테이블']],
+  [['선반', '수납', '책장'], ['수납장']],
+  [['침대', '매트리스'], ['침대']],
 ]
+const clothesTypes = subCategories.clothes.map((c) => c.name)
 const categoryWords = [
   [['옷', '룩', '코디', '입을', '입기', '패션'], 'clothes'],
   [['가구', '인테리어', '원룸', '놓을', '둘 '], 'furniture'],
@@ -44,14 +52,14 @@ const moodWords = [
   [['식사', '식탁', '다이닝'], '식사 공간', ['식사 공간']],
   [['패브릭', '린넨', '캔버스'], '패브릭', ['패브릭']],
 ]
-const has = (q, words) => words.some((w) => q.includes(w))
+const has = (q, words) => words.some((w) => (w instanceof RegExp ? w.test(q) : q.includes(w)))
 const manwon = (s) => Number(s.replace(/,/g, '')) * 10000
 
 // F-AIS-02 의도·조건 분석
 export function analyze(query) {
   const q = query.replace(/\s+/g, ' ').trim()
-  const types = typeWords.filter(([w]) => has(q, w)).map(([, t]) => t)
-  const typeCategory = types.map((t) => (['상의', '아우터', '하의'].includes(t) ? 'clothes' : 'furniture'))
+  const types = [...new Set(typeWords.filter(([w]) => has(q, w)).flatMap(([, t]) => t))]
+  const typeCategory = types.map((t) => (clothesTypes.includes(t) ? 'clothes' : 'furniture'))
   const categories = [...new Set([...typeCategory, ...categoryWords.filter(([w]) => has(q, w)).map(([, c]) => c)])]
   const color = colorWords.find(([w]) => has(q, w))?.[1] ?? null
   const moods = moodWords.filter(([w]) => has(q, w)).map(([, label, tags]) => ({ label, tags }))

@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard.jsx'
 import { Empty } from '../components/ui.jsx'
 import { sampleWishIds } from '../data/sampleMyPage.js'
 import { getSampleDetail } from '../data/sampleProductDetail.js'
-import { categoryName, sampleProducts } from '../data/sampleProducts.js'
+import { byTypeOrder, categoryName, sampleProducts } from '../data/sampleProducts.js'
 
 // C-01 의류 목록 / F-01 가구 목록 / S-02 검색 결과 (F-PRD-03 목록 · 04 검색 · 05 필터 · 06 정렬, F-WIS-01·03 찜).
 // 조건은 모두 주소(쿼리스트링)에 담아 뒤로 가기·새로고침에도 유지한다. API: GET /api/products?categoryId&keyword&...&sort
@@ -114,7 +114,7 @@ export default function ProductListPage() {
   const showClothes = category !== 'furniture'
 
   // 선택지는 지금 카테고리의 상품에서 뽑는다
-  const typeOptions = uniq(inCategory.map((p) => p.type))
+  const typeOptions = uniq(inCategory.map((p) => p.type)).sort(byTypeOrder)
   const colorOptions = uniq(inCategory.map((p) => p.color))
   const materialOptions = uniq(inCategory.flatMap((p) => p.materials))
   const sizeOptions = uniq(inCategory.flatMap((p) => p.sizes))
