@@ -17,7 +17,7 @@ npm run build
 
 | 경로 | 내용 |
 | --- | --- |
-| `src/api/client.js` | axios 공통 설정: 세션 쿠키, `XSRF-TOKEN` → `X-XSRF-TOKEN`, 오류 응답 `{ code, message, errors }` 정리 |
+| `src/api/client.js` | fetch 공통 함수 `api.get/post/put/patch/delete`: 세션 쿠키(`credentials: 'include'`), `XSRF-TOKEN` → `X-XSRF-TOKEN`, 204는 `null`, 오류는 `ApiError { status, code, message, errors }` |
 | `src/api/auth.js` | 로그인 상태·로그아웃·가입 API |
 | `src/auth/AuthContext.jsx` | 로그인 상태(`/api/auth/me`), 소셜 로그인 후 원래 화면으로 복귀 |
 | `src/auth/guards.jsx` | 회원 전용·관리자 전용 라우트 |
