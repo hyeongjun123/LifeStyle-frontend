@@ -267,6 +267,67 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 }
 .wish-button:hover { background: var(--paper); }
 
+/* ── 마이페이지 (U-02) ─────────────────── */
+.my-page { max-width: 1080px; margin: 0 auto; padding: 48px 0 88px; display: grid; gap: 40px; }
+.my-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.my-hero h1 { margin: 0 0 6px; font-family: var(--serif); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 500; letter-spacing: 0; }
+.my-hero .muted { margin: 0; font-size: .9rem; }
+.my-ai { margin: 0; padding: 10px 16px; background: var(--surface); font-size: .9rem; color: #4a4640; }
+.my-ai b { color: var(--brass); }
+
+.my-status { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); }
+.my-status li + li { border-left: 1px solid var(--line); }
+.my-status a { display: grid; justify-items: center; gap: 2px; padding: 22px 8px; }
+.my-status a:hover { text-decoration: none; background: var(--band); }
+.my-status strong { font-family: var(--serif); font-size: 1.9rem; font-weight: 500; line-height: 1.2; }
+.my-status span { font-size: .88rem; color: var(--muted); }
+
+.my-section .section-head { margin-bottom: 12px; }
+.my-orders { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.my-order { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.my-order img { width: 72px; height: 72px; }
+.my-order-main p { margin: 0; }
+.my-order-meta { font-size: .82rem; color: var(--muted); }
+.my-order-title { display: block; margin: 2px 0; font-size: 1.02rem; font-weight: 500; }
+.my-order-price { font-weight: 500; }
+.my-order-side { display: flex; align-items: center; gap: 12px; }
+.my-order-side .btn { min-height: 34px; padding: 6px 14px; font-size: .85rem; font-weight: 500; }
+.order-status { font-size: .85rem; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.order-status--ordered, .order-status--preparing, .order-status--shipping { color: var(--brass); }
+.order-status--canceled { color: var(--muted); font-weight: 400; }
+
+.my-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.my-side { display: grid; gap: 20px; }
+.my-card { background: #fbf9f4; border: 1px solid var(--line); padding: 22px 24px; }
+.my-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.my-card-head h2 { margin: 0; font-family: var(--serif); font-size: 1.25rem; font-weight: 500; letter-spacing: 0; }
+.my-card-head .btn { min-height: 32px; padding: 4px 14px; font-size: .85rem; font-weight: 500; }
+.my-info { margin: 0; }
+.my-info div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.my-info dt { color: var(--muted); }
+.my-info dd { margin: 0; overflow-wrap: anywhere; }
+.my-address p { margin: 0 0 4px; }
+.tag-default { display: inline-block; padding: 0 7px; margin-right: 4px; background: var(--brass); color: #fff; font-size: .75rem; line-height: 20px; vertical-align: 1px; }
+.my-shortcuts { display: grid; grid-template-columns: 1fr 1fr; padding: 0; }
+.my-shortcuts a { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px; }
+.my-shortcuts a + a { border-left: 1px solid var(--line); }
+.my-shortcuts a:hover { background: var(--surface); text-decoration: none; }
+.my-shortcuts strong { font-family: var(--serif); font-size: 1.3rem; font-weight: 500; }
+.my-withdraw { text-align: right; font-size: .85rem; }
+.my-withdraw .link { color: var(--muted); font-weight: 400; }
+.my-withdraw p { margin: 8px 0 0; }
+
+@media (max-width: 720px) {
+  .my-page { padding-top: 28px; gap: 32px; }
+  .my-status strong { font-size: 1.4rem; }
+  .my-status a { padding: 16px 4px; }
+  .my-order { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; }
+  .my-order img { width: 60px; height: 60px; }
+  .my-order-side { grid-column: 2; }
+  .my-grid { grid-template-columns: minmax(0, 1fr); }
+  .my-info div { grid-template-columns: 90px minmax(0, 1fr); }
+}
+
 /* ── 푸터 ───────────────────────────── */
 .footer { margin-top: 0; border-top: 1px solid var(--line); background: var(--paper); }
 .footer .wrap { padding-block: 40px 52px; display: grid; gap: 20px; font-size: .87rem; color: var(--muted); }

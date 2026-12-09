@@ -3,6 +3,7 @@ import { RequireAdmin, RequireMember } from './auth/guards.jsx'
 import Layout from './components/Layout.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MyPage from './pages/MyPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 
@@ -36,7 +37,7 @@ export default function App() {
           <Route path="orders/:orderId/cancel" element={P('S-09', '주문 취소·사유 선택', 'F-ORD-05', 'F-ORD-07')} />
           <Route path="orders/:orderId/items/:orderItemId/review" element={P('U-03', '리뷰 관리', 'F-REV-02', 'F-REV-03', 'F-REV-04')} />
           <Route path="wishlist" element={P('U-01', '찜 목록', 'F-WIS-02', 'F-WIS-03')} />
-          <Route path="my" element={P('U-02', '마이페이지', 'F-MYP-01', 'F-MYP-05')} />
+          <Route path="my" element={<MyPage />} />
           <Route path="my/edit" element={P('U-04', '회원 정보 수정', 'F-MYP-02')} />
           <Route path="my/addresses" element={P('U-05', '배송지 관리', 'F-MYP-06')} />
         </Route>
