@@ -2,6 +2,13 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './auth/guards.jsx'
 import AdminLayout from './components/AdminLayout.jsx'
 import Layout from './components/Layout.jsx'
+import AdminAiDataPage from './pages/admin/AdminAiDataPage.jsx'
+import AdminAiPolicyPage from './pages/admin/AdminAiPolicyPage.jsx'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx'
+import AdminMemberDetailPage from './pages/admin/AdminMemberDetailPage.jsx'
+import AdminMembersPage from './pages/admin/AdminMembersPage.jsx'
+import AdminOrderDetailPage from './pages/admin/AdminOrderDetailPage.jsx'
+import AdminOrdersPage from './pages/admin/AdminOrdersPage.jsx'
 import AdminProductFormPage from './pages/admin/AdminProductFormPage.jsx'
 import AdminProductsPage from './pages/admin/AdminProductsPage.jsx'
 import AdminTagsPage from './pages/admin/AdminTagsPage.jsx'
@@ -74,12 +81,14 @@ export default function App() {
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="products/new" element={<AdminProductFormPage />} />
           <Route path="products/:productId/edit" element={<AdminProductFormPage />} />
-          <Route path="members" element={P('M-02', '회원 관리', 'F-ADM-08', 'F-ADM-09')} />
-          <Route path="orders" element={P('M-03', '주문 관리', 'F-ADM-10', 'F-ADM-11', 'F-ADM-12', 'F-ORD-06', 'F-ORD-07')} />
-          <Route path="dashboard" element={P('M-04', '통계 대시보드 · 추가 기능', 'F-ADM-13')} />
-          <Route path="ai-data" element={P('M-05', 'AI 데이터 관리', 'F-DAT-05', 'F-DAT-07', 'F-DAT-08')} />
+          <Route path="members" element={<AdminMembersPage />} />
+          <Route path="members/:memberId" element={<AdminMemberDetailPage />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="orders/:orderId" element={<AdminOrderDetailPage />} />
+          <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="ai-data" element={<AdminAiDataPage />} />
           <Route path="tags" element={<AdminTagsPage />} />
-          <Route path="ai-policy" element={P('M-07', 'AI 운영 설정', 'F-ADM-16')} />
+          <Route path="ai-policy" element={<AdminAiPolicyPage />} />
           </Route>
         </Route>
 

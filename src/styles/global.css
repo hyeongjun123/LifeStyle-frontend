@@ -914,6 +914,79 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .admin-add input { flex: 1; padding: 7px 10px; font-size: .88rem; background: #fff; }
 .admin-add .btn { min-height: 36px; padding: 4px 14px; font-size: .85rem; }
 
+/* ── 관리자 (M-02 회원 · M-03 주문 · M-04 통계 · M-05 AI 데이터 · M-07 AI 설정) ── */
+.admin-badge { display: inline-block; padding: 2px 8px; font-size: .74rem; font-weight: 700; background: var(--surface); color: #4a4640; vertical-align: middle; }
+.admin-badge.is-ACTIVE, .admin-badge.is-DONE { background: #e6efe8; color: #2f6b45; }
+.admin-badge.is-SUSPENDED, .admin-badge.is-FAILED { background: #f6e3df; color: #a33a2a; }
+.admin-badge.is-WITHDRAWN { background: var(--surface); color: var(--muted); }
+.admin-badge.is-PENDING, .admin-badge.is-PROCESSING { background: #f4ecd9; color: #7a5a1c; }
+.admin-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.admin-dl { display: grid; gap: 0; margin: 0; }
+.admin-dl > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.admin-dl dt { color: var(--muted); }
+.admin-dl dd { margin: 0; }
+.admin-status-form { display: grid; gap: 8px; justify-items: start; }
+.admin-status-form textarea { width: 100%; font: inherit; padding: 8px 10px; }
+.admin-status-form p { margin: 0; }
+.admin-danger-btn { background: #a33a2a !important; border-color: #a33a2a !important; color: #fff !important; }
+.admin-sub-title { margin: 8px 0 0; font-size: .92rem; }
+.admin-mini-table { font-size: .84rem; }
+.admin-mini-table th, .admin-mini-table td { padding: 8px 10px; }
+.admin-mini-table td { white-space: nowrap; }
+.admin-mini-table td.admin-wrap, .admin-mini-table td.admin-error-cell { white-space: normal; }
+.admin-member-detail .admin-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+.admin-order-search { flex-wrap: wrap; align-items: center; }
+.admin-order-search label { display: flex; align-items: center; gap: 8px; font-size: .88rem; font-weight: 700; }
+.admin-steps { margin: 0; }
+.admin-order-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.admin-order-actions p { margin: 0; font-size: .88rem; }
+.admin-cancel { display: grid; gap: 10px; padding: 16px; background: #fbf9f4; border: 1px solid var(--line); }
+.admin-cancel fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.admin-cancel textarea { font: inherit; padding: 8px 10px; }
+.admin-cancel p { margin: 0; }
+.admin-order-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.admin-order-items li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.admin-order-items img { width: 52px; height: 64px; object-fit: cover; }
+.admin-order-items p { margin: 0; }
+.admin-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.admin-card { padding: 16px 18px; background: #fff; border: 1px solid var(--line); }
+.admin-card p { margin: 0; }
+.admin-card-label { font-size: .82rem; font-weight: 700; color: #4a4640; }
+.admin-card-value { margin: 6px 0 4px !important; font-family: var(--serif); font-size: 1.7rem; }
+.admin-card-value span { font-size: .9rem; margin-left: 2px; }
+.admin-card .muted { font-size: .78rem; }
+.admin-section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.admin-section > p.muted { margin: 0; font-size: .86rem; }
+.admin-error-cell { color: #a33a2a; }
+.admin-optional { background: #fbf9f4; border-style: dashed; }
+.admin-meter p { margin: 0 0 6px; font-size: .9rem; }
+.admin-meter-bar { height: 8px; background: var(--surface); border-radius: 4px; overflow: hidden; }
+.admin-meter-bar span { display: block; height: 100%; background: var(--brass); border-radius: 4px; }
+.admin-meter-bar span.is-high { background: #a33a2a; }
+.admin-policy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
+.admin-policy-grid .admin-unit { justify-content: flex-start; }
+.admin-policy-grid input { width: 100%; max-width: 180px; }
+.admin-dash-filters { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.admin-unit-toggle { margin-left: auto; }
+.admin-unit-toggle button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.admin-dash-range { margin: -8px 0 0; font-size: .86rem; }
+.admin-chart { display: grid; gap: 6px; }
+.admin-chart-plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 220px; padding-left: 70px; border-bottom: 1px solid var(--control-line); }
+.admin-chart-grid { position: absolute; left: 70px; right: 0; border-top: 1px dashed var(--line); }
+.admin-chart-grid em { position: absolute; right: 100%; top: -8px; padding-right: 8px; font-style: normal; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.admin-chart-col { flex: 1; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; cursor: default; }
+.admin-chart-bar { display: block; width: 100%; max-width: 36px; margin: 0 auto; background: var(--brass); border-radius: 4px 4px 0 0; min-height: 2px; }
+.admin-chart-col.is-hover .admin-chart-bar, .admin-chart-col:focus-visible .admin-chart-bar { background: var(--ink); }
+.admin-chart-tip { position: absolute; top: 0; transform: translateX(-50%); padding: 8px 10px; background: var(--ink); color: #fff; font-size: .78rem; line-height: 1.5; white-space: nowrap; pointer-events: none; z-index: 2; }
+.admin-chart-tip span { color: #cfc6b4; }
+.admin-chart-axis { display: flex; gap: 2px; padding-left: 70px; }
+.admin-chart-axis span { flex: 1; text-align: center; font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: visible; }
+.admin-hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.admin-hbars li { display: grid; grid-template-columns: 56px minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: .86rem; }
+.admin-hbars li > span:last-child { text-align: right; color: #4a4640; }
+.admin-hbar { height: 14px; background: var(--surface); }
+.admin-hbar span { display: block; height: 100%; background: var(--brass); border-radius: 0 4px 4px 0; }
+
 /* 마이페이지·장바구니 좌우 여백을 헤더(56px)와 맞춘다 (.shell 32px + 24px) */
 .my-layout, .cart-page { padding-inline: 24px; box-sizing: border-box; max-width: 1288px; }
 @media (max-width: 720px) { .my-layout, .cart-page { padding-inline: 0; } }

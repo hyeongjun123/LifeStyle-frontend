@@ -5,7 +5,7 @@ const groups = [
   { title: '상품', links: [{ to: '/admin/products', label: '상품 관리' }, { to: '/admin/tags', label: '태그 관리' }] },
   { title: '회원·주문', links: [{ to: '/admin/members', label: '회원 관리' }, { to: '/admin/orders', label: '주문 관리' }] },
   { title: 'AI', links: [{ to: '/admin/ai-data', label: 'AI 데이터 관리' }, { to: '/admin/ai-policy', label: 'AI 운영 설정' }] },
-  { title: '통계', links: [{ to: '/admin/dashboard', label: '통계 대시보드' }] },
+  { title: '통계', links: [{ to: '/admin/dashboard', label: '통계 대시보드 (추가)' }] },
 ]
 
 export default function AdminLayout() {
