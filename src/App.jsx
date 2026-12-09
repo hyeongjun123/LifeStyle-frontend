@@ -17,6 +17,7 @@ import WishlistPage from './pages/my/WishlistPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import OrderCompletePage from './pages/OrderCompletePage.jsx'
 import ProductDetailPage from './pages/ProductDetailPage.jsx'
+import ProductListPage from './pages/ProductListPage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 
 // 화면 ID는 「화면 순서도」, 기능 ID는 「기능명세서」 기준.
@@ -29,7 +30,7 @@ export default function App() {
       <Route element={<Layout />}>
         {/* 누구나 */}
         <Route index element={<HomePage />} />
-        <Route path="list/:category" element={P('C-01 / F-01 · S-02', '상품 목록·검색', 'F-PRD-03', 'F-PRD-04', 'F-PRD-05', 'F-PRD-06', 'F-WIS-01', 'F-WIS-03')} />
+        <Route path="list/:category" element={<ProductListPage />} />
         <Route path="products/:productId" element={<ProductDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={P('A-02', '추가 정보 입력', 'F-MEM-02')} />
