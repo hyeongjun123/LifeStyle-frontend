@@ -694,6 +694,69 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .agree-box .field-error { margin: 0 16px 12px; }
 .signup-submit { min-height: 52px; font-size: 1rem; margin-top: 4px; }
 
+/* ── AI 상품 검색 (S-03) ── */
+.ai-page { gap: 28px; }
+.ai-hero { padding: 36px 40px 28px; background: #fbf9f4; border: 1px solid var(--line); }
+.ai-hero h1 { margin: 0 0 8px; font-family: var(--serif); font-size: 2rem; font-weight: 500; letter-spacing: 0; }
+.ai-hero > .muted { margin: 0 0 22px; }
+.ai-search-form { border: 1px solid var(--ink); background: #fff; }
+.ai-search-form textarea { display: block; width: 100%; border: 0; padding: 16px 18px 6px; resize: none; font: inherit; font-size: 1.05rem; line-height: 1.6; background: transparent; }
+.ai-search-form textarea:focus { outline: none; }
+.ai-search-form:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
+.ai-search-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px 10px 18px; }
+.ai-search-foot p { margin: 0; font-size: .8rem; }
+.ai-search-foot .btn { min-width: 120px; }
+.ai-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ai-example { padding: 6px 14px; border: 1px solid var(--control-line); border-radius: 16px; background: #fff; color: var(--ink); font-size: .85rem; cursor: pointer; }
+.ai-example:hover:not(:disabled) { border-color: var(--ink); }
+.ai-quota { margin: 16px 0 0; font-size: .82rem; color: var(--muted); }
+.ai-quota strong { color: var(--brass); }
+.ai-results { display: grid; gap: 18px; }
+.ai-state { display: grid; justify-items: center; gap: 10px; padding: 48px 24px; text-align: center; background: #fbf9f4; border: 1px solid var(--line); }
+.ai-state h2 { margin: 0; font-family: var(--serif); font-size: 1.35rem; font-weight: 500; letter-spacing: 0; }
+.ai-state .muted { margin: 0 0 6px; max-width: 520px; line-height: 1.7; }
+.ai-loading { grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 22px; text-align: left; }
+.ai-spinner { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--brass); border-radius: 50%; animation: ai-spin .9s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ai-spinner { animation-duration: 3s; } }
+.ai-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; color: var(--muted); }
+.ai-steps li::before { content: '○'; display: inline-block; width: 20px; }
+.ai-steps li.is-now { color: var(--ink); font-weight: 700; }
+.ai-steps li.is-done::before { content: '✓'; color: var(--brass); }
+.ai-understood { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ai-understood-title { margin: 0; font-size: .85rem; font-weight: 700; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ai-chips li { padding: 4px 12px; border-radius: 15px; background: var(--ink); color: #fff; font-size: .82rem; }
+.ai-chips li span { margin-right: 6px; color: #cfc6b4; }
+.ai-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.ai-card { position: relative; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 20px; padding: 16px; background: #fff; border: 1px solid var(--line); }
+.ai-card-thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; background: var(--surface); }
+.ai-card-body { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.ai-card-body .product-type { margin: 0; }
+.ai-card-body h3 { margin: 0; padding-right: 36px; font-size: 1.02rem; font-weight: 700; }
+.ai-card-body h3 a { color: var(--ink); }
+.ai-card-price { margin: 0; font-weight: 700; }
+.ai-card-price .product-rating { display: inline; margin: 0; font-weight: 400; color: var(--muted); font-size: .85rem; }
+.ai-reason { margin-top: 6px; padding: 10px 12px; background: var(--surface); border-left: 2px solid var(--brass); }
+.ai-reason-label { font-size: .75rem; font-weight: 700; color: var(--brass); }
+.ai-reason p { margin: 2px 0 0; font-size: .86rem; line-height: 1.6; }
+.ai-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.ai-card-actions .btn { min-height: 40px; padding: 6px 10px; font-size: .88rem; }
+.ai-card .wish-button { top: 18px; right: 18px; }
+.ai-foot-note { margin: 0; font-size: .82rem; }
+.ai-dialog { width: min(92vw, 460px); padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.ai-dialog::backdrop { background: rgba(28, 24, 18, .45); }
+.ai-dialog form { display: grid; gap: 16px; padding: 26px 28px 24px; }
+.ai-dialog h2 { margin: 0; font-family: var(--serif); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; }
+.ai-dialog-product { display: flex; gap: 14px; align-items: center; }
+.ai-dialog-product img { width: 64px; height: 80px; object-fit: cover; }
+.ai-dialog-product p { margin: 0; }
+.ai-dialog-name { font-weight: 700; }
+.ai-dialog .pd-option-set { margin: 0; }
+.ai-dialog-total { display: flex; justify-content: space-between; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.ai-dialog-total strong { font-size: 1.15rem; }
+.ai-dialog .actions { justify-content: flex-end; }
+
 /* 마이페이지·장바구니 좌우 여백을 헤더(56px)와 맞춘다 (.shell 32px + 24px) */
 .my-layout, .cart-page { padding-inline: 24px; box-sizing: border-box; max-width: 1288px; }
 @media (max-width: 720px) { .my-layout, .cart-page { padding-inline: 0; } }

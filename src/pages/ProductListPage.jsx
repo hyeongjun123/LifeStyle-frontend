@@ -227,7 +227,7 @@ export default function ProductListPage() {
               desc={keyword ? '다른 말로 검색하거나, AI 검색에 원하는 분위기를 문장으로 말해 보세요.' : '필터를 줄이거나 초기화해 보세요.'}>
               <div className="actions" style={{ justifyContent: 'center' }}>
                 {activeCount > 0 && <button type="button" className="btn secondary" onClick={reset}>필터 초기화</button>}
-                {keyword && <Link className="btn" to="/ai" state={{ q: keyword }}>AI 검색으로 찾기</Link>}
+                {keyword && <Link className="btn" to={`/ai?q=${encodeURIComponent(keyword)}`}>AI 검색으로 찾기</Link>}
               </div>
             </Empty>
           )}

@@ -1,0 +1,154 @@
+// AI 자연어 검색(S-03) 샘플 엔진. 실제로는 서버가 LLM·임베딩으로 처리한다 (F-AIS-02~09).
+// API: POST /api/ai/recommendations { query } → { searchId, conditions, items: [{ productId, reason }] }
+//      GET  /api/ai/recommendations/{searchId}?sort=&page= → LLM을 다시 부르지 않고 정렬·페이지만
+// 여기서는 문장에서 낱말을 찾아 조건을 뽑고, 태그와 겹치는 정도로 순위를 매긴다.
+import { sampleAccountSummary } from './sampleAccount.js'
+import { getSampleDetail } from './sampleProductDetail.js'
+import { categoryName, sampleProducts } from './sampleProducts.js'
+
+export const AI_DAILY_LIMIT = 20 // 회원별 하루 AI 검색 한도 (F-COM-04), 한국 시각 자정에 초기화
+export const aiExamples = [
+  '출근할 때 입을 10만원 이하 셔츠',
+  '주말에 편하게 입을 네이비 바지',
+  '거실에 둘 따뜻한 느낌의 패브릭 의자',
+  '폭 1000mm 이하 원목 수납 선반',
+]
+
+const typeWords = [
+  [['셔츠', '니트', '티셔츠', '상의', '맨투맨'], '상의'],
+  [['재킷', '자켓', '코트', '아우터', '블레이저'], '아우터'],
+  [['바지', '팬츠', '청바지', '데님', '하의', '슬랙스'], '하의'],
+  [['의자', '체어', '소파', '암체어'], '의자'],
+  [['테이블', '식탁', '책상'], '테이블'],
+  [['선반', '수납', '책장', '수납장'], '수납'],
+]
+const categoryWords = [
+  [['옷', '룩', '코디', '입을', '입기', '패션'], 'clothes'],
+  [['가구', '인테리어', '원룸', '놓을', '둘 '], 'furniture'],
+]
+const colorWords = [
+  [['블랙', '검정', '검은'], '블랙'],
+  [['네이비', '남색'], '네이비'],
+  [['아이보리', '크림', '흰', '화이트'], '아이보리'],
+  [['브라운', '갈색'], '브라운'],
+]
+// 분위기·상황 낱말 → 상품 태그 (비정형 조건, 실제로는 의미 검색)
+const moodWords = [
+  [['출근', '오피스', '회사', '하객', '면접'], '출근 복장', ['출근', '울']],
+  [['편하게', '편한', '주말', '데일리', '캐주얼'], '편안한 데일리', ['데일리', '레귤러핏']],
+  [['따뜻', '포근', '겨울', '가을'], '따뜻한 느낌', ['웜톤', '울', '부드러움', '가을', '패브릭']],
+  [['우드', '원목', '나무', '내추럴'], '원목·내추럴', ['원목', '내추럴', '오일 마감']],
+  [['미니멀', '깔끔', '심플'], '미니멀', ['미니멀', '오픈형']],
+  [['쉬', '휴식', '독서'], '휴식', ['휴식']],
+  [['거실'], '거실', ['거실']],
+  [['식사', '식탁', '다이닝'], '식사 공간', ['식사 공간']],
+  [['패브릭', '린넨', '캔버스'], '패브릭', ['패브릭']],
+]
+const has = (q, words) => words.some((w) => q.includes(w))
+const manwon = (s) => Number(s.replace(/,/g, '')) * 10000
+
+// F-AIS-02 의도·조건 분석
+export function analyze(query) {
+  const q = query.replace(/\s+/g, ' ').trim()
+  const types = typeWords.filter(([w]) => has(q, w)).map(([, t]) => t)
+  const typeCategory = types.map((t) => (['상의', '아우터', '하의'].includes(t) ? 'clothes' : 'furniture'))
+  const categories = [...new Set([...typeCategory, ...categoryWords.filter(([w]) => has(q, w)).map(([, c]) => c)])]
+  const color = colorWords.find(([w]) => has(q, w))?.[1] ?? null
+  const moods = moodWords.filter(([w]) => has(q, w)).map(([, label, tags]) => ({ label, tags }))
+
+  let minPrice = null
+  let maxPrice = null
+  const band = q.match(/(\d[\d,]*)\s*만\s*원\s*대/)
+  const upper = q.match(/(\d[\d,]*)\s*만\s*원\s*(이하|까지|안쪽|미만|아래)/)
+  const lower = q.match(/(\d[\d,]*)\s*만\s*원\s*(이상|넘는|부터)/)
+  if (band) { minPrice = manwon(band[1]); maxPrice = minPrice + 10 ** band[1].replace(/,/g, '').length * 10000 - 1 }
+  if (upper) maxPrice = manwon(upper[1]) - (upper[2] === '미만' ? 1 : 0)
+  if (lower) minPrice = manwon(lower[1])
+  const width = q.match(/(폭|가로|너비)\s*(\d[\d,]*)\s*(mm|cm|밀리|센티)?\s*(이하|까지|안쪽|미만)/)
+  const priceLabel = [band && `${band[1]}만원대`, lower && `${lower[1]}만원 이상`,
+    upper && `${upper[1]}만원 ${upper[2] === '미만' || upper[2] === '아래' ? '미만' : '이하'}`].filter(Boolean).join(' · ') || null
+  const maxWidth = width ? Number(width[2].replace(/,/g, '')) * (/cm|센티/.test(width[3] ?? '') ? 10 : 1) : null
+
+  const nothing = !categories.length && !types.length && !color && !moods.length && minPrice === null && maxPrice === null && maxWidth === null
+  return { outOfScope: nothing, categories, types, color, minPrice, maxPrice, priceLabel, maxWidth, moods }
+}
+
+// 화면에 보여 줄 '이해한 조건' 칩
+export function conditionChips(c) {
+  const chips = []
+  if (c.categories.length) chips.push(['분류', c.categories.map((x) => categoryName[x]).join('·')])
+  if (c.types.length) chips.push(['종류', c.types.join('·')])
+  if (c.priceLabel) chips.push(['가격', c.priceLabel])
+  if (c.color) chips.push(['색상', c.color])
+  if (c.maxWidth !== null) chips.push(['가로', `${c.maxWidth.toLocaleString('ko-KR')}mm 이하`])
+  c.moods.forEach((m) => chips.push(['분위기', m.label]))
+  return chips
+}
+
+// F-AIS-04~09: 조건 검색 → 분위기 점수 → 추천 이유. 품절·판매 중지 상품은 추천하지 않는다.
+function recommend(c) {
+  const picked = []
+  sampleProducts.forEach((p, order) => {
+    if (p.soldOut) return
+    const d = getSampleDetail(p.id)
+    const options = d.options.filter((o) => o.stock > 0)
+    if (!options.length) return
+    if (c.categories.length && !c.categories.includes(p.category)) return
+    if (c.types.length && !c.types.includes(p.type)) return
+    if (c.color && p.color !== c.color) return
+    if (c.minPrice !== null && p.price < c.minPrice) return
+    if (c.maxPrice !== null && p.price > c.maxPrice) return
+    const fit = c.maxWidth === null ? null : options.find((o) => o.widthMm !== undefined && o.widthMm <= c.maxWidth)
+    if (c.maxWidth !== null && !fit) return
+    const words = [...p.tags, ...d.materials.map(([m]) => m)]
+    const moodHits = c.moods.filter((m) => m.tags.some((t) => words.includes(t)))
+    // 분위기만 말한 요청은 그 분위기와 맞는 상품만 (억지 추천 금지, F-AIS-11)
+    if (c.moods.length && !moodHits.length && !c.types.length) return
+
+    const reasons = []
+    if (c.minPrice !== null || c.maxPrice !== null) reasons.push(`${p.price.toLocaleString('ko-KR')}원으로 원하는 가격대에 맞아요`)
+    if (c.color) reasons.push(`${p.color} 색상이에요`)
+    if (fit) reasons.push(`가로 ${fit.widthMm.toLocaleString('ko-KR')}mm라 공간 조건에 들어가요`)
+    if (moodHits.length) {
+      const tags = [...new Set(moodHits.flatMap((m) => m.tags.filter((t) => words.includes(t))))]
+      reasons.push(`${tags.map((t) => `'${t}'`).join('·')} 특징이 요청한 분위기(${moodHits.map((m) => m.label).join('·')})와 맞아요`)
+    }
+    if (!reasons.length) reasons.push(`${p.type} 중 평점이 높은 상품이에요`)
+    if (p.reviewCount >= 10) reasons.push(`리뷰 ${p.reviewCount}개, 평균 ${p.rating.toFixed(1)}점이에요`)
+    picked.push({ product: p, order, score: moodHits.length * 10 + (p.rating ?? 0), reason: reasons.join('. ') + '.' })
+  })
+  return picked.sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i }))
+}
+
+// 검색 세션: 같은 문장은 다시 계산하지 않고 횟수도 쓰지 않는다 (F-COM-04 결과 재사용)
+const sessions = new Map()
+export const cachedSearch = (query) => sessions.get(query.trim()) ?? null
+
+export class AiError extends Error {
+  constructor(code, message) { super(message); this.code = code }
+}
+
+const pending = new Map() // 진행 중인 같은 문장 요청은 하나로 묶는다 (중복 호출 방지)
+export function searchAi(query) {
+  const q = query.trim()
+  if (sessions.has(q)) return Promise.resolve(sessions.get(q))
+  if (pending.has(q)) return pending.get(q)
+  const request = new Promise((resolve, reject) => {
+    if (sampleAccountSummary.aiRemaining <= 0) { reject(new AiError('AI_LIMIT', '오늘 AI 검색 횟수를 모두 썼어요.')); return }
+    setTimeout(() => {
+      // 화면 확인용: 문장에 '오류 테스트'를 넣으면 AI 응답 실패를 흉내 낸다 (실패는 횟수에서 빼지 않는다)
+      if (q.includes('오류 테스트')) { reject(new AiError('AI_TIMEOUT', 'AI 응답이 늦어져 요청을 멈췄어요.')); return }
+      sampleAccountSummary.aiRemaining -= 1
+      const conditions = analyze(q)
+      const result = {
+        searchId: `s-${sessions.size + 1}`, query: q, conditions,
+        chips: conditionChips(conditions),
+        items: conditions.outOfScope ? [] : recommend(conditions),
+      }
+      sessions.set(q, result)
+      resolve(result)
+    }, 1600)
+  }).finally(() => pending.delete(q))
+  pending.set(q, request)
+  return request
+}
