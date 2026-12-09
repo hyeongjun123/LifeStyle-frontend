@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 
 // 마이페이지 영역 공통 틀: 왼쪽 탭 메뉴 + 오른쪽 내용.
@@ -16,9 +17,19 @@ const groups = [
 
 export default function MyLayout() {
   const { logout } = useAuth()
+  const { pathname } = useLocation()
+  const navRef = useRef(null)
+  // 좁은 화면의 가로 탭에서 지금 메뉴가 화면 밖에 있으면 보이게 옮긴다.
+  useEffect(() => {
+    const nav = navRef.current
+    const active = nav?.querySelector('a.active')
+    if (nav && active && nav.scrollWidth > nav.clientWidth) {
+      nav.scrollLeft = active.offsetLeft - nav.offsetLeft - 16
+    }
+  }, [pathname])
   return (
     <div className="my-layout">
-      <aside className="my-nav">
+      <aside className="my-nav" ref={navRef}>
         <NavLink to="/my" end className="my-nav-title">마이페이지</NavLink>
         <nav aria-label="마이페이지 메뉴">
           {groups.map((g) => (

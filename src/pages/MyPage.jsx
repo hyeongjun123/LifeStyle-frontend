@@ -1,36 +1,16 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import OrderRow from '../components/OrderRow.jsx'
+import { formatDate } from '../utils/format.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
 import {
   activeOrderStatuses, orderStatusFlow, orderStatusLabel,
   sampleAddresses, sampleOrders, sampleProfile,
 } from '../data/sampleMyPage.js'
-import { won } from '../utils/format.js'
 
 // U-02 마이페이지 (F-MYP-01·03·05·06). API 연결 전까지 샘플 데이터.
 const providerName = { KAKAO: '카카오', GOOGLE: '구글' }
-const formatDate = (iso) => iso.replaceAll('-', '. ')
-
-function OrderRow({ order }) {
-  const [first, ...rest] = order.items
-  const title = rest.length ? `${first.product.name} 외 ${rest.length}건` : first.product.name
-  return (
-    <li className="my-order">
-      <img src={first.product.imageUrl} alt="" width="72" height="72" loading="lazy" />
-      <div className="my-order-main">
-        <p className="my-order-meta">{formatDate(order.orderedAt)} · 주문번호 {order.orderId}</p>
-        <Link className="my-order-title" to={`/orders/${order.orderId}`}>{title}</Link>
-        <p className="my-order-price">{won(order.totalAmount)}</p>
-      </div>
-      <div className="my-order-side">
-        <span className={`order-status order-status--${order.status.toLowerCase()}`}>{orderStatusLabel[order.status]}</span>
-        {order.status === 'ORDERED' && <Link className="btn secondary" to={`/orders/${order.orderId}/cancel`}>주문 취소</Link>}
-        {order.status === 'DELIVERED' && <Link className="btn secondary" to={`/orders/${order.orderId}`}>리뷰 쓰기</Link>}
-      </div>
-    </li>
-  )
-}
 
 export default function MyPage() {
   const { me } = useAuth()
@@ -42,9 +22,11 @@ export default function MyPage() {
   const countBy = (status) => orders.filter((o) => o.status === status).length
   const hasActiveOrder = orders.some((o) => activeOrderStatuses.includes(o.status))
   const [withdrawNotice, setWithdrawNotice] = useState(false)
+  const saved = useLocation().state?.message
 
   return (
     <div className="my-page">
+      {saved && <p className="notice" role="status">{saved}</p>}
       <header className="my-hero">
         <div>
           <p className="eyebrow">My Page</p>

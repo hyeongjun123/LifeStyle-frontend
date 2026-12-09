@@ -355,6 +355,69 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
   .my-nav-logout { display: none; }
 }
 
+/* ── 마이페이지 하위 화면 (S-07·S-08·U-01·U-04·U-05) ── */
+.my-sub { display: grid; gap: 28px; }
+.my-sub .notice, .my-page .notice { margin: 0; padding: 12px 16px; border-color: var(--line); }
+.my-sub-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.my-sub-head h1 { margin: 0 0 6px; font-family: var(--serif); font-size: clamp(1.7rem, 2.6vw, 2.2rem); font-weight: 500; letter-spacing: 0; }
+.my-sub-head .muted { margin: 0; font-size: .9rem; }
+.my-sub-head .order-status { font-size: 1rem; }
+.my-block-title { margin: 0 0 12px; font-family: var(--serif); font-size: 1.2rem; font-weight: 500; letter-spacing: 0; }
+.back-link { justify-self: start; font-size: .88rem; color: var(--muted); }
+.my-sub .empty { background: #fbf9f4; }
+.my-sub .empty h2 { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; letter-spacing: 0; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--control-line); border-radius: 18px; background: transparent; color: var(--ink); font-size: .88rem; }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip-count { font-size: .78rem; opacity: .7; }
+
+.od-items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.od-item { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.od-item img { width: 88px; height: 88px; }
+.od-item p { margin: 0; }
+.od-item-name { font-weight: 500; font-size: 1.02rem; }
+.od-item-price { font-weight: 500; margin-top: 2px !important; }
+.od-item .btn { min-height: 34px; padding: 6px 14px; font-size: .85rem; font-weight: 500; }
+.my-grid--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.my-info-total dt, .my-info-total dd { font-weight: 700; color: var(--ink); }
+.my-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; }
+.my-actions .muted { margin: 0 auto 0 0; font-size: .9rem; }
+
+.product-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.my-undo { display: flex; align-items: center; gap: 12px; }
+
+.my-form { display: grid; gap: 20px; max-width: 640px; }
+.my-form .my-card, .address-form { display: grid; gap: 18px; padding: 26px 28px; }
+.form-field { display: grid; gap: 6px; }
+.form-field label, .form-label { font-size: .88rem; font-weight: 700; }
+.form-field input { width: 100%; background: #fff; }
+.form-field.has-error input { border-color: #a33a2a; }
+.field-error { margin: 0; font-size: .84rem; color: #a33a2a; }
+.field-hint { margin: 0; font-size: .82rem; color: var(--muted); }
+.form-static { margin: 0; }
+.check-field { display: flex; align-items: center; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.check-field input { width: 18px; height: 18px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.address-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.address-card { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+.address-card p { margin: 0 0 2px; }
+.address-name { font-weight: 700; font-size: 1.02rem; }
+.address-actions { display: flex; align-items: center; gap: 10px; }
+.address-actions .link { font-weight: 500; font-size: .88rem; margin-right: 6px; }
+.address-actions .btn { min-height: 34px; padding: 6px 14px; font-size: .85rem; font-weight: 500; }
+
+@media (max-width: 720px) {
+  .od-item { grid-template-columns: 64px minmax(0, 1fr); }
+  .od-item img { width: 64px; height: 64px; }
+  .od-item .btn { grid-column: 2; justify-self: start; }
+  .my-grid--even, .form-row { grid-template-columns: minmax(0, 1fr); }
+  .product-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .my-form .my-card, .address-form { padding: 20px; }
+}
+
 /* ── 푸터 ───────────────────────────── */
 .footer { margin-top: 0; border-top: 1px solid var(--line); background: var(--paper); }
 .footer .wrap { padding-block: 40px 52px; display: grid; gap: 20px; font-size: .87rem; color: var(--muted); }

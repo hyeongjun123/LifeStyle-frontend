@@ -25,20 +25,30 @@ export const sampleProfile = {
   joinedAt: '2026-11-02',
 }
 
-const item = (id, quantity, option) => ({ product: findSample(id), quantity, option })
+let nextItemId = 1
+const item = (id, quantity, option) => ({ orderItemId: nextItemId++, product: findSample(id), quantity, option })
+const shipping = { recipient: '김샘플', phone: '010-0000-0000', address: '서울시 ○○구 ○○로 00, 101동 1001호', request: '문 앞에 놓아 주세요' }
+const order = (orderId, orderedAt, status, items, extra = {}) => ({
+  orderId, orderedAt, status, items,
+  totalAmount: items.reduce((sum, i) => sum + i.product.price * i.quantity, 0),
+  paymentMethod: '모의 카드 결제',
+  paymentStatus: status === 'CANCELED' ? '결제 취소' : '결제 완료',
+  shipping,
+  ...extra,
+})
 
+// 최신순 (F-MYP-03)
 export const sampleOrders = [
-  { orderId: 1042, orderedAt: '2026-12-08', status: 'ORDERED', totalAmount: 268000,
-    items: [item('jacket', 1, '블랙 / L'), item('denim', 1, '네이비 / 32')] },
-  { orderId: 1037, orderedAt: '2026-12-05', status: 'SHIPPING', totalAmount: 249000,
-    items: [item('chair', 1, '브라운')] },
-  { orderId: 1029, orderedAt: '2026-11-28', status: 'DELIVERED', totalAmount: 158000,
-    items: [item('shirt', 2, '아이보리 / M')] },
-  { orderId: 1021, orderedAt: '2026-11-20', status: 'DELIVERED', totalAmount: 389000,
-    items: [item('table', 1, '브라운')] },
-  { orderId: 1015, orderedAt: '2026-11-14', status: 'CANCELED', totalAmount: 99000,
-    items: [item('knit', 1, '아이보리 / L')] },
+  order(1042, '2026-12-08', 'ORDERED', [item('jacket', 1, '블랙 / L'), item('denim', 1, '네이비 / 32')]),
+  order(1037, '2026-12-05', 'SHIPPING', [item('chair', 1, '브라운')]),
+  order(1029, '2026-11-28', 'DELIVERED', [item('shirt', 2, '아이보리 / M')]),
+  order(1021, '2026-11-20', 'DELIVERED', [item('table', 1, '브라운')]),
+  order(1015, '2026-11-14', 'CANCELED', [item('knit', 1, '아이보리 / L')], { cancelReason: '단순 변심' }),
 ]
+export const findSampleOrder = (id) => sampleOrders.find((o) => String(o.orderId) === String(id))
+
+// 찜 목록 (F-WIS-02, 최신순)
+export const sampleWishIds = ['table', 'shirt', 'knit', 'lounge', 'jacket']
 
 export const sampleAddresses = [
   { addressId: 1, label: '집', recipient: '김샘플', phone: '010-0000-0000', address: '서울시 ○○구 ○○로 00, 101동 1001호', isDefault: true },

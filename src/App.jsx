@@ -5,6 +5,11 @@ import MyLayout from './components/MyLayout.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPage from './pages/MyPage.jsx'
+import AddressesPage from './pages/my/AddressesPage.jsx'
+import OrderDetailPage from './pages/my/OrderDetailPage.jsx'
+import OrdersPage from './pages/my/OrdersPage.jsx'
+import ProfileEditPage from './pages/my/ProfileEditPage.jsx'
+import WishlistPage from './pages/my/WishlistPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 
@@ -39,11 +44,11 @@ export default function App() {
           {/* 마이페이지 영역: 왼쪽 탭 메뉴(MyLayout) 안에서 열린다 */}
           <Route element={<MyLayout />}>
             <Route path="my" element={<MyPage />} />
-            <Route path="orders" element={P('S-07', '주문 내역', 'F-MYP-03')} />
-            <Route path="orders/:orderId" element={P('S-08', '주문 상세', 'F-MYP-04', 'F-REV-02', 'F-ORD-05')} />
-            <Route path="wishlist" element={P('U-01', '찜 목록', 'F-WIS-02', 'F-WIS-03')} />
-            <Route path="my/edit" element={P('U-04', '회원 정보 수정', 'F-MYP-02')} />
-            <Route path="my/addresses" element={P('U-05', '배송지 관리', 'F-MYP-06')} />
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="orders/:orderId" element={<OrderDetailPage />} />
+            <Route path="wishlist" element={<WishlistPage />} />
+            <Route path="my/edit" element={<ProfileEditPage />} />
+            <Route path="my/addresses" element={<AddressesPage />} />
           </Route>
         </Route>
 
