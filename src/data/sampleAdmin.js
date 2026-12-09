@@ -7,7 +7,8 @@ import { kindOf, sampleProducts, sizesByKind, subCategories } from './sampleProd
 export const saleStatusLabel = { ON_SALE: '판매 중', SOLD_OUT: '품절', STOPPED: '판매 중지', DELETED: '삭제' }
 export const categoryLabel = { clothes: '의류', furniture: '가구' }
 export const typeOptions = { clothes: subCategories.clothes.map((c) => c.name), furniture: subCategories.furniture.map((c) => c.name) }
-export const colorOptions = ['블랙', '화이트', '아이보리', '그레이', '네이비', '베이지', '브라운', '카키']
+// 기본 색상 + 더미 상품에 쓰인 색상(오크·월넛 같은 가구 마감 포함)
+export const colorOptions = [...new Set(['블랙', '화이트', '아이보리', '그레이', '네이비', '베이지', '브라운', '카키', ...sampleProducts.map((p) => p.color)])]
 export const sizesForType = (type) => sizesByKind[kindOf(type)] ?? []
 export const MAX_DETAIL_IMAGES = 10
 export const tagScopeLabel = { clothes: '의류', furniture: '가구', common: '공용' }
@@ -16,15 +17,15 @@ export const tagScopeLabel = { clothes: '의류', furniture: '가구', common: '
 let nextId = 100
 const id = () => nextId++
 const group = (scope, name, tags) => ({ groupId: id(), scope, name, tags: tags.map((t) => ({ tagId: id(), name: t, enabled: true })) })
+// 분류·태그 이름은 DB 더미(tblTagGroup·tblTag)와 같다. 공용 '색감'은 공용 분류 예시(더미 상품에는 안 붙어 있음).
 export const tagGroups = [
-  group('clothes', '핏', ['레귤러핏', '슬림핏', '오버핏']),
-  group('clothes', '소재감', ['울', '면', '데님', '부드러움']),
-  group('clothes', '상황', ['출근', '데일리', '하객']),
+  group('clothes', '스타일', ['캐주얼', '미니멀', '스트릿', '클래식', '아메카지']),
   group('clothes', '계절', ['봄', '여름', '가을', '겨울']),
-  group('furniture', '공간', ['거실', '침실', '식사 공간', '서재']),
-  group('furniture', '마감·소재', ['원목', '오일 마감', '패브릭']),
-  group('furniture', '형태', ['오픈형', '수납형']),
-  group('common', '분위기', ['내추럴', '미니멀', '휴식', '모던']),
+  group('clothes', '핏', ['오버핏', '레귤러핏', '슬림핏', '와이드핏']),
+  group('clothes', '상황', ['데일리', '출근', '데이트', '여행', '운동']),
+  group('furniture', '인테리어 스타일', ['모던', '미니멀 인테리어', '내추럴', '빈티지', '미드센추리']),
+  group('furniture', '공간', ['거실', '침실', '주방', '서재', '원룸']),
+  group('furniture', '분위기', ['아늑한', '깔끔한', '따뜻한', '고급스러운']),
   group('common', '색감', ['웜톤', '쿨톤', '모노톤']),
 ]
 const allTags = () => tagGroups.flatMap((g) => g.tags.map((t) => ({ ...t, group: g })))
@@ -37,19 +38,19 @@ export const groupsFor = (category) => tagGroups.filter((g) => g.scope === categ
 
 // ── 상품 ──
 export const adminProducts = sampleProducts.map((p, i) => {
-  const d = getSampleDetail(p.id)
+  const d = getSampleDetail(p.id, { withHidden: true })
   const clothes = p.category === 'clothes'
   return {
     productId: p.id, category: p.category, type: p.type, name: p.name, brand: d.brand, price: p.price, color: p.color,
     description: d.description,
-    saleStatus: p.soldOut ? 'SOLD_OUT' : 'ON_SALE', manualSoldOut: false,
+    saleStatus: p.saleStatus ?? (p.soldOut ? 'SOLD_OUT' : 'ON_SALE'), manualSoldOut: p.saleStatus === 'SOLD_OUT',
     materials: d.materials.map(([name, ratio]) => ({ name, ratio: ratio ?? '' })),
     tagIds: tagIdsByName(p.tags, p.category),
     options: d.options.map((o) => (clothes
       ? { key: id(), size: o.size, extraPrice: o.extraPrice, stock: o.stock }
       : { key: id(), name: o.label, widthMm: o.widthMm, depthMm: o.depthMm, heightMm: o.heightMm, extraPrice: o.extraPrice, stock: o.stock })),
     images: [p.imageUrl, ...d.gallery].map((url) => ({ key: id(), url })), // 첫 번째 = 대표 사진
-    fittingImage: clothes && d.canTry ? { key: id(), url: d.gallery[0] } : null,
+    fittingImage: clothes && d.canTry ? { key: id(), url: p.imageUrl } : null, // 피팅용 = 옷걸이 정면 대표 사진
     updatedAt: `2026-12-0${(i % 8) + 1}`,
   }
 })

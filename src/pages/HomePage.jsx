@@ -12,8 +12,8 @@ import imgPlacement from '../assets/images/theme-e-placement.jpg'
 
 // S-01 메인 (F-PRD-01). 디자인 시안 B-1 웜 아이보리.
 // 신상품·인기 상품은 API(/api/main) 연결 전까지 샘플 데이터.
-const newArrivalIds = ['chair', 'jacket', 'table', 'knit']
-const popularIds = ['shirt', 'shelf', 'denim', 'lounge']
+const newArrivalIds = ['f050', 'a050', 'f044', 'a048']
+const popularIds = ['a007', 'f014', 'a030', 'f021']
 
 const collections = [
   { to: '/list/clothes', image: imgMenswear, alt: '벽돌 건물 앞에 선 올리브 재킷 차림의 남성', title: '의류 컬렉션', desc: '셔츠 · 니트 · 아우터 · 팬츠, 실측 사이즈로' },
@@ -51,7 +51,7 @@ export default function HomePage() {
   const { isMember } = useAuth()
   const [query, setQuery] = useState('')
   // 찜 API(F-WIS-01·03) 연결 전까지 화면 안에서만 표시를 바꾼다.
-  const [wished, setWished] = useState(() => new Set(['table', 'shirt']))
+  const [wished, setWished] = useState(() => new Set(['f014', 'a007']))
 
   // AI 검색은 활성 회원 전용. 비회원은 로그인 후 같은 검색으로 돌아온다.
   const submitAi = (e) => {

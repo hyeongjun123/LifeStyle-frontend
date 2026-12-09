@@ -1,3 +1,5 @@
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { extname, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -5,8 +7,25 @@ import react from '@vitejs/plugin-react'
 // /api, 소셜 로그인 주소를 같은 출처로 프록시해서 세션 쿠키·CSRF 쿠키가 그대로 오가게 한다.
 const backend = 'http://localhost:8080'
 
+// 개발 서버 전용: /images/** 중 DB 더미 이미지(database/dummy/uploads)에 있는 파일은 바로 응답한다.
+// 백엔드를 켜지 않아도 샘플 상품 사진이 보이고, 없는 파일(관리자가 새로 올린 사진 등)은 아래 프록시로 백엔드에 묻는다.
+const dummyUploads = resolve(import.meta.dirname, '../database/dummy/uploads')
+const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
+const dummyImages = {
+  name: 'dummy-images',
+  configureServer(server) {
+    server.middlewares.use('/images', (req, res, next) => {
+      const file = resolve(dummyUploads, '.' + decodeURIComponent(req.url.split('?')[0]))
+      if (!file.startsWith(dummyUploads) || !existsSync(file) || !statSync(file).isFile()) return next()
+      res.setHeader('Content-Type', types[extname(file).toLowerCase()] ?? 'application/octet-stream')
+      res.setHeader('Cache-Control', 'no-cache')
+      createReadStream(file).pipe(res)
+    })
+  },
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), dummyImages],
   server: {
     port: 5173,
     proxy: {

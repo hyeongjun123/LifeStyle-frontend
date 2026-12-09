@@ -61,13 +61,13 @@ const otherOrder = (orderId, memberId, orderedAt, status, items) => {
   }
 }
 const others = [
-  otherOrder(1041, 2, '2026-12-08', 'PREPARING', [line('table', 1, '오크 / 1600mm')]),
-  otherOrder(1040, 3, '2026-12-08', 'ORDERED', [line('shirt', 2, '아이보리 / M'), line('jacket', 1, '블랙 / M')]),
-  otherOrder(1039, 7, '2026-12-07', 'ORDERED', [line('shelf', 1, '월넛')]),
-  otherOrder(1036, 4, '2026-12-04', 'SHIPPING', [line('lounge', 1, '아이보리')]),
-  otherOrder(1033, 8, '2026-12-02', 'DELIVERED', [line('denim', 1, '네이비 / 32')]),
-  otherOrder(1030, 5, '2026-11-29', 'CANCELED', [line('chair', 1, '브라운')]),
-  otherOrder(1026, 2, '2026-11-24', 'DELIVERED', [line('chair', 2, '브라운')]),
+  otherOrder(1041, 2, '2026-12-08', 'PREPARING', [line('f019', 1, '세이지')]),
+  otherOrder(1040, 3, '2026-12-08', 'ORDERED', [line('a009', 2, '그린 / M'), line('a023', 1, '브라운 / M')]),
+  otherOrder(1039, 7, '2026-12-07', 'ORDERED', [line('f023', 1, '월넛')]),
+  otherOrder(1036, 4, '2026-12-04', 'SHIPPING', [line('f012', 1, '샌드')]),
+  otherOrder(1033, 8, '2026-12-02', 'DELIVERED', [line('a031', 1, '블랙 / 32')]),
+  otherOrder(1030, 5, '2026-11-29', 'CANCELED', [line('f013', 1, '블랙')]),
+  otherOrder(1026, 2, '2026-11-24', 'DELIVERED', [line('f013', 2, '블랙')]),
 ]
 // 주문 상태 이력: 처음 이전 상태는 비어 있다. 지금 상태까지 순서대로 채워 둔다.
 function seedHistory(o) {
@@ -119,11 +119,18 @@ const MAX_AUTO_RETRY = 3
 let nextJobId = 501
 const job = (productId, jobType, status, retryCount = 0, error = '', updatedAt = '2026-12-08 14:20') =>
   ({ vectorSyncId: nextJobId++, productId, jobType, status, retryCount, error, updatedAt })
+// 가장 최근에 등록한 4개는 아직 벡터가 없는 상품(일괄 임베딩 대상)으로 남긴다
+const embeddingSeed = () => adminProducts
+  .filter((p) => p.saleStatus === 'ON_SALE' || p.saleStatus === 'SOLD_OUT')
+  .map((p) => p.productId)
+  .filter((id) => !['a007', 'a030', 'f001'].includes(id))
+  .slice(4)
 export const syncJobs = [
-  job('jacket', 'CREATE', 'DONE'), job('shirt', 'UPDATE', 'DONE'), job('knit', 'CREATE', 'DONE'),
-  job('denim', 'CREATE', 'FAILED', 3, '임베딩 API 시간 초과 (30초)', '2026-12-08 15:05'),
-  job('chair', 'CREATE', 'DONE'), job('table', 'UPDATE', 'PENDING', 1, '임베딩 API 429 (요청 한도)', '2026-12-09 09:40'),
-  job('shelf', 'CREATE', 'DONE'),
+  // 더미 상품 대부분은 벡터가 있고, 일부는 없거나(일괄 임베딩 대상) 실패·대기 중인 상태로 둔다
+  ...embeddingSeed().map((id) => job(id, 'CREATE', 'DONE')),
+  job('a007', 'UPDATE', 'DONE'),
+  job('a030', 'CREATE', 'FAILED', 3, '임베딩 API 시간 초과 (30초)', '2026-12-08 15:05'),
+  job('f001', 'UPDATE', 'PENDING', 1, '임베딩 API 429 (요청 한도)', '2026-12-09 09:40'),
 ]
 // 상품별 최신 벡터 상태: 마지막 작업이 완료면 최신, 작업이 없으면 미생성
 export function vectorState(productId) {

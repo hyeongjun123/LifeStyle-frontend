@@ -43,16 +43,16 @@ const order = (orderId, orderedAt, status, items, extra = {}) => ({
 
 // 최신순 (F-MYP-03)
 export const sampleOrders = [
-  order(1042, '2026-12-08', 'ORDERED', [item('jacket', 1, '블랙 / L'), item('denim', 1, '네이비 / 32')]),
-  order(1037, '2026-12-05', 'SHIPPING', [item('chair', 1, '브라운')]),
-  order(1029, '2026-11-28', 'DELIVERED', [item('shirt', 2, '아이보리 / M')]),
-  order(1021, '2026-11-20', 'DELIVERED', [item('table', 1, '브라운')]),
-  order(1015, '2026-11-14', 'CANCELED', [item('knit', 1, '아이보리 / L')], { cancelReason: '단순 변심', paymentStatus: '결제 취소' }),
+  order(1042, '2026-12-08', 'ORDERED', [item('a020', 1, '네이비 / L'), item('a030', 1, '블루 / 32')]),
+  order(1037, '2026-12-05', 'SHIPPING', [item('f014', 1, '월넛')]),
+  order(1029, '2026-11-28', 'DELIVERED', [item('a007', 2, '화이트 / M')]),
+  order(1021, '2026-11-20', 'DELIVERED', [item('f001', 1, '오크 / 800')]),
+  order(1015, '2026-11-14', 'CANCELED', [item('a050', 1, '아이보리 / L')], { cancelReason: '단순 변심', paymentStatus: '결제 취소' }),
 ]
 export const findSampleOrder = (id) => sampleOrders.find((o) => String(o.orderId) === String(id))
 
 // 찜 목록 (F-WIS-02, 최신순)
-export const sampleWishIds = ['table', 'shirt', 'knit', 'lounge', 'jacket']
+export const sampleWishIds = ['f001', 'a007', 'a050', 'f012', 'a020']
 
 export const sampleAddresses = [
   { addressId: 1, label: '집', recipient: '김샘플', phone: '010-0000-0000', address: '서울시 ○○구 ○○로 00, 101동 1001호', isDefault: true },
@@ -73,7 +73,7 @@ const tableItem = sampleOrders.find((o) => o.orderId === 1021).items[0]
 export const sampleReviews = {
   [tableItem.orderItemId]: {
     reviewId: 301, rating: 5, images: [],
-    content: '원목 결이 사진보다 더 예뻐요. 4인 식탁으로 넉넉하고 흔들림도 없습니다.',
+    content: '원목 결이 사진보다 더 예뻐요. 둘이 쓰기 딱 좋은 크기이고 흔들림도 없습니다.',
   },
 }
 

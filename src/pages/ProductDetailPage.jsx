@@ -220,7 +220,7 @@ export default function ProductDetailPage() {
         <div className="pd-detail-grid">
           <div>
             <p className="pd-desc">{product.description}</p>
-            <ul className="pd-features">{product.features.map((f) => <li key={f}>{f}</li>)}</ul>
+            {product.features.length > 0 && <ul className="pd-features">{product.features.map((f) => <li key={f}>{f}</li>)}</ul>}
           </div>
           <dl className="my-info">
             <div><dt>소재</dt><dd>{product.materials.map(([n, r]) => (r ? `${n} ${r}%` : n)).join(', ')}</dd></div>

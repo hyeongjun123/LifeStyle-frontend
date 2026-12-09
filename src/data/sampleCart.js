@@ -12,10 +12,10 @@ const line = (cartItemId, productId, option, extraPrice, quantity, stock, soldOu
 })
 
 let items = [
-  line(11, 'jacket', '블랙 / L', 0, 1, 8),
-  line(12, 'shirt', '아이보리 / M', 0, 2, 20),
-  line(13, 'table', '오크 / 1800mm', 40000, 1, 2),
-  line(14, 'knit', '아이보리 / L', 0, 1, 0, true),
+  line(11, 'a020', '네이비 / L', 0, 1, 8),
+  line(12, 'a007', '화이트 / M', 0, 2, 20),
+  line(13, 'f001', '오크 / 1000', 60000, 1, 2),
+  line(14, 'a011', '그레이 / L', 0, 1, 0, true),
 ]
 
 const listeners = new Set()
