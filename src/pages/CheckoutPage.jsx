@@ -5,6 +5,7 @@ import { removeSampleItems, totalQuantity, unitPrice, useSampleCart } from '../d
 import {
   deliveryRequests, paymentMethods, placeSampleOrder, sampleAddresses,
 } from '../data/sampleMyPage.js'
+import { findSample } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // S-05 주문서 (F-ORD-01 주문서 · F-ORD-02 배송 정보 · F-ORD-03 모의 결제 · F-MYP-07 배송지 저장).
@@ -32,8 +33,13 @@ export default function CheckoutPage() {
   const navigate = useNavigate()
   const { state } = useLocation()
   const cart = useSampleCart()
+  // 장바구니 선택 구매(CART)는 장바구니 항목 ID, 바로 구매(DIRECT)는 상품·옵션·수량을 넘겨받는다
+  const buyNow = state?.direct
   const ids = state?.cartItemIds ?? []
-  const lines = cart.filter((i) => ids.includes(i.cartItemId))
+  const lines = buyNow
+    ? buyNow.map((d, idx) => ({ cartItemId: `direct-${idx}`, product: findSample(d.productId), option: d.option,
+        extraPrice: d.extraPrice, quantity: d.quantity, stock: d.stock, soldOut: false }))
+    : cart.filter((i) => ids.includes(i.cartItemId))
 
   const defaultAddress = sampleAddresses.find((a) => a.isDefault) ?? sampleAddresses[0]
   const [mode, setMode] = useState(sampleAddresses.length ? 'saved' : 'direct')
@@ -90,7 +96,7 @@ export default function CheckoutPage() {
       saveAddress: mode === 'direct' && saveAddress, setDefault: mode === 'direct' && saveAddress && setDefault,
     })
     navigate(`/orders/${orderId}/complete`, { replace: true })
-    removeSampleItems(lines.map((i) => i.cartItemId)) // 장바구니 경로: 산 항목만 장바구니에서 삭제
+    if (!buyNow) removeSampleItems(lines.map((i) => i.cartItemId)) // 장바구니 경로만 산 항목을 장바구니에서 삭제
   }
 
   const input = (key, label, props = {}) => (
@@ -117,7 +123,9 @@ export default function CheckoutPage() {
           <section className="co-section" aria-labelledby="co-items-title">
             <div className="co-section-head">
               <h2 id="co-items-title">주문 상품 <span className="muted">{count}개</span></h2>
-              <Link className="link" to="/cart">장바구니에서 수정</Link>
+              {buyNow
+                ? <Link className="link" to={`/products/${lines[0].product.id}`}>상품으로 돌아가기</Link>
+                : <Link className="link" to="/cart">장바구니에서 수정</Link>}
             </div>
             <ul className="cancel-items co-items">
               {lines.map((i) => (
@@ -222,7 +230,7 @@ export default function CheckoutPage() {
           <button type="submit" className="btn cart-order" disabled={submitting}>
             {amount.toLocaleString('ko-KR')}원 결제하기 ({count}개)
           </button>
-          <p className="muted cart-note">결제하면 주문이 완료되고, 산 상품은 장바구니에서 빠져요.</p>
+          <p className="muted cart-note">{buyNow ? '바로 구매는 장바구니에 담긴 상품을 바꾸지 않아요.' : '결제하면 주문이 완료되고, 산 상품은 장바구니에서 빠져요.'}</p>
         </aside>
       </div>
     </form>

@@ -37,3 +37,17 @@ export function removeSampleItems(ids) {
   items = items.filter((i) => !ids.includes(i.cartItemId))
   emit()
 }
+
+// 장바구니 담기 (F-CRT-01): 같은 옵션이 있으면 수량을 합친다. 재고를 넘기면 false.
+export function addSampleItem({ productId, option, extraPrice, quantity, stock }) {
+  const same = items.find((i) => i.product.id === productId && i.option === option)
+  if (same) {
+    if (same.quantity + quantity > Math.min(stock, MAX_QUANTITY)) return false
+    items = items.map((i) => (i === same ? { ...i, quantity: i.quantity + quantity, stock } : i))
+  } else {
+    const cartItemId = Math.max(0, ...items.map((i) => i.cartItemId)) + 1
+    items = [line(cartItemId, productId, option, extraPrice, quantity, stock), ...items]
+  }
+  emit()
+  return true
+}
