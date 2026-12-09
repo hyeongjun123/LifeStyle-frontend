@@ -138,6 +138,9 @@ function Footer() {
 }
 
 export default function Layout() {
+  // 다른 화면으로 옮기면 맨 위에서 시작한다 (같은 화면에서 ?status= 만 바뀌면 그대로 둔다)
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <>
       <Header />

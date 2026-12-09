@@ -418,6 +418,56 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
   .my-form .my-card, .address-form { padding: 20px; }
 }
 
+/* ── 주문 취소 (S-09) · 리뷰 (U-03) ── */
+.my-form-card { display: grid; gap: 20px; padding: 26px 28px; max-width: 720px; }
+.my-sub > .my-card { max-width: 720px; }
+.cancel-items { list-style: none; margin: 0; padding: 0; }
+.cancel-items li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cancel-items img { width: 56px; height: 56px; }
+.cancel-total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding-top: 14px; border-top: 1px solid var(--ink); }
+.cancel-total strong { font-family: var(--serif); font-size: 1.35rem; font-weight: 500; }
+.reason-set, .star-rating { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 4px; }
+.reason-set legend, .star-rating legend { padding: 0; margin-bottom: 8px; }
+.radio-field { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid transparent; cursor: pointer; }
+.radio-field:hover { background: var(--surface); }
+.radio-field:has(input:checked) { border-color: var(--ink); background: #fff; }
+.radio-field input { width: 18px; height: 18px; accent-color: var(--ink); }
+.reason-set textarea, .form-field textarea { width: 100%; background: #fff; resize: vertical; }
+.form-field.has-error textarea { border-color: #a33a2a; }
+.count-hint { text-align: right; }
+.count-hint.is-short { color: #a33a2a; }
+
+.review-product { display: flex; align-items: center; gap: 16px; max-width: 720px; padding: 14px 16px; background: var(--surface); }
+.review-product img { width: 72px; height: 72px; }
+.review-product p { margin: 0; }
+.stars { display: flex; align-items: center; gap: 2px; }
+.stars label { cursor: pointer; font-size: 2rem; line-height: 1; color: var(--control-line); padding: 0 2px; }
+.stars label.on { color: var(--brass); }
+.stars label:hover { color: #a8915f; }
+.stars label:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
+.star-word { margin-left: 12px; font-size: .9rem; color: var(--muted); }
+.photo-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.photo-list li { position: relative; width: 96px; height: 96px; }
+.photo-list img { width: 96px; height: 96px; }
+.photo-list button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(23, 23, 26, .75); color: #fff; line-height: 1; }
+.photo-add { display: grid; place-items: center; align-content: center; gap: 2px; width: 96px; height: 96px; border: 1px dashed var(--control-line); background: #fff; color: var(--muted); cursor: pointer; }
+.photo-add:hover { border-color: var(--ink); color: var(--ink); }
+.photo-add:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
+.photo-add span[aria-hidden] { font-size: 1.5rem; line-height: 1; }
+.photo-add-text { font-size: .75rem; }
+.review-delete { margin-right: auto; color: var(--muted); font-weight: 400; }
+.od-review { display: flex; align-items: center; gap: 10px; }
+.od-review-stars { color: var(--brass); letter-spacing: 1px; }
+.od-item .btn:not(.secondary) { min-height: 34px; padding: 6px 14px; font-size: .85rem; }
+
+@media (max-width: 720px) {
+  .my-form-card { padding: 20px; }
+  .cancel-items li { grid-template-columns: 48px minmax(0, 1fr); }
+  .cancel-items img { width: 48px; height: 48px; }
+  .cancel-items li > span:last-child { grid-column: 2; }
+  .od-review { grid-column: 2; }
+}
+
 /* ── 푸터 ───────────────────────────── */
 .footer { margin-top: 0; border-top: 1px solid var(--line); background: var(--paper); }
 .footer .wrap { padding-block: 40px 52px; display: grid; gap: 20px; font-size: .87rem; color: var(--muted); }

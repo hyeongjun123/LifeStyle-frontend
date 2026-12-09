@@ -1,8 +1,8 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import MyHead from '../../components/MyHead.jsx'
 import { OrderStatus } from '../../components/OrderRow.jsx'
 import { Empty } from '../../components/ui.jsx'
-import { findSampleOrder } from '../../data/sampleMyPage.js'
+import { findSampleOrder, sampleReviews } from '../../data/sampleMyPage.js'
 import { formatDate, won } from '../../utils/format.js'
 
 // S-08 주문 상세 (F-MYP-04). 상품·수량·옵션·결제·배송지·요청사항.
@@ -10,6 +10,7 @@ import { formatDate, won } from '../../utils/format.js'
 export default function OrderDetailPage() {
   const { orderId } = useParams()
   const order = findSampleOrder(orderId)
+  const message = useLocation().state?.message
 
   if (!order) {
     return (
@@ -27,6 +28,7 @@ export default function OrderDetailPage() {
         <OrderStatus status={order.status} />
       </MyHead>
 
+      {message && <p className="notice" role="status">{message}</p>}
       {order.status === 'CANCELED' && (
         <p className="notice">취소된 주문이에요. 취소 사유: {order.cancelReason}</p>
       )}
@@ -42,9 +44,14 @@ export default function OrderDetailPage() {
                 <p className="muted">{i.option} · {i.quantity}개</p>
                 <p className="od-item-price">{won(i.product.price * i.quantity)}</p>
               </div>
-              {delivered && (
-                <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 쓰기</Link>
-              )}
+              {delivered && (sampleReviews[i.orderItemId] ? (
+                <div className="od-review">
+                  <span className="od-review-stars" aria-label={`내 평점 ${sampleReviews[i.orderItemId].rating}점`}>{'★'.repeat(sampleReviews[i.orderItemId].rating)}</span>
+                  <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 수정</Link>
+                </div>
+              ) : (
+                <Link className="btn" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 쓰기</Link>
+              ))}
             </li>
           ))}
         </ul>

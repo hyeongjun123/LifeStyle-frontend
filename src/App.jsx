@@ -6,9 +6,11 @@ import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPage from './pages/MyPage.jsx'
 import AddressesPage from './pages/my/AddressesPage.jsx'
+import OrderCancelPage from './pages/my/OrderCancelPage.jsx'
 import OrderDetailPage from './pages/my/OrderDetailPage.jsx'
 import OrdersPage from './pages/my/OrdersPage.jsx'
 import ProfileEditPage from './pages/my/ProfileEditPage.jsx'
+import ReviewPage from './pages/my/ReviewPage.jsx'
 import WishlistPage from './pages/my/WishlistPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
@@ -38,14 +40,14 @@ export default function App() {
           <Route path="cart" element={P('S-04', '장바구니', 'F-CRT-02', 'F-CRT-03', 'F-CRT-04', 'F-CRT-05')} />
           <Route path="checkout" element={P('S-05', '주문서', 'F-ORD-01', 'F-ORD-02', 'F-ORD-03', 'F-MYP-07')} />
           <Route path="orders/:orderId/complete" element={P('S-06', '주문 완료', 'F-ORD-04')} />
-          <Route path="orders/:orderId/cancel" element={P('S-09', '주문 취소·사유 선택', 'F-ORD-05', 'F-ORD-07')} />
-          <Route path="orders/:orderId/items/:orderItemId/review" element={P('U-03', '리뷰 관리', 'F-REV-02', 'F-REV-03', 'F-REV-04')} />
 
           {/* 마이페이지 영역: 왼쪽 탭 메뉴(MyLayout) 안에서 열린다 */}
           <Route element={<MyLayout />}>
             <Route path="my" element={<MyPage />} />
             <Route path="orders" element={<OrdersPage />} />
             <Route path="orders/:orderId" element={<OrderDetailPage />} />
+            <Route path="orders/:orderId/cancel" element={<OrderCancelPage />} />
+            <Route path="orders/:orderId/items/:orderItemId/review" element={<ReviewPage />} />
             <Route path="wishlist" element={<WishlistPage />} />
             <Route path="my/edit" element={<ProfileEditPage />} />
             <Route path="my/addresses" element={<AddressesPage />} />
