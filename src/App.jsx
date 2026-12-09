@@ -1,6 +1,10 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './auth/guards.jsx'
+import AdminLayout from './components/AdminLayout.jsx'
 import Layout from './components/Layout.jsx'
+import AdminProductFormPage from './pages/admin/AdminProductFormPage.jsx'
+import AdminProductsPage from './pages/admin/AdminProductsPage.jsx'
+import AdminTagsPage from './pages/admin/AdminTagsPage.jsx'
 import MyLayout from './components/MyLayout.jsx'
 import CartPage from './pages/CartPage.jsx'
 import CheckoutPage from './pages/CheckoutPage.jsx'
@@ -65,13 +69,18 @@ export default function App() {
 
         {/* 관리자 전용 */}
         <Route path="admin" element={<RequireAdmin />}>
-          <Route path="products" element={P('M-01', '상품 관리', 'F-ADM-02', 'F-ADM-03', 'F-ADM-04', 'F-ADM-05', 'F-ADM-06', 'F-ADM-07')} />
+          <Route element={<AdminLayout />}>
+          <Route index element={<Navigate to="products" replace />} />
+          <Route path="products" element={<AdminProductsPage />} />
+          <Route path="products/new" element={<AdminProductFormPage />} />
+          <Route path="products/:productId/edit" element={<AdminProductFormPage />} />
           <Route path="members" element={P('M-02', '회원 관리', 'F-ADM-08', 'F-ADM-09')} />
           <Route path="orders" element={P('M-03', '주문 관리', 'F-ADM-10', 'F-ADM-11', 'F-ADM-12', 'F-ORD-06', 'F-ORD-07')} />
           <Route path="dashboard" element={P('M-04', '통계 대시보드 · 추가 기능', 'F-ADM-13')} />
           <Route path="ai-data" element={P('M-05', 'AI 데이터 관리', 'F-DAT-05', 'F-DAT-07', 'F-DAT-08')} />
-          <Route path="tags" element={P('M-06', '태그 관리', 'F-ADM-14', 'F-ADM-15')} />
+          <Route path="tags" element={<AdminTagsPage />} />
           <Route path="ai-policy" element={P('M-07', 'AI 운영 설정', 'F-ADM-16')} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

@@ -25,8 +25,8 @@ const ranges = {
 const list = (params, key) => (params.get(key) ? params.get(key).split(',') : [])
 const num = (params, key) => (params.get(key) === null || params.get(key) === '' ? null : Number(params.get(key)))
 
-// 상세 데이터까지 합친 검색 대상 (실제로는 서버가 처리)
-const catalog = sampleProducts.map((p, order) => {
+// 상세 데이터까지 합친 검색 대상 (실제로는 서버가 처리). 관리자 수정이 바로 보이게 그릴 때마다 만든다.
+const catalog = () => sampleProducts.map((p, order) => {
   const d = getSampleDetail(p.id)
   return {
     ...p, order, brand: d.brand,
@@ -110,7 +110,7 @@ export default function ProductListPage() {
 
   const keyword = params.get('keyword') ?? ''
   const sort = sorts.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'latest'
-  const inCategory = catalog.filter((p) => category === 'all' || p.category === category)
+  const inCategory = catalog().filter((p) => category === 'all' || p.category === category)
   const showClothes = category !== 'furniture'
 
   // 선택지는 지금 카테고리의 상품에서 뽑는다

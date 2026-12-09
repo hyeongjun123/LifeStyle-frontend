@@ -1,0 +1,143 @@
+// 관리자 상품·태그 관리(M-01, M-06) 샘플 저장소. API가 붙으면 /api/admin/products, /api/admin/tags 응답으로 바꾼다.
+// 화면에서 바꾼 값은 메모리에만 남고 새로고침하면 원래대로 돌아간다.
+// 기존 상품의 이름·가격·태그·대표 사진·품절은 쇼핑 화면 샘플(sampleProducts)에도 바로 반영한다.
+import { getSampleDetail } from './sampleProductDetail.js'
+import { sampleProducts } from './sampleProducts.js'
+
+export const saleStatusLabel = { ON_SALE: '판매 중', SOLD_OUT: '품절', STOPPED: '판매 중지', DELETED: '삭제' }
+export const categoryLabel = { clothes: '의류', furniture: '가구' }
+export const typeOptions = { clothes: ['아우터', '상의', '하의'], furniture: ['의자', '테이블', '수납', '소파', '조명'] }
+export const colorOptions = ['블랙', '화이트', '아이보리', '그레이', '네이비', '베이지', '브라운', '카키']
+export const sizeOptions = { 아우터: ['S', 'M', 'L', 'XL'], 상의: ['S', 'M', 'L', 'XL'], 하의: ['28', '30', '32', '34', '36'] }
+export const MAX_DETAIL_IMAGES = 10
+export const tagScopeLabel = { clothes: '의류', furniture: '가구', common: '공용' }
+
+// ── 태그 (사용자 결정: 의류·가구·공용 세 갈래, 필수 분류 없음, 개수 제한 없음) ──
+let nextId = 100
+const id = () => nextId++
+const group = (scope, name, tags) => ({ groupId: id(), scope, name, tags: tags.map((t) => ({ tagId: id(), name: t, enabled: true })) })
+export const tagGroups = [
+  group('clothes', '핏', ['레귤러핏', '슬림핏', '오버핏']),
+  group('clothes', '소재감', ['울', '면', '데님', '부드러움']),
+  group('clothes', '상황', ['출근', '데일리', '하객']),
+  group('clothes', '계절', ['봄', '여름', '가을', '겨울']),
+  group('furniture', '공간', ['거실', '침실', '식사 공간', '서재']),
+  group('furniture', '마감·소재', ['원목', '오일 마감', '패브릭']),
+  group('furniture', '형태', ['오픈형', '수납형']),
+  group('common', '분위기', ['내추럴', '미니멀', '휴식', '모던']),
+  group('common', '색감', ['웜톤', '쿨톤', '모노톤']),
+]
+const allTags = () => tagGroups.flatMap((g) => g.tags.map((t) => ({ ...t, group: g })))
+export const findTag = (tagId) => allTags().find((t) => t.tagId === tagId)
+const tagIdsByName = (names, category) => names
+  .map((n) => allTags().find((t) => t.name === n && (t.group.scope === category || t.group.scope === 'common'))?.tagId)
+  .filter(Boolean)
+// 상품 편집 때 고를 수 있는 분류: 그 상품군의 분류 + 공용 분류
+export const groupsFor = (category) => tagGroups.filter((g) => g.scope === category || g.scope === 'common')
+
+// ── 상품 ──
+export const adminProducts = sampleProducts.map((p, i) => {
+  const d = getSampleDetail(p.id)
+  const clothes = p.category === 'clothes'
+  return {
+    productId: p.id, category: p.category, type: p.type, name: p.name, brand: d.brand, price: p.price, color: p.color,
+    description: d.description,
+    saleStatus: p.soldOut ? 'SOLD_OUT' : 'ON_SALE', manualSoldOut: false,
+    materials: d.materials.map(([name, ratio]) => ({ name, ratio: ratio ?? '' })),
+    tagIds: tagIdsByName(p.tags, p.category),
+    options: d.options.map((o) => (clothes
+      ? { key: id(), size: o.size, extraPrice: o.extraPrice, stock: o.stock }
+      : { key: id(), name: o.label, widthMm: o.widthMm, depthMm: o.depthMm, heightMm: o.heightMm, extraPrice: o.extraPrice, stock: o.stock })),
+    images: [p.imageUrl, ...d.gallery].map((url) => ({ key: id(), url })), // 첫 번째 = 대표 사진
+    fittingImage: clothes && d.canTry ? { key: id(), url: d.gallery[0] } : null,
+    updatedAt: `2026-12-0${(i % 8) + 1}`,
+  }
+})
+export const findAdminProduct = (productId) => adminProducts.find((p) => p.productId === productId)
+export const totalStock = (p) => p.options.reduce((sum, o) => sum + (Number(o.stock) || 0), 0)
+
+// 판매 가능한 모든 옵션 재고가 0이면 자동 품절, 재입고되면 자동 품절만 풀린다 (F-ADM-06)
+function settleStatus(p) {
+  if (p.saleStatus === 'STOPPED' || p.saleStatus === 'DELETED') return
+  if (p.manualSoldOut) p.saleStatus = 'SOLD_OUT'
+  else p.saleStatus = totalStock(p) === 0 ? 'SOLD_OUT' : 'ON_SALE'
+}
+
+// 쇼핑 화면 샘플에 반영 (기존 상품만. 새 상품은 API가 붙으면 쇼핑 화면에 나온다)
+function syncStorefront(p) {
+  const shop = sampleProducts.find((s) => s.id === p.productId)
+  if (!shop) return
+  Object.assign(shop, {
+    name: p.name, price: Number(p.price), color: p.color, type: p.type,
+    imageUrl: p.images[0]?.url ?? shop.imageUrl,
+    soldOut: p.saleStatus !== 'ON_SALE',
+    tags: p.tagIds.map(findTag).filter((t) => t?.enabled).map((t) => t.name),
+  })
+}
+
+const today = () => new Date().toLocaleDateString('sv-SE')
+export function saveAdminProduct(values) {
+  const existing = values.productId && findAdminProduct(values.productId)
+  const target = existing || { productId: `new-${id()}`, saleStatus: 'ON_SALE', manualSoldOut: false }
+  Object.assign(target, values, { productId: target.productId, updatedAt: today() })
+  settleStatus(target)
+  if (!existing) adminProducts.unshift(target)
+  syncStorefront(target)
+  return target
+}
+export function setSaleStatus(productId, status) {
+  const p = findAdminProduct(productId)
+  if (status === 'SOLD_OUT') { p.manualSoldOut = true; p.saleStatus = 'SOLD_OUT' }
+  else if (status === 'ON_SALE') { p.manualSoldOut = false; p.saleStatus = 'ON_SALE'; settleStatus(p) } // 재고가 0이면 다시 품절
+  else { p.manualSoldOut = false; p.saleStatus = status }
+  p.updatedAt = today()
+  syncStorefront(p)
+  return p
+}
+// 소프트 삭제: 목록에서 '삭제' 상태로만 남긴다 (주문 기록 보존)
+export const deleteAdminProduct = (productId) => setSaleStatus(productId, 'DELETED')
+
+// ── 태그 변경 ──
+const usedBy = (tagId) => adminProducts.filter((p) => p.saleStatus !== 'DELETED' && p.tagIds.includes(tagId))
+export const tagUsage = (tagId) => usedBy(tagId).length
+const resync = (tagId) => { const list = usedBy(tagId); list.forEach(syncStorefront); return list.length }
+
+export function addTag(groupId, name) {
+  const g = tagGroups.find((x) => x.groupId === groupId)
+  if (g.tags.some((t) => t.name === name)) return { error: '이 분류에 같은 이름의 태그가 있어요.' }
+  g.tags.push({ tagId: id(), name, enabled: true })
+  return {}
+}
+export function renameTag(tagId, name) {
+  const g = tagGroups.find((x) => x.tags.some((t) => t.tagId === tagId))
+  if (g.tags.some((t) => t.name === name && t.tagId !== tagId)) return { error: '이 분류에 같은 이름의 태그가 있어요.' }
+  g.tags.find((t) => t.tagId === tagId).name = name
+  return { affected: resync(tagId) }
+}
+export function setTagEnabled(tagId, enabled) {
+  tagGroups.flatMap((g) => g.tags).find((t) => t.tagId === tagId).enabled = enabled
+  return { affected: resync(tagId) }
+}
+// 상품에 붙어 있으면 지우지 않고 사용 중지를 권한다
+export function deleteTag(tagId) {
+  if (tagUsage(tagId)) return { error: '상품에 붙어 있는 태그는 지울 수 없어요. 사용 중지해 주세요.' }
+  tagGroups.forEach((g) => { g.tags = g.tags.filter((t) => t.tagId !== tagId) })
+  return {}
+}
+export function addGroup(scope, name) {
+  if (tagGroups.some((g) => g.scope === scope && g.name === name)) return { error: '같은 이름의 분류가 있어요.' }
+  tagGroups.push({ groupId: id(), scope, name, tags: [] })
+  return {}
+}
+export function renameGroup(groupId, name) {
+  const g = tagGroups.find((x) => x.groupId === groupId)
+  if (tagGroups.some((x) => x !== g && x.scope === g.scope && x.name === name)) return { error: '같은 이름의 분류가 있어요.' }
+  g.name = name
+  return {}
+}
+export function deleteGroup(groupId) {
+  const g = tagGroups.find((x) => x.groupId === groupId)
+  if (g.tags.length) return { error: '태그가 남아 있는 분류는 지울 수 없어요. 태그를 먼저 정리해 주세요.' }
+  tagGroups.splice(tagGroups.indexOf(g), 1)
+  return {}
+}
