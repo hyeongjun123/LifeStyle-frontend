@@ -18,6 +18,8 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 import OrderCompletePage from './pages/OrderCompletePage.jsx'
 import ProductDetailPage from './pages/ProductDetailPage.jsx'
 import AiSearchPage from './pages/AiSearchPage.jsx'
+import FittingPage from './pages/FittingPage.jsx'
+import FittingSelectPage from './pages/FittingSelectPage.jsx'
 import ProductListPage from './pages/ProductListPage.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 import Placeholder from './pages/Placeholder.jsx'
@@ -40,8 +42,8 @@ export default function App() {
         {/* 회원 전용 */}
         <Route element={<RequireMember />}>
           <Route path="ai" element={<AiSearchPage />} />
-          <Route path="fitting" element={P('C-03', '가상 피팅 상품 선택', 'F-FIT-02')} />
-          <Route path="fitting/:productId" element={P('C-03 / C-04', '가상 피팅', 'F-FIT-01', 'F-FIT-04', 'F-FIT-06', 'F-FIT-07', 'F-FIT-08', 'F-FIT-09')} />
+          <Route path="fitting" element={<FittingSelectPage />} />
+          <Route path="fitting/:productId" element={<FittingPage />} />
           <Route path="placement" element={P('F-03', '가구 배치 상품 선택 · 추가 기능', 'F-FUR-03')} />
           <Route path="placement/:productId" element={P('F-03 / F-04', '가상 가구 배치 · 추가 기능', 'F-FUR-01', 'F-FUR-02', 'F-FUR-04', 'F-FUR-05', 'F-FUR-07', 'F-FUR-08', 'F-FUR-09', 'F-FUR-10')} />
           <Route path="cart" element={<CartPage />} />
