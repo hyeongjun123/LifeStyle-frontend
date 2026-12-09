@@ -87,14 +87,18 @@ const reviewPool = {
   ],
 }
 
+// 처음 들어 있던 상세 값 (관리자 저장 전)
+export const staticDetail = (id) => details[id]
+
+// 관리자에서 저장한 상품은 base.detail을 쓴다. 판매 중지·삭제 상품은 찾을 수 없는 상품으로 본다.
 export function getSampleDetail(id) {
   const base = findSample(id)
-  const d = details[id]
-  if (!base || !d) return null
+  const d = base?.detail ?? details[id]
+  if (!base || !d || base.hidden) return null
   const clothes = base.category === 'clothes'
   // 옵션: 의류는 사이즈마다 하나(색상은 상품당 하나), 가구는 규격·색상 조합마다 하나
   const options = clothes
-    ? d.sizes.map((size, i) => ({ optionId: `${id}-${i}`, label: `${d.color} / ${size}`, color: d.color, size, extraPrice: 0, stock: d.stock[size] ?? 0 }))
+    ? d.sizes.map((size, i) => ({ optionId: `${id}-${i}`, label: `${d.color} / ${size}`, color: d.color, size, extraPrice: d.extra?.[size] ?? 0, stock: d.stock[size] ?? 0 }))
     : d.options.map((o, i) => ({ optionId: `${id}-${i}`, label: o.label, extraPrice: o.extra, stock: o.stock, widthMm: o.w, depthMm: o.d, heightMm: o.h }))
   const pool = reviewPool[base.category]
   const reviews = base.reviewCount > 0 ? pool.slice(0, Math.min(pool.length, base.reviewCount)).map((r, i) => ({ reviewId: i + 1, ...r })) : []

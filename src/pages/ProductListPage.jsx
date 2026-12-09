@@ -26,7 +26,7 @@ const list = (params, key) => (params.get(key) ? params.get(key).split(',') : []
 const num = (params, key) => (params.get(key) === null || params.get(key) === '' ? null : Number(params.get(key)))
 
 // 상세 데이터까지 합친 검색 대상 (실제로는 서버가 처리). 관리자 수정이 바로 보이게 그릴 때마다 만든다.
-const catalog = () => sampleProducts.map((p, order) => {
+const catalog = () => sampleProducts.filter((p) => !p.hidden).map((p, order) => {
   const d = getSampleDetail(p.id)
   return {
     ...p, order, brand: d.brand,

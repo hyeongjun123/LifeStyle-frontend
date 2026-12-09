@@ -14,7 +14,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 // 피팅용 이미지가 있는 의류. 품절도 체험할 수 있다(구매만 막는다).
 export const fittingProducts = () => sampleProducts
-  .filter((p) => p.category === 'clothes')
+  .filter((p) => p.category === 'clothes' && !p.hidden)
   .map((p) => getSampleDetail(p.id))
   .filter((d) => d.canTry)
 

@@ -230,7 +230,7 @@ export default function ProductDetailPage() {
           </dl>
         </div>
 
-        {clothes ? (
+        {clothes ? (product.measures.length > 0 && (
           <div className="pd-table-wrap">
             <h3>사이즈별 실측 <span className="muted">(cm, 단면 기준)</span></h3>
             <table className="pd-table">
@@ -244,7 +244,7 @@ export default function ProductDetailPage() {
               </tbody>
             </table>
           </div>
-        ) : (
+        )) : (
           <div className="pd-table-wrap">
             <h3>규격 <span className="muted">(mm)</span></h3>
             <table className="pd-table">

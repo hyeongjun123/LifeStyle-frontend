@@ -37,7 +37,7 @@ function ProductSection({ id, eyebrow, title, moreTo, moreLabel, ids, wished, is
         <Link className="more" to={moreTo}>{moreLabel} →</Link>
       </div>
       <div className="product-grid">
-        {ids.map(findSample).map((p) => (
+        {ids.map(findSample).filter((p) => p && !p.hidden).map((p) => (
           <ProductCard key={p.id} product={p} wished={isMember && wished.has(p.id)} onToggleWish={onToggleWish} />
         ))}
       </div>

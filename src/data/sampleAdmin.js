@@ -1,7 +1,7 @@
 // 관리자 상품·태그 관리(M-01, M-06) 샘플 저장소. API가 붙으면 /api/admin/products, /api/admin/tags 응답으로 바꾼다.
 // 화면에서 바꾼 값은 메모리에만 남고 새로고침하면 원래대로 돌아간다.
-// 기존 상품의 이름·가격·태그·대표 사진·품절은 쇼핑 화면 샘플(sampleProducts)에도 바로 반영한다.
-import { getSampleDetail } from './sampleProductDetail.js'
+// 저장한 상품은 쇼핑 화면 샘플(sampleProducts)에도 바로 반영한다. 새 상품은 추가하고, 판매 중지·삭제 상품은 숨긴다.
+import { getSampleDetail, staticDetail } from './sampleProductDetail.js'
 import { kindOf, sampleProducts, sizesByKind, subCategories } from './sampleProducts.js'
 
 export const saleStatusLabel = { ON_SALE: '판매 중', SOLD_OUT: '품절', STOPPED: '판매 중지', DELETED: '삭제' }
@@ -63,15 +63,39 @@ function settleStatus(p) {
   else p.saleStatus = totalStock(p) === 0 ? 'SOLD_OUT' : 'ON_SALE'
 }
 
-// 쇼핑 화면 샘플에 반영 (기존 상품만. 새 상품은 API가 붙으면 쇼핑 화면에 나온다)
+// 쇼핑 화면 샘플에 반영: 목록 카드 값과 상세(옵션·재고·소재·사진)까지. 실제로는 같은 DB를 읽으니 필요 없는 단계다.
+// 새 상품은 쇼핑 목록 맨 앞(신상품)에 넣고, 판매 중지·삭제 상품은 목록·검색·상세에서 숨긴다(장바구니·주문 기록은 남는다).
+const num = (v) => Number(v) || 0
 function syncStorefront(p) {
-  const shop = sampleProducts.find((s) => s.id === p.productId)
-  if (!shop) return
+  let shop = sampleProducts.find((s) => s.id === p.productId)
+  if (!shop) {
+    shop = { id: p.productId, rating: null, reviewCount: 0 }
+    sampleProducts.unshift(shop)
+  }
+  const clothes = p.category === 'clothes'
+  const prev = staticDetail(p.productId) ?? {}
+  const sizes = p.options.map((o) => o.size)
   Object.assign(shop, {
-    name: p.name, price: Number(p.price), color: p.color, type: p.type,
+    category: p.category, name: p.name, price: Number(p.price), color: p.color, type: p.type,
     imageUrl: p.images[0]?.url ?? shop.imageUrl,
     soldOut: p.saleStatus !== 'ON_SALE',
+    hidden: p.saleStatus === 'STOPPED' || p.saleStatus === 'DELETED',
     tags: p.tagIds.map(findTag).filter((t) => t?.enabled).map((t) => t.name),
+    detail: {
+      brand: p.brand || 'FORM & ROOM', description: p.description, features: prev.features ?? [],
+      materials: p.materials.filter((m) => m.name).map((m) => [m.name, m.ratio === '' ? null : Number(m.ratio)]),
+      gallery: p.images.slice(1).map((i) => i.url),
+      ...(clothes ? {
+        color: p.color, sizes,
+        stock: Object.fromEntries(p.options.map((o) => [o.size, num(o.stock)])),
+        extra: Object.fromEntries(p.options.map((o) => [o.size, num(o.extraPrice)])),
+        measures: (prev.measures ?? []).filter((m) => sizes.includes(m.size)),
+        fitting: Boolean(p.fittingImage),
+      } : {
+        options: p.options.map((o) => ({ label: o.name, w: num(o.widthMm), d: num(o.depthMm), h: num(o.heightMm), extra: num(o.extraPrice), stock: num(o.stock) })),
+        placement: prev.placement ?? false,
+      }),
+    },
   })
 }
 
