@@ -1,16 +1,50 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
+
+// 회원 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
+function AccountMenu({ isAdmin, logout }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
+
+  const done = () => setOpen(false)
+  return (
+    <div className="account-menu" ref={ref} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
+      <button type="button" className="icon-button" aria-label="내 계정 메뉴" aria-expanded={open}
+        aria-controls="account-menu-list" onClick={() => setOpen((v) => !v)}>
+        <UserIcon />
+      </button>
+      {open && (
+        <ul id="account-menu-list" className="account-menu-list">
+          <li><Link to="/my" onClick={done}>마이페이지</Link></li>
+          <li><Link to="/orders" onClick={done}>주문 내역</Link></li>
+          {isAdmin && <li><Link to="/admin/products" onClick={done}>관리자</Link></li>}
+          <li><button type="button" onClick={() => { done(); logout() }}>로그아웃</button></li>
+        </ul>
+      )}
+    </div>
+  )
+}
 
 function Header() {
   const { isMember, isAdmin, logout } = useAuth()
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
 
   // 일반 키워드 검색(S-02). AI 검색은 메인 화면의 AI 검색창에서 한다.
   const search = (e) => {
     e.preventDefault()
     const q = keyword.trim()
+    setSearchOpen(false)
     navigate(q ? `/list/all?keyword=${encodeURIComponent(q)}` : '/list/all')
   }
 
@@ -24,22 +58,28 @@ function Header() {
         </nav>
         <Link className="brand" to="/">FORM &amp; ROOM</Link>
         <div className="header-tools">
-          <form className="quick" onSubmit={search} role="search">
-            <label className="sr" htmlFor="quick-q">상품 검색</label>
-            <input id="quick-q" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="상품명으로 검색" />
-            <button type="submit">검색</button>
-          </form>
-          <div className="account">
-            {isAdmin && <Link to="/admin/products">관리자</Link>}
-            <Link to="/my">마이페이지</Link>
-            <Link to="/wishlist">찜</Link>
-            <Link to="/cart">장바구니</Link>
-            {isMember
-              ? <button className="link" onClick={logout}>로그아웃</button>
-              : <Link className="login-link" to="/login">로그인</Link>}
-          </div>
+          <button type="button" className="icon-button" aria-label={searchOpen ? '검색 닫기' : '상품 검색'}
+            aria-expanded={searchOpen} aria-controls="header-search" onClick={() => setSearchOpen((v) => !v)}>
+            {searchOpen ? <CloseIcon /> : <SearchIcon />}
+          </button>
+          <Link className="icon-button" to="/wishlist" aria-label="찜 목록"><HeartIcon /></Link>
+          <Link className="icon-button" to="/cart" aria-label="장바구니"><BagIcon /></Link>
+          {isMember
+            ? <AccountMenu isAdmin={isAdmin} logout={logout} />
+            : <Link className="icon-button" to="/login" aria-label="로그인"><UserIcon /></Link>}
         </div>
       </div>
+      {searchOpen && (
+        <div id="header-search" className="header-search" onKeyDown={(e) => { if (e.key === 'Escape') setSearchOpen(false) }}>
+          <form className="wrap" onSubmit={search} role="search">
+            <label className="sr" htmlFor="quick-q">상품 검색</label>
+            <SearchIcon size={20} />
+            <input id="quick-q" value={keyword} onChange={(e) => setKeyword(e.target.value)}
+              placeholder="상품명으로 검색" autoFocus />
+            <button type="submit">검색</button>
+          </form>
+        </div>
+      )}
     </header>
   )
 }
