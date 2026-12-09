@@ -43,6 +43,8 @@ export function AuthProvider({ children }) {
     isAdmin: me.loggedIn && me.role === 'ADMIN',
     refresh,
     rememberReturn: (path) => sessionStorage.setItem(RETURN_KEY, path),
+    // 로그인이 끝나면 돌아갈 화면 (없으면 null). 실제 이동은 위 effect가 한다.
+    peekReturn: () => sessionStorage.getItem(RETURN_KEY),
     async logout() {
       try { await logoutApi() } catch { /* 세션이 이미 끝났어도 화면은 로그아웃 처리 */ }
       setMe({ loggedIn: false })
@@ -50,7 +52,7 @@ export function AuthProvider({ children }) {
     },
     // 백엔드 없이 화면을 만들 때만 쓰는 개발용 로그인
     devLogin: import.meta.env.DEV
-      ? (role = 'USER') => setMe({ loggedIn: true, memberId: 0, nickname: '샘플 회원', role })
+      ? (role = 'USER', nickname = '샘플 회원') => setMe({ loggedIn: true, memberId: 0, nickname, role })
       : undefined,
   }), [me, status, refresh, navigate])
 

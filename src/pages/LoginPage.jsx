@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { oauthUrl } from '../api/auth.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { Button, Page, PageHeader } from '../components/ui.jsx'
@@ -33,6 +33,7 @@ export default function LoginPage() {
             <div className="actions">
               <Button variant="subtle" onClick={() => { devLogin('USER'); rememberReturn(from) }}>샘플 회원으로 로그인</Button>
               <Button variant="subtle" onClick={() => { devLogin('ADMIN'); rememberReturn(from) }}>샘플 관리자로 로그인</Button>
+              <Link className="link" to="/signup" onClick={() => rememberReturn(from)}>처음 가입하는 회원으로 보기(추가 정보 입력)</Link>
             </div>
           </div>
         )}

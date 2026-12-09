@@ -674,6 +674,26 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .sort-select select { padding: 7px 30px 7px 12px; font-size: .88rem; background-color: #fff; }
 .list-page .empty { background: #fbf9f4; }
 
+/* ── 추가 정보 입력 = 회원가입 (A-02) ── */
+.signup-page { justify-items: center; }
+.signup-card { width: min(100%, 640px); padding: 40px 44px 36px; background: #fbf9f4; border: 1px solid var(--line); }
+.signup-card h1 { margin: 0 0 8px; font-family: var(--serif); font-size: 2rem; font-weight: 500; letter-spacing: 0; }
+.signup-card > .muted { margin: 0 0 24px; line-height: 1.7; }
+.signup-card .notice { margin: 0 0 18px; }
+.signup-form { display: grid; gap: 18px; }
+.agree-box { border: 1px solid var(--line); background: #fff; margin: 6px 0 0; padding: 0; }
+.agree-all { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); font-weight: 700; cursor: pointer; }
+.agree-all input, .agree-box .check-inline input { width: 18px; height: 18px; accent-color: var(--ink); }
+.agree-box ul { list-style: none; margin: 0; padding: 8px 16px 10px; }
+.agree-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
+.agree-box .check-inline { font-size: .92rem; }
+.agree-box .req { color: var(--brass); font-weight: 700; }
+.agree-box .opt { color: var(--muted); }
+.agree-view { font-size: .8rem; font-weight: 400; color: var(--muted); }
+.agree-text { margin: 0 0 8px 28px; padding: 10px 12px; background: var(--surface); font-size: .82rem; line-height: 1.6; color: #4a4640; }
+.agree-box .field-error { margin: 0 16px 12px; }
+.signup-submit { min-height: 52px; font-size: 1rem; margin-top: 4px; }
+
 /* 마이페이지·장바구니 좌우 여백을 헤더(56px)와 맞춘다 (.shell 32px + 24px) */
 .my-layout, .cart-page { padding-inline: 24px; box-sizing: border-box; max-width: 1288px; }
 @media (max-width: 720px) { .my-layout, .cart-page { padding-inline: 0; } }
