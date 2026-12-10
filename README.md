@@ -27,13 +27,13 @@ Git이 없으면 GitHub 페이지에서 **Code → Download ZIP**으로 받아 �
 ### 3. 실행
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
 브라우저에서 http://localhost:5173 을 연다. 끌 때는 터미널에서 `Ctrl + C`를 누른다.
 
-`npm install`은 처음 한 번과 `package.json`이 바뀌었을 때만 하면 된다.
+`npm ci`는 `package-lock.json`에 적힌 버전 그대로 라이브러리를 설치한다. 처음 한 번과 `package-lock.json`이 바뀌었을 때만 하면 된다.
 
 ### 4. 로그인이 필요한 화면 보기
 
@@ -48,8 +48,14 @@ npm run dev
 
 ```powershell
 git pull
-npm install
+npm ci
 ```
+
+실행 중인 개발 서버는 먼저 `Ctrl + C`로 끈다.
+
+### 라이브러리를 추가할 때
+
+`npm install 이름`을 실행하고, 바뀐 `package.json`과 `package-lock.json`을 함께 커밋한다.
 
 ### 잘 안 될 때
 
