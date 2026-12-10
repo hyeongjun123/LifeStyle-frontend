@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { oauthUrl } from '../../api/authApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { Button } from '../../components/common/Button.jsx'
@@ -8,7 +9,8 @@ import { PageHeader } from '../../components/common/PageHeader.jsx'
 // A-01 소셜 로그인 (F-MEM-01). 자체 비밀번호는 받지 않는다.
 export default function LoginPage() {
   const { state, search } = useLocation()
-  const { rememberReturn, devLogin, status, sessionExpired } = useAuth()
+  const { isMember, rememberReturn, peekReturn, devLogin, status, sessionExpired } = useAuth()
+  const [remembered] = useState(peekReturn) // 로그인에 실패해 돌아왔을 때, 처음에 적어 둔 화면
   const params = new URLSearchParams(search)
   const suspended = params.get('reason')
   const failed = params.has('error') // 소셜 로그인에 실패하면 서버가 /login?error로 보낸다
@@ -20,6 +22,12 @@ export default function LoginPage() {
   const handleLogin = (provider) => {
     keepReturn()
     window.location.href = oauthUrl(provider)
+  }
+
+  // 이미 로그인했으면 보던 화면이나 메인으로 보낸다
+  if (isMember) {
+    const back = failed && !state?.from && remembered ? remembered : { path: state?.from || '/', state: state?.fromState }
+    return <Navigate to={back.path} replace state={back.state} />
   }
 
   return (

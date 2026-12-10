@@ -4,12 +4,14 @@ import { QuantityStepper } from '../../components/cart/QuantityStepper.jsx'
 import { Empty } from '../../components/common/Empty.jsx'
 import { removeSampleItems, setSampleQuantity, totalQuantity, unitPrice, useSampleCart } from '../../data/sampleCart.js'
 import { productPath } from '../../data/sampleProducts.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
 // S-04 장바구니 (F-CRT-02 조회 · 03 수량 변경 · 04 삭제 · 05 구매 상품 선택·금액 확인).
 // 품절·판매 중지 항목은 표시하되 고를 수 없다. 합계는 현재 단가 × 수량, 배송비는 의류·가구 모두 0원.
 // 주문하기 → S-05 주문서 (금액은 주문할 때 서버가 다시 확인한다).
 export default function CartPage() {
+  usePageTitle('장바구니')
   const navigate = useNavigate()
   const items = useSampleCart()
   const buyable = items.filter((i) => !i.soldOut)
@@ -81,7 +83,7 @@ export default function CartPage() {
                     aria-label={i.soldOut ? `${i.product.name} (품절, 고를 수 없음)` : `${i.product.name} 고르기`}
                     onChange={() => toggle(i.cartItemId)} />
                   <Link to={productPath(i.product)} className="cart-thumb">
-                    <img src={i.product.imageUrl} alt="" width="104" height="104" />
+                    <img src={i.product.imageUrl} alt={i.product.name} width="104" height="104" />
                     {i.soldOut && <span className="sold-out">품절</span>}
                   </Link>
                   <div className="cart-info">

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { addSampleItem, MAX_QUANTITY } from '../../data/sampleCart.js'
+import { QuantityInput } from '../common/QuantityInput.jsx'
+import { addSampleItem } from '../../data/sampleCart.js'
 import { getSampleDetail } from '../../data/sampleProductDetail.js'
 import { won } from '../../utils/format.js'
+import { quantityLimitMessage } from '../../utils/quantity.js'
 
 // 장바구니 담기·바로 구매 전에 옵션과 수량을 확인한다. 고를 옵션이 하나면 선택을 생략한다.
 export function AiOptionDialog({ target, onClose }) {
@@ -15,7 +17,6 @@ export function AiOptionDialog({ target, onClose }) {
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState('')
   const option = detail.options.find((o) => o.optionId === optionId)
-  const maxQty = option ? Math.min(MAX_QUANTITY, option.stock) : MAX_QUANTITY
 
   useEffect(() => { ref.current?.showModal() }, [])
 
@@ -56,12 +57,8 @@ export function AiOptionDialog({ target, onClose }) {
         )}
         <div className="pd-row pd-qty">
           <span className="muted">수량</span>
-          <div className="qty" role="group" aria-label="수량">
-            <button type="button" aria-label="수량 줄이기" disabled={quantity <= 1} onClick={() => setQuantity((n) => n - 1)}>−</button>
-            <input type="number" value={quantity} min={1} max={maxQty} aria-label="수량"
-              onChange={(e) => setQuantity(Math.max(1, Math.min(maxQty, Number(e.target.value) || 1)))} />
-            <button type="button" aria-label="수량 늘리기" disabled={quantity >= maxQty} onClick={() => setQuantity((n) => n + 1)}>+</button>
-          </div>
+          <QuantityInput value={quantity} stock={option?.stock} onChange={(n) => { setMessage(''); setQuantity(n) }}
+            onExceed={() => setMessage(quantityLimitMessage(option?.stock))} />
         </div>
         <p className="ai-dialog-total">
           <span>합계</span><strong>{won((detail.price + (option?.extraPrice ?? 0)) * quantity)}</strong>

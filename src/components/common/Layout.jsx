@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { useScrollPosition } from '../../hooks/useScrollPosition.js'
+import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { totalQuantity, useSampleCart } from '../../data/sampleCart.js'
@@ -141,13 +143,12 @@ function Footer() {
 }
 
 export function Layout() {
-  // 다른 화면으로 옮기면 맨 위에서 시작한다 (같은 화면에서 ?status= 만 바뀌면 그대로 둔다)
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const { key } = useLocation()
+  useScrollPosition()
   return (
     <>
       <Header />
-      <main id="app" className="shell"><Outlet /></main>
+      <main id="app" className="shell"><ErrorBoundary resetKey={key}><Outlet /></ErrorBoundary></main>
       <Footer />
     </>
   )

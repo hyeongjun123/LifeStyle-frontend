@@ -5,6 +5,7 @@ import { AiOptionDialog } from '../../components/ai/AiOptionDialog.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../../data/sampleAi.js'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 
 // S-03 AI 상품 검색 (F-AIS-01 입력 · 10 결과 · 11 결과 없음 · 12 오류 · 13 정렬, F-COM-04 이용 한도).
 // 회원 전용(라우트에서 확인). 문장은 주소(?q=)에 담아 상세에서 돌아와도 같은 결과를 보여 준다.
@@ -27,6 +28,7 @@ const steps = ['요청 문장에서 조건을 찾고 있어요', '조건에 맞�
 const MAX_LENGTH = 300
 
 export default function AiSearchPage() {
+  usePageTitle('AI 상품 검색')
   // 검색 문장은 개인적인 내용이 담길 수 있어 주소에 넣지 않고 화면 이동 정보(state)로만 넘긴다 (개발규칙 라우팅).
   // 뒤로 가기와 새로고침에는 남고, 정렬만 주소에 둔다.
   const navigate = useNavigate()

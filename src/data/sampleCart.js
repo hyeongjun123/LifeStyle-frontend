@@ -2,9 +2,8 @@
 // 헤더 배지와 장바구니 화면이 같은 값을 보도록 useSampleCart()로 구독한다. 새로고침하면 처음 값으로 돌아간다.
 // API가 붙으면 바꿀 곳: GET /api/cart, PATCH /api/cart/items/{id}, DELETE /api/cart/items?ids=
 import { useSyncExternalStore } from 'react'
+import { maxQuantity } from '../utils/quantity.js'
 import { findSample } from './sampleProducts.js'
-
-export const MAX_QUANTITY = 99
 
 // 단가 = 상품 기본 가격 + 옵션 추가 금액 (F-CRT-02, 현재 DB 가격 기준)
 const line = (cartItemId, productId, option, extraPrice, quantity, stock, soldOut = false) => ({
@@ -42,7 +41,7 @@ export function removeSampleItems(ids) {
 export function addSampleItem({ productId, option, extraPrice, quantity, stock }) {
   const same = items.find((i) => i.product.id === productId && i.option === option)
   if (same) {
-    if (same.quantity + quantity > Math.min(stock, MAX_QUANTITY)) return false
+    if (same.quantity + quantity > maxQuantity(stock)) return false
     items = items.map((i) => (i === same ? { ...i, quantity: i.quantity + quantity, stock } : i))
   } else {
     const cartItemId = Math.max(0, ...items.map((i) => i.cartItemId)) + 1

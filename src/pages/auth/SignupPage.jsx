@@ -4,6 +4,7 @@ import { signup } from '../../api/authApi.js'
 import { isBackendOff } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { FormField } from '../../components/common/FormField.jsx'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { validateProfile } from '../../utils/profileRules.js'
 
 // A-02 추가 정보 입력 = 회원가입 (F-MEM-02). 소셜 인증만 끝난 신규 회원이 온다.
@@ -22,6 +23,7 @@ const agreementsInfo = [
 ]
 
 export default function SignupPage() {
+  usePageTitle('추가 정보 입력')
   const navigate = useNavigate()
   const { isMember, refresh, peekReturn, devLogin } = useAuth()
   const [values, setValues] = useState(blank)

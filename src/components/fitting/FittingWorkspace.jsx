@@ -11,6 +11,7 @@ import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import {
   checkPhoto, FITTING_DAILY_LIMIT, fittingErrors, fittingResult, getPhoto, requestFitting, setPhoto,
 } from '../../data/sampleFitting.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
 const guide = [
@@ -20,6 +21,7 @@ const guide = [
 ]
 
 export function FittingWorkspace({ outfit }) {
+  usePageTitle('가상 피팅')
   const navigate = useNavigate()
   // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
   const fittingType = useLocation().state?.fittingType

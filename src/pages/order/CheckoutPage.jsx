@@ -4,6 +4,7 @@ import { Empty } from '../../components/common/Empty.jsx'
 import { removeSampleItems, totalQuantity, unitPrice, useSampleCart } from '../../data/sampleCart.js'
 import { deliveryRequests, paymentMethods, placeSampleOrder, sampleAddresses } from '../../data/sampleMyPage.js'
 import { findSample, productPath } from '../../data/sampleProducts.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
 // S-05 주문서 (F-ORD-01 주문서 · F-ORD-02 배송 정보 · F-ORD-03 모의 결제 · F-MYP-07 배송지 저장).
@@ -28,6 +29,7 @@ function validate({ mode, selected, direct, requestChoice, requestText, payment 
 }
 
 export default function CheckoutPage() {
+  usePageTitle('주문서')
   const navigate = useNavigate()
   const { state } = useLocation()
   const cart = useSampleCart()

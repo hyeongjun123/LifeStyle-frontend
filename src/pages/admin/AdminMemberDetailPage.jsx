@@ -35,7 +35,7 @@ export default function AdminMemberDetailPage() {
 
   return (
     <div className="my-sub admin-page admin-member-detail">
-      <MyHead eyebrow={`Member #${m.memberId}`} title={m.nickname} desc={`${m.name} · ${m.email}`}>
+      <MyHead eyebrow={`Member #${m.memberId}`} title={m.nickname} tabTitle="회원 상세" desc={`${m.name} · ${m.email}`}>
         <Link className="link" to="/admin/members">← 회원 목록</Link>
       </MyHead>
       {notice && <p className="notice" role="status">{notice}</p>}
