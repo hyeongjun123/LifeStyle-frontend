@@ -89,7 +89,6 @@ const detailRows = [
   ['색상', (p) => p.color],
   ['소재', materialText],
   ['사이즈', (p) => p.options.map((o) => (o.stock === 0 ? `${o.size}(품절)` : o.size)).join(' · ')],
-  ['평점', (p) => (p.reviewCount > 0 ? `★ ${p.rating.toFixed(1)} · 리뷰 ${p.reviewCount}개` : '아직 리뷰가 없어요')],
   ['실측', (p) => <MeasureTable measures={p.measures} />, 'cm, 단면'],
   ['태그', (p) => (p.tags?.length ? <ul className="product-tags">{p.tags.map((t) => <li key={t}>#{t}</li>)}</ul> : '-')],
 ]
