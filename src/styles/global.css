@@ -803,14 +803,11 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-outfit-head h2 { margin: 0; font-size: 1.05rem; letter-spacing: 0; }
 .fit-outfit-head h2 span { margin-left: 4px; color: var(--brass); }
 .fit-outfit-total { display: flex; justify-content: space-between; margin: 0; padding: 14px 18px; border-top: 1px solid var(--ink); }
-.fit-item { border-top: 1px solid var(--line); }
-.fit-item-head { display: flex; align-items: center; padding-right: 18px; }
-.fit-item-toggle { flex: 1; min-width: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 10px 12px 18px; border: 0; background: none; color: var(--ink); text-align: left; }
-.fit-item-toggle:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.fit-item-toggle img { width: 64px; height: 80px; }
-.fit-item-toggle > span:nth-child(2) { display: grid; gap: 3px; }
+.fit-item { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.fit-item img { flex: none; width: 64px; height: 80px; }
+.fit-item-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fit-item-spec { font-size: .84rem; color: var(--muted); }
 .fit-item-price { font-size: .92rem; }
-.fit-item-arrow { font-size: 1.2rem; color: var(--muted); }
 .fit-item-actions { flex: none; display: grid; gap: 8px; font-size: .84rem; }
 .fit-add { padding: 14px 18px 18px; border-top: 1px solid var(--line); }
 .fit-add p { margin: 0 0 10px; font-size: .88rem; color: var(--muted); }
@@ -823,17 +820,24 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-dialog-head h2 { margin: 0; font-family: var(--serif); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; }
 .fit-dialog-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 16px; margin-top: 18px; }
 .fit-sold { color: #a33a2a; font-style: normal; font-weight: 700; }
-.fit-info { display: grid; gap: 14px; padding: 4px 18px 18px; font-size: .88rem; }
-.fit-info > p { margin: 0; line-height: 1.7; }
-.fit-info dl { display: grid; gap: 6px; margin: 0; }
-.fit-info dl > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; }
-.fit-info dt { color: var(--muted); }
-.fit-info dd { margin: 0; }
-.fit-info .pd-table { font-size: .8rem; }
-.fit-info .pd-table caption { padding-bottom: 8px; text-align: left; font-weight: 700; }
-.fit-info .pd-table th, .fit-info .pd-table td { padding: 7px 2px; white-space: nowrap; }
-.fit-info .product-tags { margin: 0; }
-.fit-info > .link { justify-self: start; }
+.fit-details { min-width: 0; margin-top: 48px; scroll-margin-top: 90px; }
+.fit-details h2 { margin: 0 0 14px; font-family: var(--serif); font-size: 1.4rem; font-weight: 500; letter-spacing: 0; }
+.fit-details-scroll { max-width: 100%; overflow-x: auto; background: #fff; border: 1px solid var(--line); }
+.fit-details-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9rem; }
+.fit-details-table > thead > tr > *, .fit-details-table > tbody > tr > * { padding: 14px 16px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.6; }
+.fit-details-table > thead > tr > * { border-top: 0; }
+.fit-details-table > * > tr > :first-child { position: sticky; left: 0; z-index: 1; width: 90px; background: var(--surface); }
+.fit-details-table > * > tr > :nth-child(n + 3) { border-left: 1px solid var(--line); }
+.fit-details-table > tbody > tr > th { font-weight: 700; }
+.fit-details-table > tbody > tr > th small { display: block; color: var(--muted); font-size: .76rem; font-weight: 400; }
+.fit-details-table thead a { display: flex; align-items: center; gap: 14px; color: var(--ink); }
+.fit-details-table thead img { flex: none; width: 72px; height: 90px; }
+.fit-details-table thead a span { display: grid; gap: 4px; font-weight: 700; }
+.fit-details-table thead small { color: var(--muted); font-weight: 400; }
+.fit-details-table thead em { color: var(--brass); font-size: .82rem; font-style: normal; font-weight: 400; }
+.fit-details .pd-table { max-width: 520px; font-size: .8rem; }
+.fit-details .pd-table th, .fit-details .pd-table td { padding: 7px 2px; white-space: nowrap; }
+.fit-details .product-tags { margin: 0; }
 .fit-main { display: grid; gap: 20px; }
 .fit-photo { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
 .fit-drop { display: grid; place-items: center; aspect-ratio: 3 / 4; border: 1.5px dashed var(--control-line); background: #fbf9f4; cursor: pointer; overflow: hidden; }

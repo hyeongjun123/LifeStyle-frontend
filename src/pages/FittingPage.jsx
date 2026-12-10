@@ -12,7 +12,7 @@ import { won } from '../utils/format.js'
 
 // C-03 피팅 요청 → C-04 피팅 결과 (F-FIT-01 사진 · 04 요청 · 06 상태 · 07 결과 비교 · 08 구매 · 09 오류).
 // 한 벌로 시작하고, 왼쪽 목록에서 다른 종류의 옷을 더하거나 바꿔 한 번에 입어 본다 (주소에는 상품 id를 쉼표로 잇는다).
-// 왼쪽에는 고른 옷의 상세 정보를 함께 보여 준다.
+// 아래에는 고른 옷 전부의 상세 정보를 나란히 보여 준다.
 // 사진은 브라우저에만 두고 요청할 때 함께 보낸다. 결과는 한 번만 받으므로 새로고침하면 다시 요청해야 한다.
 const guide = [
   '머리부터 발끝까지 전신이 나온 정면 사진',
@@ -49,50 +49,82 @@ function Progress({ requestKey, onDone }) {
   )
 }
 
-// 고른 옷 한 벌. 이름을 누르면 설명·소재·재고·실측·태그가 펼쳐진다.
-function OutfitItem({ product, open, onToggle, onSwap, onRemove }) {
-  const id = `fit-info-${product.id}`
+const materialText = (product) => product.materials.map(([n, ratio]) => (ratio ? `${n} ${ratio}%` : n)).join(', ')
+
+// 왼쪽 목록의 옷 한 벌 (요약). 자세한 정보는 아래 상세 정보 표에 모두 나온다.
+function OutfitItem({ product, onSwap, onRemove }) {
   return (
     <li className="fit-item">
-      <div className="fit-item-head">
-        <button type="button" className="fit-item-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-          <img src={product.imageUrl} alt="" />
-          <span>
-            <span className="product-type">{slotOf(product.type).label} · {product.brand}</span>
-            <strong>{product.name}</strong>
-            <span className="fit-item-price">{won(product.price)}{product.soldOut && <em className="fit-sold"> 품절</em>}</span>
-          </span>
-          <span className="fit-item-arrow" aria-hidden="true">{open ? '−' : '+'}</span>
-        </button>
-        {onSwap && (
-          <div className="fit-item-actions">
-            <button type="button" className="link" aria-label={`${product.name} 바꾸기`} onClick={onSwap}>바꾸기</button>
-            {onRemove && <button type="button" className="link" aria-label={`${product.name} 빼기`} onClick={onRemove}>빼기</button>}
-          </div>
-        )}
+      <img src={product.imageUrl} alt="" />
+      <div className="fit-item-text">
+        <span className="product-type">{slotOf(product.type).label} · {product.brand}</span>
+        <strong>{product.name}</strong>
+        <span className="fit-item-spec">{product.color} · {materialText(product)}</span>
+        <span className="fit-item-price">{won(product.price)}{product.soldOut && <em className="fit-sold"> 품절</em>}</span>
       </div>
-      {open && (
-        <div id={id} className="fit-info">
-          <p>{product.description}</p>
-          <dl>
-            <div><dt>종류</dt><dd>{product.type}</dd></div>
-            <div><dt>색상</dt><dd>{product.color}</dd></div>
-            <div><dt>소재</dt><dd>{product.materials.map(([n, ratio]) => (ratio ? `${n} ${ratio}%` : n)).join(', ')}</dd></div>
-            <div><dt>사이즈</dt><dd>{product.options.map((o) => (o.stock === 0 ? `${o.size}(품절)` : o.size)).join(' · ')}</dd></div>
-            <div><dt>평점</dt><dd>{product.reviewCount > 0 ? `★ ${product.rating.toFixed(1)} · 리뷰 ${product.reviewCount}개` : '아직 리뷰가 없어요'}</dd></div>
-          </dl>
-          {product.measures?.length > 0 && (
-            <table className="pd-table">
-              <caption>사이즈별 실측 (cm, 단면 기준)</caption>
-              <thead><tr><th scope="col">사이즈</th>{product.measures[0].items.map(([k]) => <th key={k} scope="col">{k}</th>)}</tr></thead>
-              <tbody>{product.measures.map((m) => <tr key={m.size}><th scope="row">{m.size}</th>{m.items.map(([k, v]) => <td key={k}>{v}</td>)}</tr>)}</tbody>
-            </table>
-          )}
-          {product.tags?.length > 0 && <ul className="product-tags" aria-label="상품 태그">{product.tags.map((t) => <li key={t}>#{t}</li>)}</ul>}
-          <Link className="link" to={productPath(product)}>상품 상세 페이지 보기</Link>
+      {onSwap && (
+        <div className="fit-item-actions">
+          <button type="button" className="link" aria-label={`${product.name} 바꾸기`} onClick={onSwap}>바꾸기</button>
+          {onRemove && <button type="button" className="link" aria-label={`${product.name} 빼기`} onClick={onRemove}>빼기</button>}
         </div>
       )}
     </li>
+  )
+}
+
+function MeasureTable({ measures }) {
+  if (!measures?.length) return <span className="muted">실측 정보가 없어요</span>
+  return (
+    <table className="pd-table">
+      <thead><tr><th scope="col">사이즈</th>{measures[0].items.map(([k]) => <th key={k} scope="col">{k}</th>)}</tr></thead>
+      <tbody>{measures.map((m) => <tr key={m.size}><th scope="row">{m.size}</th>{m.items.map(([k, v]) => <td key={k}>{v}</td>)}</tr>)}</tbody>
+    </table>
+  )
+}
+
+// 상세 정보 표의 줄. 비교할 항목을 늘릴 때는 여기에 한 줄을 추가한다.
+const detailRows = [
+  ['가격', (p) => <><strong>{won(p.price)}</strong>{p.soldOut && <em className="fit-sold"> 품절</em>}</>],
+  ['설명', (p) => p.description],
+  ['색상', (p) => p.color],
+  ['소재', materialText],
+  ['사이즈', (p) => p.options.map((o) => (o.stock === 0 ? `${o.size}(품절)` : o.size)).join(' · ')],
+  ['평점', (p) => (p.reviewCount > 0 ? `★ ${p.rating.toFixed(1)} · 리뷰 ${p.reviewCount}개` : '아직 리뷰가 없어요')],
+  ['실측', (p) => <MeasureTable measures={p.measures} />, 'cm, 단면'],
+  ['태그', (p) => (p.tags?.length ? <ul className="product-tags">{p.tags.map((t) => <li key={t}>#{t}</li>)}</ul> : '-')],
+]
+
+// 고른 옷 전부의 상세 정보를 나란히 놓고 비교한다. 옷이 많아 폭이 모자라면 표 안에서 옆으로 넘긴다.
+function OutfitDetails({ products, sectionRef }) {
+  return (
+    <section ref={sectionRef} className="fit-details" aria-labelledby="fit-details-title">
+      <h2 id="fit-details-title">{products.length > 1 ? `상세 정보 비교 (${products.length}벌)` : '상세 정보'}</h2>
+      <div className="fit-details-scroll" tabIndex={0} role="region" aria-labelledby="fit-details-title">
+        <table className="fit-details-table" style={{ minWidth: 90 + products.length * 330 }}>
+          <thead>
+            <tr>
+              <td />
+              {products.map((p) => (
+                <th key={p.id} scope="col">
+                  <Link to={productPath(p)}>
+                    <img src={p.imageUrl} alt="" />
+                    <span><small>{[...new Set([slotOf(p.type).label, p.type, p.brand])].join(' · ')}</small>{p.name}<em>상품 페이지 보기 →</em></span>
+                  </Link>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {detailRows.map(([label, render, unit]) => (
+              <tr key={label}>
+                <th scope="row">{label}{unit && <small>{unit}</small>}</th>
+                {products.map((p) => <td key={p.id}>{render(p)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 
@@ -206,10 +238,8 @@ function BuyBox({ products }) {
 function FittingPage({ outfit }) {
   const navigate = useNavigate()
   // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
-  const { fittingType, openId: wantedId } = useLocation().state ?? {}
+  const fittingType = useLocation().state?.fittingType
   const pickerTo = fittingType ? `/fitting?type=${encodeURIComponent(fittingType)}` : '/fitting'
-  // 방금 더한 옷이 있으면 그 옷의 정보를 펼쳐 둔다
-  const [openId, setOpenId] = useState(outfit.some((p) => p.id === wantedId) ? wantedId : outfit[0]?.id)
   const [pickingSlot, setPickingSlot] = useState(null)
   const [photo, setPhotoState] = useState(getPhoto)
   const [photoError, setPhotoError] = useState('')
@@ -218,6 +248,7 @@ function FittingPage({ outfit }) {
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
   const fileRef = useRef(null)
+  const detailsRef = useRef(null)
 
   if (outfit.length === 0) {
     return (
@@ -267,9 +298,9 @@ function FittingPage({ outfit }) {
   const editable = stage !== 'running'
   const emptySlots = outfit.length < FITTING_MAX_ITEMS ? fittingSlots.filter((s) => !outfit.some((p) => slotOf(p.type) === s)) : []
   // 옷이 바뀌면 주소가 바뀌고 화면이 사진 올리기 단계로 돌아간다. 고른 사진은 남는다.
-  const change = (products, open) => navigate(`/fitting/${outfitText(products)}`, { replace: true, preventScrollReset: true, state: { fittingType, openId: open } })
-  const remove = (p) => change(outfit.filter((x) => x.id !== p.id), openId)
-  const wear = (p) => change(parseOutfit(outfitText([...outfit, p])), p.id)
+  const change = (products) => navigate(`/fitting/${outfitText(products)}`, { replace: true, preventScrollReset: true, state: { fittingType } })
+  const remove = (p) => change(outfit.filter((x) => x.id !== p.id))
+  const wear = (p) => change(parseOutfit(outfitText([...outfit, p])))
 
   return (
     <div className="cart-page fit-page">
@@ -291,6 +322,7 @@ function FittingPage({ outfit }) {
         <aside className="fit-outfit" aria-label="입어 볼 옷">
           <div className="fit-outfit-head">
             <h2>{stage === 'done' ? '입어 본 옷' : '입어 볼 옷'} <span>{outfit.length}벌</span></h2>
+            <button type="button" className="link" onClick={() => detailsRef.current?.scrollIntoView({ behavior: 'smooth' })}>상세 정보 {outfit.length > 1 ? '비교' : '보기'} ↓</button>
           </div>
           {editable && emptySlots.length > 0 && (
             <div className="fit-add">
@@ -300,7 +332,7 @@ function FittingPage({ outfit }) {
           )}
           <ul>
             {outfit.map((p) => (
-              <OutfitItem key={p.id} product={p} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)}
+              <OutfitItem key={p.id} product={p}
                 onSwap={editable ? () => setPickingSlot(slotOf(p.type)) : undefined}
                 onRemove={outfit.length > 1 && stage !== 'done' ? () => remove(p) : undefined} />
             ))}
@@ -319,7 +351,7 @@ function FittingPage({ outfit }) {
                 <figure><img src={photo.url} alt="내가 올린 원본 사진" /><figcaption>원본</figcaption></figure>
                 <figure><img src={result.imageUrl} style={{ objectPosition: result.position }} alt={`${outfit.map((p) => p.name).join(', ')} 착용 모습`} /><figcaption>{worn} 착용</figcaption></figure>
               </div>
-              <p className="notice">AI가 만든 이미지라 실제 착용감·사이즈·색감과 다를 수 있어요. 사이즈는 왼쪽 상품 정보의 실측표를 확인해 주세요.</p>
+              <p className="notice">AI가 만든 이미지라 실제 착용감·사이즈·색감과 다를 수 있어요. 사이즈는 아래 상세 정보의 실측표를 확인해 주세요.</p>
               <p className="muted fit-once">결과는 이 화면에서 한 번만 보여 드리고 서버에서는 바로 지워요. 새로고침하거나 나가면 다시 요청해야 해요.</p>
               <BuyBox products={outfit} />
               <div className="fit-after-links"><Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link></div>
@@ -363,6 +395,8 @@ function FittingPage({ outfit }) {
           )}
         </section>
       </div>
+
+      <OutfitDetails products={outfit} sectionRef={detailsRef} />
     </div>
   )
 }
