@@ -93,12 +93,13 @@ const detailRows = [
   ['태그', (p) => (p.tags?.length ? <ul className="product-tags">{p.tags.map((t) => <li key={t}>#{t}</li>)}</ul> : '-')],
 ]
 
-// 고른 옷 전부의 상세 정보를 나란히 놓고 비교한다. 옷이 많아 폭이 모자라면 표 안에서 옆으로 넘긴다.
+// 고른 옷 전부의 상세 정보를 나란히 놓고 비교한다. 한 칸은 최대 384px이라 한두 벌일 때도 옆으로 늘어나지 않는다.
+// 옷이 많아 폭이 모자라면 표 안에서 옆으로 넘긴다.
 function OutfitDetails({ products, sectionRef }) {
   return (
     <section ref={sectionRef} className="fit-details" aria-labelledby="fit-details-title">
       <h2 id="fit-details-title">{products.length > 1 ? `상세 정보 비교 (${products.length}벌)` : '상세 정보'}</h2>
-      <div className="fit-details-scroll" tabIndex={0} role="region" aria-labelledby="fit-details-title">
+      <div className="fit-details-scroll" style={{ maxWidth: 92 + products.length * 384 }} tabIndex={0} role="region" aria-labelledby="fit-details-title">
         <table className="fit-details-table" style={{ minWidth: 90 + products.length * 330 }}>
           <thead>
             <tr>
