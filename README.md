@@ -71,6 +71,9 @@ npm ci
 LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼저 켠 뒤 `npm run dev`를 실행한다.
 `/api`, `/oauth2`, `/login/oauth2`, `/images` 요청은 `http://localhost:8080`으로 넘어간다 (`vite.config.js`).
 
+구글 로그인은 끝난 뒤 `http://localhost:5173`으로 돌아온다. 구글 콘솔의 **승인된 리디렉션 URI**에
+`http://localhost:5173/login/oauth2/code/google`이 등록되어 있어야 한다.
+
 > 지금은 **상품 목록과 상품 상세**만 실제 API에 연결돼 있고, 나머지 화면은 샘플 데이터를 쓴다.
 
 ## 폴더 구조

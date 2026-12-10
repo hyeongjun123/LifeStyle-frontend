@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { signup } from '../../api/authApi.js'
+import { isBackendOff } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { FormField } from '../../components/common/FormField.jsx'
 import { validateProfile } from '../../utils/profileRules.js'
@@ -69,13 +70,13 @@ export default function SignupPage() {
         setErrors(error.fieldErrors)
       } else if (error.status === 401 || error.status === 403) {
         setFailure('소셜 로그인 정보가 만료됐어요. 다시 로그인해 주세요.')
-      } else if (devLogin && (error.status === 0 || error.status >= 500 || error.status === 404)) {
-        // 개발용: 백엔드 없이 화면을 확인할 때는 샘플 회원으로 가입된 것처럼 이어 간다
+      } else if (devLogin && isBackendOff(error)) {
+        // 개발용: 백엔드를 끄고 화면을 확인할 때는 샘플 회원으로 가입된 것처럼 이어 간다
         setSubmitting(true)
         devLogin('USER', form.nickname)
         finish()
       } else {
-        setFailure(error.message || '가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+        setFailure('가입하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
       }
     }
   }
