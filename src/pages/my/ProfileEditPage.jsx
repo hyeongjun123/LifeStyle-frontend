@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import FormField from '../../components/FormField.jsx'
-import MyHead from '../../components/MyHead.jsx'
+import { FormField } from '../../components/common/FormField.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import { sampleProfile } from '../../data/sampleMyPage.js'
 import { validateProfile } from '../../utils/profileRules.js'
 
@@ -19,7 +19,7 @@ export default function ProfileEditPage() {
       aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `pf-${key}-error` : undefined} {...props} />
   )
 
-  const submit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     const found = validateProfile(values)
     setErrors(found)
@@ -35,7 +35,7 @@ export default function ProfileEditPage() {
     <div className="my-sub">
       <MyHead eyebrow="Profile" title="회원 정보 수정" desc="(선택) 표시가 없는 항목은 모두 입력해 주세요. 마케팅 수신은 언제든 바꿀 수 있어요." />
 
-      <form className="my-form" onSubmit={submit} noValidate>
+      <form className="my-form" onSubmit={handleSubmit} noValidate>
         <div className="my-card">
           <FormField id="pf-name" label="이름" error={errors.name}>{input('name', { autoComplete: 'name' })}</FormField>
           <FormField id="pf-nickname" label="닉네임" error={errors.nickname} hint="2~12자, 다른 회원과 겹칠 수 없어요.">{input('nickname', { autoComplete: 'nickname' })}</FormField>

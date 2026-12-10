@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import {
   adminProducts, categoryLabel, deleteAdminProduct, saleStatusLabel, setSaleStatus, totalStock,
 } from '../../data/sampleAdmin.js'

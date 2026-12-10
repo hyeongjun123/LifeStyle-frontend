@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import MyHead from '../../components/MyHead.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import { adminProducts } from '../../data/sampleAdmin.js'
 import { adminMembers } from '../../data/sampleAdminOps.js'
 import { subCategories } from '../../data/sampleProducts.js'
@@ -26,6 +26,7 @@ function range(period, from, to) {
   }
   return [from, to]
 }
+
 // 날짜로 정해지는 샘플 값 (새로고침해도 같다)
 const seed = (s, k) => { let h = k; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h }
 function daily(from, to) {
@@ -38,6 +39,7 @@ function daily(from, to) {
   }
   return out
 }
+
 const aiTypes = [['AI 검색', 1, 0.97, 3.1, 4], ['가상 피팅', 0.25, 0.91, 38.4, 60], ['가구 배치 (추가 기능)', 0.08, 0.88, 44.2, 70]]
 
 export default function AdminDashboardPage() {

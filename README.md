@@ -78,11 +78,14 @@ LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼�
 | 경로 | 내용 |
 | --- | --- |
 | `src/App.jsx` | 주소와 화면 연결. 화면 ID(S-01, C-02 …)는 화면 순서도, 기능 ID(F-PRD-07 …)는 기능명세서 기준 |
-| `src/pages/` | 화면 |
-| `src/components/` | 헤더·푸터, 버튼, 상품 카드 등 여러 화면에서 같이 쓰는 부품 |
-| `src/api/` | 백엔드 요청. `client.js`가 세션 쿠키, CSRF, 오류를 공통으로 처리 |
-| `src/auth/` | 로그인 상태, 회원·관리자 전용 화면 막기 |
+| `src/pages/<업무>/` | 화면. 이름은 `Page`로 끝나고 default export (예: `pages/product/ProductDetailPage.jsx`) |
+| `src/components/<업무>/` | 화면 안의 부품. 한 화면에서만 써도 여기에 두고 named export (예: `components/product/ProductCard.jsx`). 헤더·버튼처럼 여러 업무에서 쓰는 것은 `common` |
+| `src/hooks/` | 화면에서 쓰는 훅 (`useProductList`) |
+| `src/routes/` | 회원·관리자 전용 화면 막기 |
+| `src/api/` | 백엔드 요청. 업무별로 `productApi.js`처럼 나누고, `client.js`가 세션 쿠키, CSRF, 오류를 공통으로 처리 |
+| `src/auth/` | 로그인 상태 |
 | `src/data/` | API 연결 전 샘플 데이터. 가상 피팅 옷 종류는 `fittingSlots.js` |
+| `src/utils/` | 금액·날짜 표시, 입력 검사 등 공통 함수 |
 | `src/styles/global.css` | 전체 스타일 |
 | `sample-images/` | 개발용 샘플 상품 사진. 백엔드 저장소의 `database/dummy/uploads`와 같은 사진이며 배포 파일에는 들어가지 않는다 |
 

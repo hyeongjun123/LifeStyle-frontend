@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
-import ProductCard from '../../components/ProductCard.jsx'
-import { Empty } from '../../components/ui.jsx'
+import { Empty } from '../../components/common/Empty.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
+import { ProductCard } from '../../components/product/ProductCard.jsx'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { findSample } from '../../data/sampleProducts.js'
 
@@ -16,7 +16,7 @@ export default function WishlistPage() {
     setIds((prev) => prev.filter((x) => x !== id))
     setRemoved(findSample(id))
   }
-  const undo = () => {
+  const handleUndo = () => {
     setIds((prev) => [removed.id, ...prev])
     setRemoved(null)
   }
@@ -28,7 +28,7 @@ export default function WishlistPage() {
       {removed && (
         <p className="notice my-undo" role="status">
           ‘{removed.name}’을(를) 찜 목록에서 뺐어요.
-          <button type="button" className="link" onClick={undo}>되돌리기</button>
+          <button type="button" className="link" onClick={handleUndo}>되돌리기</button>
         </p>
       )}
 

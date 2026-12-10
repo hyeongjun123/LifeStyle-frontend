@@ -1,9 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { fetchMe, logout as logoutApi } from '../api/auth.js'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { fetchMe, logout as logoutApi } from '../api/authApi.js'
+import { onSessionExpired } from '../api/client.js'
 
 const AuthContext = createContext(null)
 const RETURN_KEY = 'formroom.returnTo'
+
+/** 로그인 뒤 돌아갈 화면 { path, state }. 없으면 null */
+function readReturn() {
+  try { return JSON.parse(sessionStorage.getItem(RETURN_KEY)) } catch { return null }
+}
 
 /**
  * 로그인 상태(F-MEM-04)를 앱 전체에 제공한다.
@@ -12,6 +18,7 @@ const RETURN_KEY = 'formroom.returnTo'
  */
 export function AuthProvider({ children }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [me, setMe] = useState({ loggedIn: false })
   const [status, setStatus] = useState('loading') // loading | ready | offline
 
@@ -29,22 +36,32 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (!me.loggedIn) return
-    const target = sessionStorage.getItem(RETURN_KEY)
+    const target = readReturn()
     if (target) {
       sessionStorage.removeItem(RETURN_KEY)
-      navigate(target, { replace: true })
+      navigate(target.path, { replace: true, state: target.state })
     }
   }, [me.loggedIn, navigate])
+
+  // 로그인 중에 세션이 끝나면 회원 정보를 비우고 로그인 화면으로 보낸다. 로그인하면 보던 화면으로 돌아온다.
+  useEffect(() => {
+    if (!me.loggedIn) return
+    return onSessionExpired(() => {
+      setMe({ loggedIn: false, expired: true })
+      navigate('/login', { replace: true, state: { from: location.pathname + location.search, fromState: location.state } })
+    })
+  }, [me.loggedIn, location, navigate])
 
   const value = useMemo(() => ({
     me,
     status,
     isMember: me.loggedIn,
     isAdmin: me.loggedIn && me.role === 'ADMIN',
+    sessionExpired: Boolean(me.expired),
     refresh,
-    rememberReturn: (path) => sessionStorage.setItem(RETURN_KEY, path),
+    rememberReturn: (path, state = null) => sessionStorage.setItem(RETURN_KEY, JSON.stringify({ path, state })),
     // 로그인이 끝나면 돌아갈 화면 (없으면 null). 실제 이동은 위 effect가 한다.
-    peekReturn: () => sessionStorage.getItem(RETURN_KEY),
+    peekReturn: readReturn,
     async logout() {
       try { await logoutApi() } catch { /* 세션이 이미 끝났어도 화면은 로그아웃 처리 */ }
       setMe({ loggedIn: false })

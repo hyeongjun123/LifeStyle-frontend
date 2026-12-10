@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import { adminMembers, memberStatusLabel, providerLabel } from '../../data/sampleAdminOps.js'
 import { formatDate } from '../../utils/format.js'
 

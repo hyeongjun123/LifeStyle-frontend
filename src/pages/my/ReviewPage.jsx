@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
-import { Empty } from '../../components/ui.jsx'
+import { Empty } from '../../components/common/Empty.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
+import { StarRating } from '../../components/my/StarRating.jsx'
 import { findSampleOrder, sampleReviews, saveSampleReview } from '../../data/sampleMyPage.js'
 
 // U-03 리뷰 관리 (F-REV-02 작성 · F-REV-03 수정 · F-REV-04 삭제).
@@ -11,25 +12,6 @@ import { findSampleOrder, sampleReviews, saveSampleReview } from '../../data/sam
 const MIN = 10
 const MAX = 1000
 const MAX_PHOTOS = 3
-const ratingWords = ['', '별로예요', '그저 그래요', '괜찮아요', '좋아요', '최고예요']
-
-function StarRating({ value, onChange, invalid }) {
-  return (
-    <fieldset className="star-rating" aria-describedby={invalid ? 'rv-rating-error' : undefined}>
-      <legend className="form-label">평점 <span className="muted">(필수)</span></legend>
-      <div className="stars">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className={n <= value ? 'on' : ''}>
-            <input type="radio" name="rating" value={n} checked={value === n} onChange={() => onChange(n)} className="sr" />
-            <span aria-hidden="true">★</span>
-            <span className="sr">{n}점 · {ratingWords[n]}</span>
-          </label>
-        ))}
-        <span className="star-word" aria-hidden="true">{value ? `${value}점 · ${ratingWords[value]}` : '별을 눌러 평점을 골라 주세요'}</span>
-      </div>
-    </fieldset>
-  )
-}
 
 export default function ReviewPage() {
   const { orderId, orderItemId } = useParams()
@@ -66,7 +48,7 @@ export default function ReviewPage() {
   }
 
   const back = (message) => navigate(`/orders/${order.orderId}`, { replace: true, state: { message } })
-  const addPhotos = (e) => {
+  const handleAddPhotos = (e) => {
     const files = [...e.target.files].filter((f) => f.type.startsWith('image/'))
     e.target.value = ''
     const room = MAX_PHOTOS - photos.length
@@ -82,7 +64,7 @@ export default function ReviewPage() {
     setErrors((x) => ({ ...x, photos: undefined }))
   }
 
-  const submit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     const found = {}
     if (!rating) found.rating = '평점을 골라 주세요.'
@@ -95,7 +77,7 @@ export default function ReviewPage() {
     saveSampleReview(item.orderItemId, { reviewId: existing?.reviewId ?? Date.now(), rating, content: content.trim(), images: photos.map(({ local: _local, ...p }) => p) })
     back(existing ? '리뷰를 수정했어요.' : '리뷰를 등록했어요. 소중한 후기 고마워요.')
   }
-  const remove = () => {
+  const handleRemove = () => {
     if (!window.confirm('리뷰를 삭제할까요? 삭제한 리뷰는 되돌릴 수 없어요. 같은 상품에 다시 쓸 수는 있어요.')) return
     saveSampleReview(item.orderItemId, null)
     back('리뷰를 삭제했어요.')
@@ -115,7 +97,7 @@ export default function ReviewPage() {
         </div>
       </div>
 
-      <form className="my-card my-form-card" onSubmit={submit} noValidate>
+      <form className="my-card my-form-card" onSubmit={handleSubmit} noValidate>
         <StarRating value={rating} onChange={(n) => { setRating(n); setErrors((x) => ({ ...x, rating: undefined })) }} invalid={Boolean(errors.rating)} />
         {errors.rating && <p id="rv-rating-error" className="field-error" role="alert">{errors.rating}</p>}
 
@@ -141,7 +123,7 @@ export default function ReviewPage() {
             {photos.length < MAX_PHOTOS && (
               <li>
                 <label className="photo-add">
-                  <input type="file" accept="image/*" multiple className="sr" onChange={addPhotos} />
+                  <input type="file" accept="image/*" multiple className="sr" onChange={handleAddPhotos} />
                   <span aria-hidden="true">+</span>
                   <span className="photo-add-text">사진 추가 {photos.length}/{MAX_PHOTOS}</span>
                 </label>
@@ -152,7 +134,7 @@ export default function ReviewPage() {
         </div>
 
         <div className="my-actions">
-          {existing && <button type="button" className="link review-delete" onClick={remove}>리뷰 삭제</button>}
+          {existing && <button type="button" className="link review-delete" onClick={handleRemove}>리뷰 삭제</button>}
           <Link className="btn secondary" to={`/orders/${order.orderId}`}>취소</Link>
           <button type="submit" className="btn">{existing ? '수정 저장' : '리뷰 등록'}</button>
         </div>

@@ -20,6 +20,7 @@ export const fittingProducts = () => sampleProducts
   .filter(canFit)
 
 // 전신 사진은 서버에 미리 올리지 않고 브라우저에만 둔다. 상품을 바꿔도 같은 사진으로 다시 요청할 수 있게 화면 밖에 보관한다.
+// 피팅 화면을 벗어나면 FittingPhotoScope가 지운다.
 let photo = null // { file, url }
 export const getPhoto = () => photo
 export function setPhoto(file) {

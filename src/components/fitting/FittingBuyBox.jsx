@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { addSampleItem } from '../../data/sampleCart.js'
+import { won } from '../../utils/format.js'
+
+const buyable = (product) => (product.soldOut ? [] : product.options.filter((o) => o.stock > 0))
+
+// 입어 본 옷 담기 (F-FIT-08). 담을 옷과 사이즈를 골라 한 번에 장바구니에 넣는다.
+export function FittingBuyBox({ products }) {
+  const navigate = useNavigate()
+  const [checked, setChecked] = useState(() => new Set(products.filter((p) => buyable(p).length).map((p) => p.id)))
+  const [sizes, setSizes] = useState(() => Object.fromEntries(products.filter((p) => buyable(p).length === 1).map((p) => [p.id, buyable(p)[0].optionId])))
+  const [message, setMessage] = useState('')
+  const optionOf = (p) => p.options.find((o) => o.optionId === sizes[p.id])
+  const chosen = products.filter((p) => checked.has(p.id))
+  const total = chosen.reduce((sum, p) => sum + p.price + (optionOf(p)?.extraPrice ?? 0), 0)
+
+  const check = (id, on) => {
+    setMessage('')
+    setChecked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next })
+  }
+  const handleAddToCart = () => {
+    const missing = chosen.filter((p) => !optionOf(p))
+    if (missing.length) { setMessage(`${missing.map((p) => p.name).join(', ')}의 사이즈를 골라 주세요.`); return }
+    const failed = chosen.filter((p) => {
+      const o = optionOf(p)
+      return !addSampleItem({ productId: p.id, option: o.label, extraPrice: o.extraPrice, quantity: 1, stock: o.stock })
+    })
+    if (!failed.length) { navigate('/cart'); return }
+    setChecked(new Set(failed.map((p) => p.id))) // 이미 담긴 옷을 또 담지 않게 실패한 옷만 남긴다
+    setMessage(`${failed.map((p) => p.name).join(', ')}은(는) 장바구니 수량까지 합치면 재고를 넘어 담지 못했어요.${failed.length < chosen.length ? ' 나머지는 담았어요.' : ''}`)
+  }
+
+  return (
+    <section className="fit-buy" aria-labelledby="fit-buy-title">
+      <h2 id="fit-buy-title">입어 본 옷 담기</h2>
+      <ul>
+        {products.map((p) => {
+          const off = buyable(p).length === 0
+          return (
+            <li key={p.id}>
+              <label className="fit-buy-name">
+                <input type="checkbox" disabled={off} checked={checked.has(p.id)} onChange={(e) => check(p.id, e.target.checked)} />
+                <span>{p.name}<small>{off ? '품절이라 담을 수 없어요' : won(p.price + (optionOf(p)?.extraPrice ?? 0))}</small></span>
+              </label>
+              {!off && (
+                <div className="size-grid" role="radiogroup" aria-label={`${p.name} 사이즈`}>
+                  {p.options.map((o) => (
+                    <label key={o.optionId} className={`option-chip${o.stock === 0 ? ' is-out' : ''}`}>
+                      <input type="radio" name={`fit-size-${p.id}`} className="sr" disabled={o.stock === 0} checked={sizes[p.id] === o.optionId}
+                        onChange={() => { setSizes((prev) => ({ ...prev, [p.id]: o.optionId })); check(p.id, true) }} />
+                      <span>{o.size}</span>
+                      {o.stock === 0 && <span className="option-state">품절</span>}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {message && <p className="field-error" role="alert">{message}</p>}
+      <div className="fit-buy-foot">
+        <p>고른 옷 {chosen.length}벌 <strong>{won(total)}</strong></p>
+        <button type="button" className="btn" disabled={!chosen.length} onClick={handleAddToCart}>장바구니 담기</button>
+      </div>
+    </section>
+  )
+}

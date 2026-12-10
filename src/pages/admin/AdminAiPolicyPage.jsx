@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import MyHead from '../../components/MyHead.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import { aiEnvSettings, aiPolicy, aiPolicyMeta, aiSpend, saveAiPolicy } from '../../data/sampleAdminOps.js'
 import { won } from '../../utils/format.js'
 
@@ -20,7 +20,7 @@ export default function AdminAiPolicyPage() {
   }
   const spend = [['오늘', budget(aiSpend.today, 'DAILY_BUDGET')], ['이번 달', budget(aiSpend.month, 'MONTHLY_BUDGET')]]
 
-  const save = (e) => {
+  const handleSave = (e) => {
     e.preventDefault()
     const r = saveAiPolicy(values)
     if (r.errors) { setErrors(r.errors); setNotice(''); document.getElementById(`pol-${Object.keys(r.errors)[0]}`)?.focus(); return }
@@ -30,7 +30,7 @@ export default function AdminAiPolicyPage() {
   }
 
   return (
-    <form className="my-sub admin-page" onSubmit={save} noValidate>
+    <form className="my-sub admin-page" onSubmit={handleSave} noValidate>
       <MyHead eyebrow="AI Policy" title="AI 운영 설정" desc={`AI 이용 한도와 예산, 검색 기준을 정해요. 마지막 변경 ${aiPolicyMeta.updatedAt} · ${aiPolicyMeta.updatedBy}`} />
       {notice && <p className="notice" role="status">{notice}</p>}
 
