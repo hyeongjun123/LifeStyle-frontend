@@ -41,7 +41,7 @@ export function getSampleDetail(id, { withHidden = false } = {}) {
     ? d.sizes.map((size, i) => ({ optionId: `${id}-${i}`, label: `${d.color} / ${size}`, color: d.color, size, extraPrice: d.extra?.[size] ?? 0, stock: d.stock[size] ?? 0 }))
     : d.options.map((o, i) => ({ optionId: `${id}-${i}`, label: o.label, extraPrice: o.extra, stock: o.stock, widthMm: o.w, depthMm: o.d, heightMm: o.h }))
   const pool = reviewPool[base.category]
-  const reviews = base.reviewCount > 0 ? pool.slice(0, Math.min(pool.length, base.reviewCount)).map((r, i) => ({ reviewId: i + 1, ...r })) : []
+  const reviews = base.reviewCount > 0 ? pool.slice(0, Math.min(pool.length, base.reviewCount)).map(({ size, ...r }, i) => ({ reviewId: i + 1, option: size && `${d.color} / ${size}`, ...r })) : []
   return {
     ...base, ...d, options, reviews,
     images: [base.imageUrl, ...d.gallery],

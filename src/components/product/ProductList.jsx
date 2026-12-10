@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { fetchFilterOptions, fetchProducts } from '../../api/productApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { Empty } from '../common/Empty.jsx'
 import { Pager } from '../common/Pager.jsx'
@@ -8,9 +9,10 @@ import { ProductCard } from './ProductCard.jsx'
 import { ProductRangeFilter } from './ProductRangeFilter.jsx'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { categoryName, findSample } from '../../data/sampleProducts.js'
-import { useProductList } from '../../hooks/useProductList.js'
+import { sampleFilterOptions } from '../../data/sampleFilterOptions.js'
+import { sampleProductList } from '../../data/sampleProductList.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
-import { PRODUCT_COLORS } from '../../utils/productColors.js'
+import { useRequest } from '../../hooks/useRequest.js'
 import { productRanges } from '../../utils/productRanges.js'
 
 const sorts = [
@@ -21,8 +23,9 @@ const sorts = [
 ]
 const PAGE_SIZE = 24
 const rangeKeys = Object.values(productRanges).flatMap((r) => [r.min, r.max])
-// 사이즈·소재·태그 필터는 선택지 API(GET /api/filters)와 목록 API의 태그 조건이 준비되면 넣는다
-const filterKeys = ['type', 'color', ...rangeKeys]
+// 태그 필터는 목록 API에 태그 조건이 준비되면 넣는다
+const filterKeys = ['type', 'brandId', 'color', 'sizeId', 'materialId', ...rangeKeys]
+const noOptions = { brands: [], sizes: [], materials: [], colors: [] } // 선택지를 불러오지 못하면 그 필터만 숨긴다
 
 export function ProductList({ category }) {
   const [params, setParams] = useSearchParams()
@@ -34,10 +37,11 @@ export function ProductList({ category }) {
   const keyword = params.get('keyword') ?? ''
   const sort = sorts.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'latest'
   const page = /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1
-  const { data, offline, error, loading, retry } = useProductList({
+  const { data, offline, error, loading, retry } = useRequest({
     category, keyword, sort, page, size: PAGE_SIZE,
     ...Object.fromEntries(filterKeys.map((k) => [k, params.get(k) ?? ''])),
-  })
+  }, fetchProducts, sampleProductList)
+  const { data: options = noOptions } = useRequest({ category }, fetchFilterOptions, sampleFilterOptions)
 
   const nextParams = (changes) => {
     const next = new URLSearchParams(params)
@@ -85,7 +89,12 @@ export function ProductList({ category }) {
             <legend>가격 (원)</legend>
             <ProductRangeFilter key={`price-${params.get('minPrice')}-${params.get('maxPrice')}`} kind="price" params={params} onApply={handleUpdate} />
           </fieldset>
-          <FilterChipGroup title="색상" name="color" options={PRODUCT_COLORS} selected={selected('color')} onToggle={toggle('color')} />
+          <FilterChipGroup title="브랜드" name="brand" options={options.brands} selected={selected('brandId')} onToggle={toggle('brandId')} />
+          <FilterChipGroup title="색상" name="color" options={options.colors} selected={selected('color')} onToggle={toggle('color')} />
+          {category !== 'furniture' && (
+            <FilterChipGroup title="사이즈" name="size" options={options.sizes} selected={selected('sizeId')} onToggle={toggle('sizeId')} />
+          )}
+          <FilterChipGroup title="소재" name="material" options={options.materials} selected={selected('materialId')} onToggle={toggle('materialId')} />
           {category === 'furniture' && ['width', 'depth', 'height'].map((k) => (
             <fieldset key={k} className="filter-group">
               <legend>{productRanges[k].label} (mm)</legend>

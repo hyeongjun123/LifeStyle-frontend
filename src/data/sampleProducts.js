@@ -1,5 +1,5 @@
-// 백엔드 API(/api/products, /api/main)가 준비되기 전까지 화면에서 쓰는 샘플 데이터.
-// 상품 값은 sampleCatalog.js(= database/dummy/dummy.sql 상품 91개)에서 가져온다. API가 붙으면 응답으로 바꾼다.
+// 아직 API에 연결하지 않은 화면과, 개발 중 백엔드가 꺼졌을 때 쓰는 샘플 데이터.
+// 상품 값은 sampleCatalog.js(= database/dummy/dummy.sql 상품 91개)에서 가져온다.
 // imageUrl은 대표 이미지(관리자 상품 관리에서 첫 번째로 둔 사진)에 해당한다.
 // soldOut = 판매 중이 아님(품절 포함), hidden = 판매 중지·삭제(목록·검색·상세에서 숨김)
 import { catalog } from './sampleCatalog.js'

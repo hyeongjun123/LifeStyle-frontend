@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRODUCT_COLORS } from '../utils/productColors.js'
+import { sampleFilterOptions } from './sampleFilterOptions.js'
 import { sampleProductList } from './sampleProductList.js'
 
 const search = (conditions) => sampleProductList({ category: 'all', page: 1, size: 100, ...conditions })
@@ -16,5 +17,18 @@ describe('샘플 상품 목록의 색상 필터', () => {
 
   it('기본색은 서버와 같은 18개다', () => {
     expect(new Set(PRODUCT_COLORS).size).toBe(18)
+  })
+})
+
+describe('샘플 상품 목록의 브랜드·사이즈·소재 필터', () => {
+  it('고른 번호에 맞는 상품만 찾고, 조건을 함께 쓰면 더 좁힌다', () => {
+    const brand = search({ brandId: '3' })
+    const both = search({ brandId: '3', sizeId: '2', materialId: '3' })
+    expect(brand.total).toBe(10)
+    expect(both.total).toBe(3)
+  })
+
+  it('가구에는 사이즈 선택지가 없다', () => {
+    expect(sampleFilterOptions({ category: 'furniture' }).sizes).toEqual([])
   })
 })
