@@ -1,6 +1,7 @@
 // 가상 피팅(C-03/C-04) 샘플. 실제로는 서버가 외부 피팅 모델을 비동기로 부른다 (F-FIT-04~07).
-// API: GET /api/fitting/products · POST /api/fittings (multipart: 사진 + optionId) → 202 { requestKey }
+// API: GET /api/fitting/products · POST /api/fittings (multipart: 사진 + optionIds, 종류마다 한 벌씩 최대 5벌) → 202 { requestKey }
 //      GET /api/fittings/{requestKey} (2~3초마다 상태) · GET /api/fittings/{requestKey}/result (한 번만 전달)
+import { canFit, FITTING_MAX_ITEMS } from './fittingSlots.js'
 import resultImage from '../assets/images/theme-e-fitting.jpg'
 import { sampleAccountSummary } from './sampleAccount.js'
 import { getSampleDetail } from './sampleProductDetail.js'
@@ -16,7 +17,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const fittingProducts = () => sampleProducts
   .filter((p) => p.category === 'clothes' && !p.hidden)
   .map((p) => getSampleDetail(p.id))
-  .filter((d) => d.canTry)
+  .filter(canFit)
 
 // 전신 사진은 서버에 미리 올리지 않고 브라우저에만 둔다. 상품을 바꿔도 같은 사진으로 다시 요청할 수 있게 화면 밖에 보관한다.
 let photo = null // { file, url }
@@ -40,6 +41,7 @@ export const fittingErrors = {
   MODEL_FAILED: '착용 이미지를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.',
   TIMEOUT: `처리 시간이 ${FITTING_TIMEOUT_SEC}초를 넘어 요청을 멈췄어요. 올린 사진은 바로 지웠어요. 다시 시도해 주세요.`,
   LIMIT: '오늘 가상 피팅 횟수를 모두 썼어요. 자정(한국 시각)에 다시 쓸 수 있어요.',
+  TOO_MANY: `옷은 한 번에 ${FITTING_MAX_ITEMS}벌까지만 입어 볼 수 있어요.`,
   BUSY: '이미 진행 중인 가상 체험이 있어요. 끝난 뒤 다시 요청해 주세요.',
 }
 
@@ -47,14 +49,15 @@ export const fittingErrors = {
 //   이름에 'noperson' → 인물 미검출, 'fail' → 모델 실패, 'slow' → 시간 초과
 const jobs = new Map()
 let running = null
-export function requestFitting({ optionId }) {
+export function requestFitting({ optionIds }) {
+  if (optionIds.length > FITTING_MAX_ITEMS) return Promise.reject({ code: 'TOO_MANY' }) // 400
   if (running) compute(running) // 화면을 떠난 사이 끝났으면 잠금이 풀린다
   if (running) return Promise.reject({ code: 'BUSY' }) // 피팅·배치 합쳐 회원당 동시 1건 (409)
   if (sampleAccountSummary.fittingRemaining <= 0) return Promise.reject({ code: 'LIMIT' }) // 429
   const name = photo?.file.name.toLowerCase() ?? ''
   const requestKey = `fit-${Date.now()}`
   const outcome = name.includes('noperson') ? 'PERSON_NOT_FOUND' : name.includes('fail') ? 'MODEL_FAILED' : name.includes('slow') ? 'TIMEOUT' : 'OK'
-  jobs.set(requestKey, { optionId, startedAt: Date.now(), outcome, delivered: false })
+  jobs.set(requestKey, { optionIds, startedAt: Date.now(), outcome, delivered: false })
   running = requestKey
   return new Promise((resolve) => setTimeout(() => resolve({ requestKey }), 300))
 }
@@ -84,5 +87,5 @@ export function fittingResult(requestKey) {
   const job = jobs.get(requestKey)
   if (!job || job.delivered) return Promise.reject({ code: 'GONE' })
   job.delivered = true
-  return Promise.resolve({ imageUrl: resultImage })
+  return Promise.resolve({ imageUrl: resultImage, position: 'right' }) // 예시 사진은 입기 전·후가 나란히 있어 오른쪽(입은 후)만 보여 준다
 }

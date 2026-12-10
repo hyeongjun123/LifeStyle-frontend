@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Empty } from '../components/ui.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
+import { outfitText, parseOutfit, pickerPath, slotOf } from '../data/fittingSlots.js'
 import { addSampleItem } from '../data/sampleCart.js'
 import {
   checkPhoto, FITTING_DAILY_LIMIT, FITTING_TIMEOUT_SEC, fittingErrors, fittingResult, fittingStatus,
   getPhoto, POLL_MS, requestFitting, setPhoto,
 } from '../data/sampleFitting.js'
-import { getSampleDetail } from '../data/sampleProductDetail.js'
 import { productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // C-03 피팅 요청 → C-04 피팅 결과 (F-FIT-01 사진 · 04 요청 · 06 상태 · 07 결과 비교 · 08 구매 · 09 오류).
+// 주소의 상품 id(쉼표로 이음)를 종류마다 한 벌씩 한 번에 입어 본다. 왼쪽에는 고른 옷의 상세 정보를 함께 보여 준다.
 // 사진은 브라우저에만 두고 요청할 때 함께 보낸다. 결과는 한 번만 받으므로 새로고침하면 다시 요청해야 한다.
 const guide = [
   '머리부터 발끝까지 전신이 나온 정면 사진',
@@ -48,49 +49,119 @@ function Progress({ requestKey, onDone }) {
   )
 }
 
-function BuyBox({ product }) {
-  const navigate = useNavigate()
-  const available = product.options.filter((o) => o.stock > 0)
-  const [optionId, setOptionId] = useState(available.length === 1 ? available[0].optionId : '')
-  const [message, setMessage] = useState('')
-  const option = product.options.find((o) => o.optionId === optionId)
-
-  if (product.soldOut || available.length === 0) {
-    return <p className="notice">품절된 상품이라 지금은 담을 수 없어요. 입어 본 모습만 확인할 수 있어요.</p>
-  }
-  const add = () => {
-    if (!option) { setMessage('사이즈를 골라 주세요.'); return }
-    if (!addSampleItem({ productId: product.id, option: option.label, extraPrice: option.extraPrice, quantity: 1, stock: option.stock })) {
-      setMessage(`장바구니에 담긴 수량까지 합치면 재고(${option.stock}개)를 넘어요.`); return
-    }
-    navigate('/cart')
-  }
+// 고른 옷 한 벌. 이름을 누르면 설명·소재·재고·실측·태그가 펼쳐진다.
+function OutfitItem({ product, open, onToggle, onRemove }) {
+  const id = `fit-info-${product.id}`
   return (
-    <div className="fit-buy">
-      <fieldset className="pd-option-set">
-        <legend>사이즈</legend>
-        <div className="size-grid">
-          {product.options.map((o) => (
-            <label key={o.optionId} className={`option-chip${o.stock === 0 ? ' is-out' : ''}`}>
-              <input type="radio" name="fit-size" className="sr" disabled={o.stock === 0} checked={optionId === o.optionId}
-                onChange={() => { setOptionId(o.optionId); setMessage('') }} />
-              <span>{o.size}</span>
-              {o.stock === 0 && <span className="option-state">품절</span>}
-            </label>
-          ))}
+    <li className="fit-item">
+      <div className="fit-item-head">
+        <button type="button" className="fit-item-toggle" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <img src={product.imageUrl} alt="" />
+          <span>
+            <span className="product-type">{slotOf(product.type).label} · {product.brand}</span>
+            <strong>{product.name}</strong>
+            <span className="fit-item-price">{won(product.price)}{product.soldOut && <em className="fit-sold"> 품절</em>}</span>
+          </span>
+          <span className="fit-item-arrow" aria-hidden="true">{open ? '−' : '+'}</span>
+        </button>
+        {onRemove && <button type="button" className="link fit-item-remove" aria-label={`${product.name} 빼기`} onClick={onRemove}>빼기</button>}
+      </div>
+      {open && (
+        <div id={id} className="fit-info">
+          <p>{product.description}</p>
+          <dl>
+            <div><dt>종류</dt><dd>{product.type}</dd></div>
+            <div><dt>색상</dt><dd>{product.color}</dd></div>
+            <div><dt>소재</dt><dd>{product.materials.map(([n, ratio]) => (ratio ? `${n} ${ratio}%` : n)).join(', ')}</dd></div>
+            <div><dt>사이즈</dt><dd>{product.options.map((o) => (o.stock === 0 ? `${o.size}(품절)` : o.size)).join(' · ')}</dd></div>
+            <div><dt>평점</dt><dd>{product.reviewCount > 0 ? `★ ${product.rating.toFixed(1)} · 리뷰 ${product.reviewCount}개` : '아직 리뷰가 없어요'}</dd></div>
+          </dl>
+          {product.measures?.length > 0 && (
+            <table className="pd-table">
+              <caption>사이즈별 실측 (cm, 단면 기준)</caption>
+              <thead><tr><th scope="col">사이즈</th>{product.measures[0].items.map(([k]) => <th key={k} scope="col">{k}</th>)}</tr></thead>
+              <tbody>{product.measures.map((m) => <tr key={m.size}><th scope="row">{m.size}</th>{m.items.map(([k, v]) => <td key={k}>{v}</td>)}</tr>)}</tbody>
+            </table>
+          )}
+          {product.tags?.length > 0 && <ul className="product-tags" aria-label="상품 태그">{product.tags.map((t) => <li key={t}>#{t}</li>)}</ul>}
+          <Link className="link" to={productPath(product)}>상품 상세 페이지 보기</Link>
         </div>
-      </fieldset>
-      {message && <p className="field-error" role="alert">{message}</p>}
-      <button type="button" className="btn" onClick={add}>장바구니 담기</button>
-    </div>
+      )}
+    </li>
   )
 }
 
-function FittingPage({ productId }) {
-  // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
+const buyable = (product) => (product.soldOut ? [] : product.options.filter((o) => o.stock > 0))
+
+// 입어 본 옷 담기 (F-FIT-08). 담을 옷과 사이즈를 골라 한 번에 장바구니에 넣는다.
+function BuyBox({ products }) {
+  const navigate = useNavigate()
+  const [checked, setChecked] = useState(() => new Set(products.filter((p) => buyable(p).length).map((p) => p.id)))
+  const [sizes, setSizes] = useState(() => Object.fromEntries(products.filter((p) => buyable(p).length === 1).map((p) => [p.id, buyable(p)[0].optionId])))
+  const [message, setMessage] = useState('')
+  const optionOf = (p) => p.options.find((o) => o.optionId === sizes[p.id])
+  const chosen = products.filter((p) => checked.has(p.id))
+  const total = chosen.reduce((sum, p) => sum + p.price + (optionOf(p)?.extraPrice ?? 0), 0)
+
+  const check = (id, on) => {
+    setMessage('')
+    setChecked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next })
+  }
+  const add = () => {
+    const missing = chosen.filter((p) => !optionOf(p))
+    if (missing.length) { setMessage(`${missing.map((p) => p.name).join(', ')}의 사이즈를 골라 주세요.`); return }
+    const failed = chosen.filter((p) => {
+      const o = optionOf(p)
+      return !addSampleItem({ productId: p.id, option: o.label, extraPrice: o.extraPrice, quantity: 1, stock: o.stock })
+    })
+    if (!failed.length) { navigate('/cart'); return }
+    setChecked(new Set(failed.map((p) => p.id))) // 이미 담긴 옷을 또 담지 않게 실패한 옷만 남긴다
+    setMessage(`${failed.map((p) => p.name).join(', ')}은(는) 장바구니 수량까지 합치면 재고를 넘어 담지 못했어요.${failed.length < chosen.length ? ' 나머지는 담았어요.' : ''}`)
+  }
+
+  return (
+    <section className="fit-buy" aria-labelledby="fit-buy-title">
+      <h2 id="fit-buy-title">입어 본 옷 담기</h2>
+      <ul>
+        {products.map((p) => {
+          const off = buyable(p).length === 0
+          return (
+            <li key={p.id}>
+              <label className="fit-buy-name">
+                <input type="checkbox" disabled={off} checked={checked.has(p.id)} onChange={(e) => check(p.id, e.target.checked)} />
+                <span>{p.name}<small>{off ? '품절이라 담을 수 없어요' : won(p.price + (optionOf(p)?.extraPrice ?? 0))}</small></span>
+              </label>
+              {!off && (
+                <div className="size-grid" role="radiogroup" aria-label={`${p.name} 사이즈`}>
+                  {p.options.map((o) => (
+                    <label key={o.optionId} className={`option-chip${o.stock === 0 ? ' is-out' : ''}`}>
+                      <input type="radio" name={`fit-size-${p.id}`} className="sr" disabled={o.stock === 0} checked={sizes[p.id] === o.optionId}
+                        onChange={() => { setSizes((prev) => ({ ...prev, [p.id]: o.optionId })); check(p.id, true) }} />
+                      <span>{o.size}</span>
+                      {o.stock === 0 && <span className="option-state">품절</span>}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {message && <p className="field-error" role="alert">{message}</p>}
+      <div className="fit-buy-foot">
+        <p>고른 옷 {chosen.length}벌 <strong>{won(total)}</strong></p>
+        <button type="button" className="btn" disabled={!chosen.length} onClick={add}>장바구니 담기</button>
+      </div>
+    </section>
+  )
+}
+
+function FittingPage({ outfit }) {
+  const navigate = useNavigate()
+  // 고른 옷과 쓰던 종류 필터를 들고 옷 고르기로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
   const fittingType = useLocation().state?.fittingType
-  const pickerTo = fittingType ? `/fitting?type=${encodeURIComponent(fittingType)}` : '/fitting'
-  const product = getSampleDetail(productId)
+  const pickerTo = pickerPath(outfit, fittingType)
+  const [openId, setOpenId] = useState(outfit[0]?.id ?? null)
   const [photo, setPhotoState] = useState(getPhoto)
   const [photoError, setPhotoError] = useState('')
   const [stage, setStage] = useState('input') // input → running → done | failed
@@ -99,7 +170,7 @@ function FittingPage({ productId }) {
   const [result, setResult] = useState(null)
   const fileRef = useRef(null)
 
-  if (!product || product.category !== 'clothes' || !product.canTry) {
+  if (outfit.length === 0) {
     return (
       <div className="cart-page">
         <Empty title="가상 피팅을 할 수 없는 상품이에요" desc="피팅용 이미지가 준비된 옷만 입어 볼 수 있어요.">
@@ -124,8 +195,8 @@ function FittingPage({ productId }) {
     setError('')
     setStage('running')
     try {
-      // 같은 색상이면 어떤 사이즈든 같은 피팅 이미지를 쓰므로 첫 옵션을 보낸다
-      const { requestKey: key } = await requestFitting({ optionId: product.options[0].optionId })
+      // 같은 색상이면 어떤 사이즈든 같은 피팅 이미지를 쓰므로 옷마다 첫 옵션을 보낸다
+      const { requestKey: key } = await requestFitting({ optionIds: outfit.map((p) => p.options[0].optionId) })
       setRequestKey(key)
     } catch (err) {
       setError(fittingErrors[err.code] ?? fittingErrors.MODEL_FAILED)
@@ -143,6 +214,8 @@ function FittingPage({ productId }) {
   }
   const remaining = sampleAccountSummary.fittingRemaining
   const step = stage === 'done' ? 3 : 2
+  const worn = outfit.length === 1 ? outfit[0].name : `${outfit.length}벌 함께`
+  const remove = (p) => navigate(`/fitting/${outfitText(outfit.filter((x) => x.id !== p.id))}`, { replace: true, state: { fittingType } })
 
   return (
     <div className="cart-page fit-page">
@@ -161,16 +234,18 @@ function FittingPage({ productId }) {
       </ol>
 
       <div className="fit-layout">
-        <aside className="fit-product" aria-label="입어 볼 옷">
-          <img src={product.imageUrl} alt="" />
-          <p className="product-type">{product.type}</p>
-          <h2>{product.name}</h2>
-          <p className="fit-product-price">{won(product.price)}</p>
-          <p className="muted">색상 {product.color}{product.soldOut && <span className="fit-sold"> · 품절</span>}</p>
-          <div className="fit-product-links">
-            <Link className="link" to={pickerTo}>다른 옷 고르기</Link>
-            <Link className="link" to={productPath(product)}>상품 상세</Link>
+        <aside className="fit-outfit" aria-label="입어 볼 옷">
+          <div className="fit-outfit-head">
+            <h2>{stage === 'done' ? '입어 본 옷' : '입어 볼 옷'} <span>{outfit.length}벌</span></h2>
+            {stage !== 'running' && <Link className="link" to={pickerTo}>옷 추가·변경</Link>}
           </div>
+          <ul>
+            {outfit.map((p) => (
+              <OutfitItem key={p.id} product={p} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)}
+                onRemove={outfit.length > 1 && stage !== 'running' && stage !== 'done' ? () => remove(p) : undefined} />
+            ))}
+          </ul>
+          {outfit.length > 1 && <p className="fit-outfit-total">합계 <strong>{won(outfit.reduce((sum, p) => sum + p.price, 0))}</strong></p>}
         </aside>
 
         <section className="fit-main" aria-live="polite">
@@ -178,17 +253,12 @@ function FittingPage({ productId }) {
             <>
               <div className="fit-compare">
                 <figure><img src={photo.url} alt="내가 올린 원본 사진" /><figcaption>원본</figcaption></figure>
-                <figure><img src={result.imageUrl} alt={`${product.name}을 입은 모습`} /><figcaption>{product.name} 착용</figcaption></figure>
+                <figure><img src={result.imageUrl} style={{ objectPosition: result.position }} alt={`${outfit.map((p) => p.name).join(', ')} 착용 모습`} /><figcaption>{worn} 착용</figcaption></figure>
               </div>
-              <p className="notice">AI가 만든 이미지라 실제 착용감·사이즈·색감과 다를 수 있어요. 사이즈는 상품 상세의 실측표를 확인해 주세요.</p>
+              <p className="notice">AI가 만든 이미지라 실제 착용감·사이즈·색감과 다를 수 있어요. 사이즈는 왼쪽 상품 정보의 실측표를 확인해 주세요.</p>
               <p className="muted fit-once">결과는 이 화면에서 한 번만 보여 드리고 서버에서는 바로 지워요. 새로고침하거나 나가면 다시 요청해야 해요.</p>
-              <div className="fit-after">
-                <BuyBox product={product} />
-                <div className="fit-after-links">
-                  <Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link>
-                  <Link className="btn secondary" to={productPath(product)}>상품 상세로</Link>
-                </div>
-              </div>
+              <BuyBox products={outfit} />
+              <div className="fit-after-links"><Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link></div>
             </>
           ) : (
             <>
@@ -236,5 +306,6 @@ function FittingPage({ productId }) {
 // 다른 옷으로 바꾸면 화면 상태를 새로 시작한다 (사진은 유지)
 export default function FittingRoute() {
   const { productId } = useParams()
-  return <FittingPage key={productId} productId={productId} />
+  const outfit = parseOutfit(productId)
+  return <FittingPage key={outfitText(outfit)} outfit={outfit} />
 }
