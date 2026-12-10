@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// 백엔드 대신 정해 둔 응답을 준다. 테스트할 때 서버를 켜지 않아도 된다.
+// answers: { '/api/products/1': 응답 본문 } 또는 { '/api/products/1': [상태 코드, 응답 본문] }
+let requested
+function mockServer(answers) {
+  requested = []
+  vi.stubGlobal('fetch', async (url) => {
+    requested.push(url)
+    const answer = answers[url.split('?')[0]]
+    const [status, body] = Array.isArray(answer) && typeof answer[0] === 'number' ? answer : [200, answer]
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  })
+}
+
+// 카테고리는 한 번 불러오면 기억하므로 테스트마다 파일을 새로 불러온다
+let productApi
+beforeEach(async () => {
+  vi.resetModules()
+  productApi = await import('./productApi.js')
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const option = { optionId: 1, optionName: '블루 / S', sizeName: 'S', price: 29000, stock: 5, selectable: true, widthMm: null, depthMm: null, heightMm: null }
+const detail = {
+  productId: 1, productName: '긴팔 티셔츠', description: null, basePrice: 29000, saleStatus: 'ON_SALE',
+  category: { categoryType: 'TOP', categoryName: '티셔츠' }, brand: { brandName: '어반데일리' },
+  colors: [{ colorName: '블루' }], tagGroups: [{ tags: [{ tagName: '봄' }] }, { tags: [{ tagName: '데일리' }] }],
+  averageRating: 5, reviewCount: 1, materials: [{ name: '면', ratio: 100 }],
+  measures: [{ sizeName: 'S', items: [{ measureCode: 'LENGTH', measureValue: 71 }] }],
+  options: [option], images: [], fittingAvailable: true, placementAvailable: false, wished: false,
+}
+
+describe('상품 상세 응답 변환', () => {
+  const load = (changes) => {
+    mockServer({ '/api/products/1': { ...detail, ...changes } })
+    return productApi.fetchProduct(1)
+  }
+
+  it('고를 수 없는 옵션은 재고가 있어도 0으로 바꾼다', async () => {
+    const product = await load({ options: [option, { ...option, optionId: 2, selectable: false }] })
+    expect(product.options.map((o) => o.stock)).toEqual([5, 0])
+  })
+
+  it('옵션 가격에서 기본 가격을 빼 추가 금액을 구한다', async () => {
+    const product = await load({ options: [option, { ...option, optionId: 2, price: 32000 }] })
+    expect(product.options.map((o) => o.extraPrice)).toEqual([0, 3000])
+  })
+
+  it('대표·상세 사진만 쓰고 피팅용 사진은 뺀다', async () => {
+    const product = await load({ images: [
+      { imageType: 'MAIN', imageUrl: '/main.jpg' }, { imageType: 'DETAIL', imageUrl: '/d1.jpg' }, { imageType: 'FITTING', imageUrl: '/fit.jpg' },
+    ] })
+    expect(product.images).toEqual(['/main.jpg', '/d1.jpg'])
+  })
+
+  it('태그를 한 줄로 모으고 실측 코드를 한글로 바꾼다', async () => {
+    const product = await load()
+    expect(product.tags).toEqual(['봄', '데일리'])
+    expect(product.measures[0].items).toEqual([['총장', 71]])
+  })
+
+  it('없는 상품은 서버가 준 상태 코드와 메시지로 오류를 던진다', async () => {
+    mockServer({ '/api/products/1': [404, { code: 'PRODUCT_NOT_FOUND', message: '상품을 찾을 수 없습니다.', errors: [] }] })
+    await expect(productApi.fetchProduct(1)).rejects.toMatchObject({ status: 404, code: 'PRODUCT_NOT_FOUND' })
+  })
+})
+
+describe('상품 목록 요청', () => {
+  const categories = [
+    { categoryId: 1, categoryName: '의류', categoryType: 'CLOTHING', children: [{ categoryId: 5, categoryName: '셔츠' }] },
+    { categoryId: 2, categoryName: '가구', categoryType: 'FURNITURE', children: [{ categoryId: 10, categoryName: '소파' }] },
+  ]
+  const requestOf = async (conditions) => {
+    mockServer({ '/api/categories': categories, '/api/products': { items: [], totalElements: 0, totalPages: 0 } })
+    const result = await productApi.fetchProducts(conditions)
+    return { result, params: new URL(requested.at(-1), 'http://test').searchParams }
+  }
+
+  it('고른 종류의 이름을 카테고리 번호로 바꿔 보낸다', async () => {
+    const { result, params } = await requestOf({ category: 'clothes', type: '셔츠' })
+    expect(params.get('categoryId')).toBe('5')
+    expect(result.types).toEqual(['셔츠'])
+  })
+
+  it('종류를 고르지 않으면 의류나 가구 전체를 찾는다', async () => {
+    const { params } = await requestOf({ category: 'furniture', type: '' })
+    expect(params.get('categoryId')).toBe('2')
+  })
+
+  it('비어 있는 조건은 보내지 않는다', async () => {
+    const { params } = await requestOf({ category: 'all', type: '', keyword: '', color: '블랙', page: 1 })
+    expect(Object.fromEntries(params)).toEqual({ color: '블랙', page: '1' })
+  })
+})
