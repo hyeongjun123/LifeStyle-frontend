@@ -5,7 +5,7 @@ import { subCategories } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // C-03 가상 피팅 상품 선택 (F-FIT-02). 피팅용 이미지가 있는 의류만 나온다. 품절도 입어 볼 수 있다.
-// 종류 필터는 주소(?type=셔츠)에 남겨서 뒤로 가기로 돌아와도 유지된다.
+// 종류 필터는 주소(?type=셔츠)에 남겨서 뒤로 가기로 돌아와도 유지되고, 피팅 화면에도 넘겨서 '다른 옷 고르기'로 돌아올 때 다시 쓴다.
 // API: GET /api/fitting/products
 const types = subCategories.clothes.map((c) => c.name)
 
@@ -54,7 +54,7 @@ export default function FittingSelectPage() {
       )}
       <div className="fit-grid">
         {products.map((p) => (
-          <Link key={p.id} to={`/fitting/${p.id}`} className="fit-pick">
+          <Link key={p.id} to={`/fitting/${p.id}`} state={{ fittingType: type }} className="fit-pick">
             <span className="product-thumb">
               <img src={p.imageUrl} alt="" loading="lazy" />
               {p.soldOut && <span className="sold-out">품절</span>}

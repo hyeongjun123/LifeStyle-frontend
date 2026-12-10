@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Empty } from '../components/ui.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
 import { addSampleItem } from '../data/sampleCart.js'
@@ -86,6 +86,9 @@ function BuyBox({ product }) {
 }
 
 function FittingPage({ productId }) {
+  // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
+  const fittingType = useLocation().state?.fittingType
+  const pickerTo = fittingType ? `/fitting?type=${encodeURIComponent(fittingType)}` : '/fitting'
   const product = getSampleDetail(productId)
   const [photo, setPhotoState] = useState(getPhoto)
   const [photoError, setPhotoError] = useState('')
@@ -99,7 +102,7 @@ function FittingPage({ productId }) {
     return (
       <div className="cart-page">
         <Empty title="가상 피팅을 할 수 없는 상품이에요" desc="피팅용 이미지가 준비된 옷만 입어 볼 수 있어요.">
-          <Link className="btn secondary" to="/fitting">입어 볼 옷 고르기</Link>
+          <Link className="btn secondary" to={pickerTo}>입어 볼 옷 고르기</Link>
         </Empty>
       </div>
     )
@@ -164,7 +167,7 @@ function FittingPage({ productId }) {
           <p className="fit-product-price">{won(product.price)}</p>
           <p className="muted">색상 {product.color}{product.soldOut && <span className="fit-sold"> · 품절</span>}</p>
           <div className="fit-product-links">
-            <Link className="link" to="/fitting">다른 옷 고르기</Link>
+            <Link className="link" to={pickerTo}>다른 옷 고르기</Link>
             <Link className="link" to={`/products/${product.id}`}>상품 상세</Link>
           </div>
         </aside>
@@ -181,7 +184,7 @@ function FittingPage({ productId }) {
               <div className="fit-after">
                 <BuyBox product={product} />
                 <div className="fit-after-links">
-                  <Link className="btn secondary" to="/fitting">다른 옷 입어 보기</Link>
+                  <Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link>
                   <Link className="btn secondary" to={`/products/${product.id}`}>상품 상세로</Link>
                 </div>
               </div>
