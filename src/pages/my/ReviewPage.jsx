@@ -4,6 +4,7 @@ import { Empty } from '../../components/common/Empty.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import { StarRating } from '../../components/my/StarRating.jsx'
 import { findSampleOrder, sampleReviews, saveSampleReview } from '../../data/sampleMyPage.js'
+import { fileKey, IMAGE_TYPES, pickImages } from '../../utils/imageFile.js'
 
 // U-03 리뷰 관리 (F-REV-02 작성 · F-REV-03 수정 · F-REV-04 삭제).
 // 본인의 배송 완료 주문 상품만, 주문 상품마다 한 건. 평점 1~5, 본문 10~1,000자(공백만은 안 됨), 사진 선택 최대 3장.
@@ -49,12 +50,11 @@ export default function ReviewPage() {
 
   const back = (message) => navigate(`/orders/${order.orderId}`, { replace: true, state: { message } })
   const handleAddPhotos = (e) => {
-    const files = [...e.target.files].filter((f) => f.type.startsWith('image/'))
+    const files = [...e.target.files]
     e.target.value = ''
-    const room = MAX_PHOTOS - photos.length
-    if (files.length > room) setErrors((x) => ({ ...x, photos: `사진은 최대 ${MAX_PHOTOS}장까지 올릴 수 있어요.` }))
-    else setErrors((x) => ({ ...x, photos: undefined }))
-    const added = files.slice(0, room).map((f) => ({ id: `${f.name}-${f.lastModified}`, url: URL.createObjectURL(f), name: f.name, local: true }))
+    const { images, message } = pickImages(files, photos.map((p) => p.id), MAX_PHOTOS - photos.length)
+    setErrors((x) => ({ ...x, photos: message || undefined }))
+    const added = images.map((f) => ({ id: fileKey(f), url: URL.createObjectURL(f), name: f.name, local: true }))
     added.forEach((a) => localUrls.current.add(a.url))
     setPhotos((p) => [...p, ...added])
   }
@@ -75,6 +75,7 @@ export default function ReviewPage() {
     if (found.rating || found.content) return
     // TODO: 작성은 POST, 수정은 PATCH (multipart: 글 + 남길 사진 ID + 새 사진)
     saveSampleReview(item.orderItemId, { reviewId: existing?.reviewId ?? Date.now(), rating, content: content.trim(), images: photos.map(({ local: _local, ...p }) => p) })
+    localUrls.current.clear() // 저장한 사진은 샘플 리뷰에서 계속 보여 주므로 주소를 남긴다
     back(existing ? '리뷰를 수정했어요.' : '리뷰를 등록했어요. 소중한 후기 고마워요.')
   }
   const handleRemove = () => {
@@ -112,7 +113,7 @@ export default function ReviewPage() {
         </div>
 
         <div className="form-field">
-          <span className="form-label">사진 <span className="muted">(선택, 최대 {MAX_PHOTOS}장)</span></span>
+          <span className="form-label">사진 <span className="muted">(선택, 최대 {MAX_PHOTOS}장 · JPG·PNG·WEBP, 10MB 이하)</span></span>
           <ul className="photo-list">
             {photos.map((p) => (
               <li key={p.id}>
@@ -123,7 +124,7 @@ export default function ReviewPage() {
             {photos.length < MAX_PHOTOS && (
               <li>
                 <label className="photo-add">
-                  <input type="file" accept="image/*" multiple className="sr" onChange={handleAddPhotos} />
+                  <input type="file" accept={IMAGE_TYPES.join(',')} multiple className="sr" onChange={handleAddPhotos} />
                   <span aria-hidden="true">+</span>
                   <span className="photo-add-text">사진 추가 {photos.length}/{MAX_PHOTOS}</span>
                 </label>

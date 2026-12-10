@@ -7,12 +7,14 @@ import { totalQuantity, useSampleCart } from '../../data/sampleCart.js'
 import {
   activeOrderStatuses, orderStatusFlow, orderStatusLabel, sampleAddresses, sampleOrders, sampleProfile,
 } from '../../data/sampleMyPage.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
 
 // U-02 마이페이지 (F-MYP-01·03·05·06). API 연결 전까지 샘플 데이터.
 const providerName = { KAKAO: '카카오', GOOGLE: '구글' }
 
 export default function MyPage() {
+  usePageTitle('마이페이지')
   const { me } = useAuth()
   const profile = { ...sampleProfile, nickname: me.nickname || sampleProfile.nickname }
   const orders = sampleOrders

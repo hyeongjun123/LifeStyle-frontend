@@ -3,13 +3,16 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { Empty } from '../common/Empty.jsx'
 import { HeartIcon } from '../common/Icons.jsx'
+import { QuantityInput } from '../common/QuantityInput.jsx'
 import { ProductGallery } from './ProductGallery.jsx'
 import { ProductReviews } from './ProductReviews.jsx'
 import { RatingStars } from './RatingStars.jsx'
-import { addSampleItem, MAX_QUANTITY } from '../../data/sampleCart.js'
+import { addSampleItem } from '../../data/sampleCart.js'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { categoryName } from '../../data/sampleProducts.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
+import { quantityLimitMessage } from '../../utils/quantity.js'
 
 export function ProductDetail({ product, offline }) {
   const navigate = useNavigate()
@@ -21,6 +24,7 @@ export function ProductDetail({ product, offline }) {
   const [quantity, setQuantity] = useState(1)
   const [wishedRaw, setWished] = useState(() => Boolean(product?.wished) || sampleWishIds.includes(product?.sampleId))
   const [message, setMessage] = useState('')
+  usePageTitle(product?.name)
 
   if (!product) {
     return (
@@ -37,7 +41,6 @@ export function ProductDetail({ product, offline }) {
   const option = product.options.find((o) => o.optionId === optionId)
   const stopped = product.saleStatus === 'STOPPED'
   const soldOut = product.saleStatus !== 'ON_SALE' || product.options.every((o) => o.stock === 0)
-  const maxQty = option ? Math.min(MAX_QUANTITY, option.stock) : MAX_QUANTITY
   const price = product.price + (option?.extraPrice ?? 0)
   const from = location.pathname
 
@@ -60,12 +63,6 @@ export function ProductDetail({ product, offline }) {
     navigate('/checkout', { state: { direct: [{ productId: product.sampleId, option: option.label, extraPrice: option.extraPrice, quantity, stock: option.stock }] } })
   }
   const handleToggleWish = () => { if (!isMember) { requireLogin(); return } setWished((w) => !w) }
-  const changeQty = (n) => {
-    if (n < 1) return
-    if (n > maxQty) { setMessage(`재고가 ${maxQty}개 남아 있어요.`); return }
-    setMessage('')
-    setQuantity(n)
-  }
 
   return (
     <div className="cart-page pd-page">
@@ -112,12 +109,8 @@ export function ProductDetail({ product, offline }) {
             {!soldOut && (
               <div className="pd-row pd-qty">
                 <span className="muted">수량</span>
-                <div className="qty" role="group" aria-label="수량">
-                  <button type="button" aria-label="수량 하나 줄이기" disabled={quantity <= 1} onClick={() => changeQty(quantity - 1)}>−</button>
-                  <input type="number" min="1" max={maxQty} aria-label="수량" value={quantity}
-                    onChange={(e) => { const n = Number.parseInt(e.target.value, 10); if (!Number.isNaN(n)) changeQty(Math.max(1, n)) }} />
-                  <button type="button" aria-label="수량 하나 늘리기" onClick={() => changeQty(quantity + 1)}>+</button>
-                </div>
+                <QuantityInput value={quantity} stock={option?.stock} onChange={(n) => { setMessage(''); setQuantity(n) }}
+                  onExceed={() => setMessage(quantityLimitMessage(option?.stock))} />
               </div>
             )}
           </div>

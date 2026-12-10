@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { fittingSlots } from '../../data/fittingSlots.js'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { FITTING_DAILY_LIMIT, fittingProducts, getPhoto } from '../../data/sampleFitting.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
 // C-03 가상 피팅 상품 선택 (F-FIT-02). 피팅용 이미지가 있는 의류만 나온다. 품절도 입어 볼 수 있다.
@@ -9,6 +10,7 @@ import { won } from '../../utils/format.js'
 // 종류 필터는 주소(?type=셔츠)에 남겨서 새로고침·뒤로 가기로 돌아와도 유지된다.
 // API: GET /api/fitting/products
 export default function FittingSelectPage() {
+  usePageTitle('가상 피팅')
   const [params, setParams] = useSearchParams()
   const wanted = params.get('type')
   const slot = fittingSlots.find((s) => s.label === wanted || s.types.includes(wanted)) ?? null

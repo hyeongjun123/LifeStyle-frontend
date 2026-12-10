@@ -9,6 +9,7 @@ import { ProductRangeFilter } from './ProductRangeFilter.jsx'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { categoryName, findSample, sampleProducts } from '../../data/sampleProducts.js'
 import { useProductList } from '../../hooks/useProductList.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { productRanges } from '../../utils/productRanges.js'
 
 const sorts = [
@@ -55,6 +56,7 @@ export function ProductList({ category }) {
     setWished((prev) => { const n = new Set(prev); if (n.has(product.id)) n.delete(product.id); else n.add(product.id); return n })
   }
   const title = keyword ? `‘${keyword}’ 검색 결과` : categoryName[category]
+  usePageTitle(title)
   const tabs = ['all', 'clothes', 'furniture']
 
   return (

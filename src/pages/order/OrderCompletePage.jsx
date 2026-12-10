@@ -1,10 +1,12 @@
 import { Link, useParams } from 'react-router-dom'
 import { Empty } from '../../components/common/Empty.jsx'
 import { findSampleOrder } from '../../data/sampleMyPage.js'
+import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
 // S-06 주문 완료 (F-ORD-04). 주문 번호·결제 금액·주문 완료 상태를 보여 준다. 본인 주문만(타인 403).
 export default function OrderCompletePage() {
+  usePageTitle('주문 완료')
   const { orderId } = useParams()
   const order = findSampleOrder(orderId)
 

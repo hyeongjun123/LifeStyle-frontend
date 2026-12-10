@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { MAX_DETAIL_IMAGES } from '../../data/sampleAdmin.js'
-import { IMAGE_MAX, IMAGE_TYPES } from '../../utils/imageFile.js'
+import { isAllowedImage } from '../../utils/imageFile.js'
 import { createRowKey } from '../../utils/rowKey.js'
 
 export function ProductImageManager({ images, onChange, onPreview, onRelease, error }) {
@@ -9,7 +9,7 @@ export function ProductImageManager({ images, onChange, onPreview, onRelease, er
   const handleAddImages = (e) => {
     const files = [...e.target.files]
     e.target.value = ''
-    const ok = files.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX)
+    const ok = files.filter((f) => isAllowedImage(f))
     const room = MAX_DETAIL_IMAGES + 1 - images.length
     setNote(ok.length < files.length ? 'JPG·PNG·WEBP, 10MB 이하 사진만 올렸어요.' : ok.length > room ? `사진은 대표 1장 + 상세 ${MAX_DETAIL_IMAGES}장까지예요.` : '')
     onChange([...images, ...ok.slice(0, room).map((f) => ({ key: createRowKey(), url: onPreview(f), isNew: true }))])
