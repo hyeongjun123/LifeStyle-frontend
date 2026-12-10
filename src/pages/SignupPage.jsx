@@ -44,7 +44,7 @@ export default function SignupPage() {
     <input id={`su-${key}`} value={values[key]} onChange={set(key)}
       aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `su-${key}-error` : undefined} {...props} />
   )
-  const finish = () => navigate(peekReturn() || '/', { replace: true })
+  const finish = () => { const back = peekReturn(); navigate(back?.path || '/', { replace: true, state: back?.state }) }
 
   const submit = async (e) => {
     e.preventDefault()

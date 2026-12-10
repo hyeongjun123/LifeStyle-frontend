@@ -58,9 +58,8 @@ export default function HomePage() {
     e.preventDefault()
     const q = query.trim()
     if (!q) return
-    const target = `/ai?q=${encodeURIComponent(q)}`
-    if (isMember) navigate(target)
-    else navigate('/login', { state: { from: target } })
+    if (isMember) navigate('/ai', { state: { q } })
+    else navigate('/login', { state: { from: '/ai', fromState: { q } } })
   }
 
   const toggleWish = (product) => {

@@ -25,6 +25,16 @@ export class ApiError extends Error {
   }
 }
 
+// 세션 만료(401) 알림. 회원 전용 요청이 401을 받으면 AuthContext가 로그인 상태를 비우고 다시 로그인하게 한다.
+const expiredListeners = new Set()
+export function onSessionExpired(listener) {
+  expiredListeners.add(listener)
+  return () => { expiredListeners.delete(listener) }
+}
+
+// 서버가 메시지를 주지 않았을 때 보여 줄 문구
+const statusMessages = { 401: '로그인이 필요합니다.', 403: '이 작업을 할 권한이 없습니다.' }
+
 /** 개발 중 백엔드가 꺼져 있는지 (502 = 개발 서버 프록시가 백엔드에 연결하지 못함). 배포본에서는 항상 false */
 export const isBackendOff = (error) => import.meta.env.DEV && (error.status === 0 || error.status === 502)
 
@@ -98,11 +108,13 @@ export async function request(method, path, { params, body, signal } = {}) {
   }
 
   if (!res.ok) {
+    // 로그아웃 중의 401은 이미 끝난 세션이므로 만료 안내를 하지 않는다
+    if (res.status === 401 && path !== '/auth/logout') expiredListeners.forEach((listener) => listener())
     const info = data && typeof data === 'object' ? data : {}
     throw new ApiError({
       status: res.status,
       code: info.code ?? 'UNKNOWN',
-      message: info.message ?? '요청을 처리하지 못했습니다.',
+      message: info.message ?? statusMessages[res.status] ?? '요청을 처리하지 못했습니다.',
       errors: Array.isArray(info.errors) ? info.errors : [],
     })
   }

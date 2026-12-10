@@ -9,7 +9,7 @@ export function RequireMember() {
   if (status === 'loading') return null
   if (!isMember) {
     const from = location.pathname + location.search
-    return <Navigate to="/login" replace state={{ from }} />
+    return <Navigate to="/login" replace state={{ from, fromState: location.state }} />
   }
   return <Outlet />
 }

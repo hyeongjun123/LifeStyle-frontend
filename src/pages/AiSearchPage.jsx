@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { HeartIcon } from '../components/Icons.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
 import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../data/sampleAi.js'
@@ -127,8 +127,12 @@ function AiCard({ item, wished, onToggleWish, onPick }) {
 }
 
 export default function AiSearchPage() {
+  // 검색 문장은 개인적인 내용이 담길 수 있어 주소에 넣지 않고 화면 이동 정보(state)로만 넘긴다 (개발규칙 라우팅).
+  // 뒤로 가기와 새로고침에는 남고, 정렬만 주소에 둔다.
+  const navigate = useNavigate()
+  const { state } = useLocation()
   const [params, setParams] = useSearchParams()
-  const q = (params.get('q') ?? '').trim()
+  const q = (state?.q ?? '').trim()
   const sort = sorts.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'recommended'
   const [draft, setDraft] = useState(q)
   const [inputError, setInputError] = useState('')
@@ -161,16 +165,15 @@ export default function AiSearchPage() {
     setInputError('')
     setDraft(next)
     if (next === q && outcome?.error) setAttempt((n) => n + 1)
-    else setParams({ q: next })
+    else navigate('/ai', { state: { q: next } })
   }
   const toggleWish = (p) => setWished((prev) => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n })
-  const setSort = (value) => setParams(value === 'recommended' ? { q } : { q, sort: value }, { replace: true })
+  const setSort = (value) => setParams(value === 'recommended' ? {} : { sort: value }, { replace: true, state })
 
   const remaining = sampleAccountSummary.aiRemaining
   const result = outcome?.result
   const error = outcome?.error
   const items = result ? [...result.items].sort(sorters[sort]) : []
-  const keywordLink = `/list/all?keyword=${encodeURIComponent(q)}`
 
   return (
     <div className="cart-page ai-page">
@@ -228,11 +231,11 @@ export default function AiSearchPage() {
             <p className="muted">
               {error.code === 'AI_LIMIT'
                 ? '자정(한국 시각)에 다시 쓸 수 있어요. 대신 일반 검색으로 상품을 찾아보세요.'
-                : `${error.message} 잠시 뒤 다시 시도하거나, 일반 검색으로 이어서 찾아보세요. 실패한 요청은 횟수에서 빠지지 않아요.`}
+                : `${error.message} 잠시 뒤 다시 시도하거나, 전체 상품에서 검색과 필터로 찾아보세요. 실패한 요청은 횟수에서 빠지지 않아요.`}
             </p>
             <div className="actions">
               {error.code !== 'AI_LIMIT' && <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>다시 시도</button>}
-              <Link className="btn secondary" to={keywordLink}>‘{q}’ 일반 검색으로 보기</Link>
+              <Link className="btn secondary" to="/list/all">전체 상품에서 찾기</Link>
             </div>
           </div>
         )}
@@ -276,7 +279,7 @@ export default function AiSearchPage() {
               <div className="ai-state">
                 <h2>조건에 맞는 상품을 찾지 못했어요</h2>
                 <p className="muted">맞지 않는 상품을 억지로 추천하지 않았어요. 가격이나 색상 같은 조건을 하나 빼거나 다르게 말해 보세요.</p>
-                <Link className="btn secondary" to={keywordLink}>‘{q}’ 일반 검색으로 보기</Link>
+                <Link className="btn secondary" to="/list/all">전체 상품에서 찾기</Link>
               </div>
             )}
           </>
