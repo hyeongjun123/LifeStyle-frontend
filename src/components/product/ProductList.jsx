@@ -7,9 +7,10 @@ import { FilterChipGroup } from './FilterChipGroup.jsx'
 import { ProductCard } from './ProductCard.jsx'
 import { ProductRangeFilter } from './ProductRangeFilter.jsx'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
-import { categoryName, findSample, sampleProducts } from '../../data/sampleProducts.js'
+import { categoryName, findSample } from '../../data/sampleProducts.js'
 import { useProductList } from '../../hooks/useProductList.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
+import { PRODUCT_COLORS } from '../../utils/productColors.js'
 import { productRanges } from '../../utils/productRanges.js'
 
 const sorts = [
@@ -22,8 +23,6 @@ const PAGE_SIZE = 24
 const rangeKeys = Object.values(productRanges).flatMap((r) => [r.min, r.max])
 // 사이즈·소재·태그 필터는 선택지 API(GET /api/filters)와 목록 API의 태그 조건이 준비되면 넣는다
 const filterKeys = ['type', 'color', ...rangeKeys]
-// 색상 이름도 /api/filters가 생기기 전까지는 샘플 상품에 있는 이름(= DB 더미 색상)을 쓴다
-const colorNames = (category) => [...new Set(sampleProducts.filter((p) => category === 'all' || p.category === category).map((p) => p.color))]
 
 export function ProductList({ category }) {
   const [params, setParams] = useSearchParams()
@@ -86,7 +85,7 @@ export function ProductList({ category }) {
             <legend>가격 (원)</legend>
             <ProductRangeFilter key={`price-${params.get('minPrice')}-${params.get('maxPrice')}`} kind="price" params={params} onApply={handleUpdate} />
           </fieldset>
-          <FilterChipGroup title="색상" name="color" options={colorNames(category)} selected={selected('color')} onToggle={toggle('color')} />
+          <FilterChipGroup title="색상" name="color" options={PRODUCT_COLORS} selected={selected('color')} onToggle={toggle('color')} />
           {category === 'furniture' && ['width', 'depth', 'height'].map((k) => (
             <fieldset key={k} className="filter-group">
               <legend>{productRanges[k].label} (mm)</legend>

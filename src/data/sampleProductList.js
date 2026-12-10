@@ -12,7 +12,7 @@ export function sampleProductList({ category, type, keyword, color, sort, page, 
   const hasDims = Object.values(dims).some(Boolean)
   const found = sampleProducts.filter((p) => {
     if (p.hidden || (category !== 'all' && p.category !== category)) return false
-    if ((type && p.type !== type) || (color && p.color !== color) || !inRange(p.price, minPrice, maxPrice)) return false
+    if ((type && p.type !== type) || (color && !p.color.includes(color)) || !inRange(p.price, minPrice, maxPrice)) return false
     const detail = getSampleDetail(p.id)
     if (q && ![p.name, detail.brand, p.type, categoryName[p.category], ...p.tags].some((v) => v.toLowerCase().includes(q))) return false
     // 가구 옵션 중 하나라도 모든 치수 범위에 들어오면 통과
