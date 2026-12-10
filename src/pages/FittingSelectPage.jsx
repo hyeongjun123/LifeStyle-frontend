@@ -1,12 +1,19 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
 import { FITTING_DAILY_LIMIT, fittingProducts, getPhoto } from '../data/sampleFitting.js'
+import { subCategories } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // C-03 가상 피팅 상품 선택 (F-FIT-02). 피팅용 이미지가 있는 의류만 나온다. 품절도 입어 볼 수 있다.
+// 종류 필터는 주소(?type=셔츠)에 남겨서 뒤로 가기로 돌아와도 유지된다.
 // API: GET /api/fitting/products
+const types = subCategories.clothes.map((c) => c.name)
+
 export default function FittingSelectPage() {
-  const products = fittingProducts()
+  const [params, setParams] = useSearchParams()
+  const type = types.includes(params.get('type')) ? params.get('type') : ''
+  const products = fittingProducts().filter((p) => !type || p.type === type)
+  const pick = (t) => setParams(t ? { type: t } : {}, { replace: true })
   const photo = getPhoto()
 
   return (
@@ -32,6 +39,19 @@ export default function FittingSelectPage() {
         </p>
       )}
 
+      <div className="fit-filter">
+        <div className="chip-row" role="group" aria-label="옷 종류">
+          <button type="button" className="chip" aria-pressed={!type} onClick={() => pick('')}>전체</button>
+          {types.map((t) => (
+            <button key={t} type="button" className="chip" aria-pressed={type === t} onClick={() => pick(t)}>{t}</button>
+          ))}
+        </div>
+        <p className="muted" role="status">상품 {products.length}개</p>
+      </div>
+
+      {products.length === 0 && (
+        <div className="empty"><h2>입어 볼 수 있는 {type} 상품이 없어요</h2><p className="muted">다른 종류를 골라 보세요.</p></div>
+      )}
       <div className="fit-grid">
         {products.map((p) => (
           <Link key={p.id} to={`/fitting/${p.id}`} className="fit-pick">

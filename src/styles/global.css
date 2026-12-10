@@ -770,6 +770,8 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-photo-kept { display: flex; align-items: center; gap: 12px; margin: 0; }
 .fit-photo-kept img { width: 36px; height: 48px; object-fit: cover; }
 .fit-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.fit-filter { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 18px; }
+.fit-filter p { margin: 0; white-space: nowrap; }
 .fit-pick { display: grid; gap: 4px; color: var(--ink); }
 .fit-pick:hover { text-decoration: none; }
 .fit-pick:hover .product-name { text-decoration: underline; }
