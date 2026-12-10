@@ -7,9 +7,11 @@ import react from '@vitejs/plugin-react'
 // /api, 소셜 로그인 주소를 같은 출처로 프록시해서 세션 쿠키·CSRF 쿠키가 그대로 오가게 한다.
 const backend = 'http://localhost:8080'
 
-// 개발 서버 전용: /images/** 중 DB 더미 이미지(database/dummy/uploads)에 있는 파일은 바로 응답한다.
+// 개발 서버 전용: /images/** 중 샘플 상품 사진은 바로 응답한다.
+// 프론트 저장소만 받았으면 sample-images, 통합 폴더에서는 ../database/dummy/uploads를 쓴다 (같은 사진).
 // 백엔드를 켜지 않아도 샘플 상품 사진이 보이고, 없는 파일(관리자가 새로 올린 사진 등)은 아래 프록시로 백엔드에 묻는다.
-const dummyUploads = resolve(import.meta.dirname, '../database/dummy/uploads')
+const dummyUploads = ['sample-images', '../database/dummy/uploads']
+  .map((dir) => resolve(import.meta.dirname, dir)).find(existsSync) ?? resolve(import.meta.dirname, 'sample-images')
 const types = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
 const dummyImages = {
   name: 'dummy-images',

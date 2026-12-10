@@ -1,29 +1,88 @@
 # FORM & ROOM 프론트엔드
 
-남성 의류·가구 AI 쇼핑몰의 React 프론트엔드. 디자인은 `FORM-ROOM_미리보기.html` 샘플을 그대로 옮겼다.
+남성용 AI 라이프스타일 쇼핑몰(의류·가구, AI 자연어 검색, 가상 피팅·배치)의 React(Vite) 화면.
+백엔드(Spring Boot)와 DB는 [LifeStyle-backend](https://github.com/droidgaszxcb/LifeStyle-backend) 저장소에 있다.
 
-## 실행
+## 실행 방법
 
+**백엔드와 DB 없이도 샘플 데이터로 화면을 볼 수 있다.** (가구 배치는 아직 준비 중) Docker, Spring Boot, `.env`가 없어도 된다.
+
+### 1. 준비
+
+[Node.js](https://nodejs.org) 22.12 이상을 설치한다. 터미널에서 버전을 확인한다.
+
+```powershell
+node -v
 ```
+
+### 2. 받기
+
+```powershell
+git clone https://github.com/hyeongjun123/LifeStyle-frontend.git
+cd LifeStyle-frontend
+```
+
+Git이 없으면 GitHub 페이지에서 **Code → Download ZIP**으로 받아 압축을 풀고, `package.json`이 있는 폴더에서 터미널을 연다.
+
+### 3. 실행
+
+```powershell
 npm install
-npm run dev      # http://localhost:5173
-npm run build
+npm run dev
 ```
 
-- `/api`, `/oauth2`, `/login/oauth2` 요청은 Vite가 `http://localhost:8080`(Spring Boot)으로 프록시한다.
-- 백엔드 없이 화면만 볼 때는 로그인 화면의 **개발용 샘플 로그인** 버튼을 쓴다(개발 모드에서만 보임).
+브라우저에서 http://localhost:5173 을 연다. 끌 때는 터미널에서 `Ctrl + C`를 누른다.
 
-## 구조
+`npm install`은 처음 한 번과 `package.json`이 바뀌었을 때만 하면 된다.
+
+### 4. 로그인이 필요한 화면 보기
+
+로그인 화면 아래의 버튼을 쓴다 (개발 서버에서만 보임).
+
+- **샘플 회원으로 로그인**: 장바구니, 주문, 마이페이지, AI 검색, 가상 피팅
+- **샘플 관리자로 로그인**: 헤더의 "관리자 페이지"
+
+새로고침하면 샘플 로그인과 바꾼 내용이 처음 상태로 돌아간다.
+
+### 최신 내용 받기
+
+```powershell
+git pull
+npm install
+```
+
+### 잘 안 될 때
+
+| 증상 | 이유와 방법 |
+| --- | --- |
+| 터미널에 `http proxy error: /api/...` | 백엔드가 꺼져 있다는 뜻. 화면은 샘플로 그대로 볼 수 있다 |
+| 상품 목록에 샘플이라는 안내 | 위와 같다. 정상이다 |
+| PowerShell에서 "스크립트를 실행할 수 없으므로" 오류 | 명령 프롬프트(cmd)에서 실행하거나 `npm` 대신 `npm.cmd`를 쓴다 |
+| 5173이 아닌 다른 주소가 나옴 | 5173을 이미 쓰고 있다는 뜻. 터미널에 나온 주소로 연다 |
+
+## 백엔드와 연결하기
+
+LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼저 켠 뒤 `npm run dev`를 실행한다.
+`/api`, `/oauth2`, `/login/oauth2`, `/images` 요청은 `http://localhost:8080`으로 넘어간다 (`vite.config.js`).
+
+> 지금은 **상품 목록과 상품 상세**만 실제 API에 연결돼 있고, 나머지 화면은 샘플 데이터를 쓴다.
+
+## 폴더 구조
 
 | 경로 | 내용 |
 | --- | --- |
-| `src/api/client.js` | fetch 공통 함수 `api.get/post/put/patch/delete`: 세션 쿠키(`credentials: 'include'`), `XSRF-TOKEN` → `X-XSRF-TOKEN`, 204는 `null`, 오류는 `ApiError { status, code, message, errors }` |
-| `src/api/auth.js` | 로그인 상태·로그아웃·가입 API |
-| `src/auth/AuthContext.jsx` | 로그인 상태(`/api/auth/me`), 소셜 로그인 후 원래 화면으로 복귀 |
-| `src/auth/guards.jsx` | 회원 전용·관리자 전용 라우트 |
-| `src/components/` | 헤더·푸터 레이아웃, 버튼 등 공통 UI, 상품 카드 |
-| `src/pages/` | 화면. 아직 안 만든 화면은 `Placeholder`(화면 ID·기능 ID 표시) |
-| `src/data/sampleProducts.js` | API 연결 전 샘플 상품 |
-| `src/styles/global.css` | 샘플 HTML의 CSS |
+| `src/App.jsx` | 주소와 화면 연결. 화면 ID(S-01, C-02 …)는 화면 순서도, 기능 ID(F-PRD-07 …)는 기능명세서 기준 |
+| `src/pages/` | 화면 |
+| `src/components/` | 헤더·푸터, 버튼, 상품 카드 등 여러 화면에서 같이 쓰는 부품 |
+| `src/api/` | 백엔드 요청. `client.js`가 세션 쿠키, CSRF, 오류를 공통으로 처리 |
+| `src/auth/` | 로그인 상태, 회원·관리자 전용 화면 막기 |
+| `src/data/` | API 연결 전 샘플 데이터. 가상 피팅 옷 종류는 `fittingSlots.js` |
+| `src/styles/global.css` | 전체 스타일 |
+| `sample-images/` | 개발용 샘플 상품 사진. 백엔드 저장소의 `database/dummy/uploads`와 같은 사진이며 배포 파일에는 들어가지 않는다 |
 
-화면 ID(S-01, C-02 …)는 「화면 순서도」, 기능 ID(F-PRD-07 …)는 「기능명세서」 기준이며 `src/App.jsx`에 라우트별로 적혀 있다.
+## 코드 확인
+
+```powershell
+npm run lint
+npm run build
+```
