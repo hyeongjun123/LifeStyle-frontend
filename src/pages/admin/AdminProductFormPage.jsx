@@ -6,7 +6,7 @@ import { MyHead } from '../../components/common/MyHead.jsx'
 import {
   categoryLabel, colorOptions, findAdminProduct, groupsFor, saveAdminProduct, sizesForType, typeOptions,
 } from '../../data/sampleAdmin.js'
-import { IMAGE_MAX, IMAGE_TYPES } from '../../utils/imageFile.js'
+import { isAllowedImage } from '../../utils/imageFile.js'
 import { createRowKey } from '../../utils/rowKey.js'
 
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
@@ -224,7 +224,7 @@ export default function AdminProductFormPage() {
               </div>
             </div>
             <input ref={fittingRef} type="file" className="sr" tabIndex={-1} accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX) { handleRelease(v.fittingImage); set('fittingImage', { key: createRowKey(), url: handlePreview(f) }) } }} />
+              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && isAllowedImage(f)) { handleRelease(v.fittingImage); set('fittingImage', { key: createRowKey(), url: handlePreview(f) }) } }} />
           </div>
         )}
       </section>
