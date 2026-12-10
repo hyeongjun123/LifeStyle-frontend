@@ -57,6 +57,17 @@ npm ci
 
 `npm install 이름`을 실행하고, 바뀐 `package.json`과 `package-lock.json`을 함께 커밋한다.
 
+### 테스트
+
+금액 계산, 입력 검사, API 응답 변환 같은 함수는 Vitest로 확인한다. 백엔드를 켜지 않아도 된다.
+
+```powershell
+npm run test:run
+```
+
+한 번 확인하고 끝난다. `npm test`는 켜 둔 동안 파일을 저장할 때마다 다시 확인한다 (`q`로 종료).
+테스트 파일은 확인할 파일 옆에 `이름.test.js`로 만든다 (예: `src/utils/profileRules.test.js`).
+
 ### 잘 안 될 때
 
 | 증상 | 이유와 방법 |
