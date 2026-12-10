@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Empty } from '../components/ui.jsx'
 import { sampleAccountSummary } from '../data/sampleAccount.js'
-import { outfitText, parseOutfit, pickerPath, slotOf } from '../data/fittingSlots.js'
+import { FITTING_MAX_ITEMS, fittingSlots, outfitText, parseOutfit, slotOf } from '../data/fittingSlots.js'
 import { addSampleItem } from '../data/sampleCart.js'
 import {
-  checkPhoto, FITTING_DAILY_LIMIT, FITTING_TIMEOUT_SEC, fittingErrors, fittingResult, fittingStatus,
-  getPhoto, POLL_MS, requestFitting, setPhoto,
+  checkPhoto, FITTING_DAILY_LIMIT, FITTING_TIMEOUT_SEC, fittingErrors, fittingProducts, fittingResult, fittingStatus, getPhoto, POLL_MS, requestFitting, setPhoto,
 } from '../data/sampleFitting.js'
 import { productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // C-03 피팅 요청 → C-04 피팅 결과 (F-FIT-01 사진 · 04 요청 · 06 상태 · 07 결과 비교 · 08 구매 · 09 오류).
-// 주소의 상품 id(쉼표로 이음)를 종류마다 한 벌씩 한 번에 입어 본다. 왼쪽에는 고른 옷의 상세 정보를 함께 보여 준다.
+// 한 벌로 시작하고, 왼쪽 목록에서 다른 종류의 옷을 더하거나 바꿔 한 번에 입어 본다 (주소에는 상품 id를 쉼표로 잇는다).
+// 왼쪽에는 고른 옷의 상세 정보를 함께 보여 준다.
 // 사진은 브라우저에만 두고 요청할 때 함께 보낸다. 결과는 한 번만 받으므로 새로고침하면 다시 요청해야 한다.
 const guide = [
   '머리부터 발끝까지 전신이 나온 정면 사진',
@@ -50,7 +50,7 @@ function Progress({ requestKey, onDone }) {
 }
 
 // 고른 옷 한 벌. 이름을 누르면 설명·소재·재고·실측·태그가 펼쳐진다.
-function OutfitItem({ product, open, onToggle, onRemove }) {
+function OutfitItem({ product, open, onToggle, onSwap, onRemove }) {
   const id = `fit-info-${product.id}`
   return (
     <li className="fit-item">
@@ -64,7 +64,12 @@ function OutfitItem({ product, open, onToggle, onRemove }) {
           </span>
           <span className="fit-item-arrow" aria-hidden="true">{open ? '−' : '+'}</span>
         </button>
-        {onRemove && <button type="button" className="link fit-item-remove" aria-label={`${product.name} 빼기`} onClick={onRemove}>빼기</button>}
+        {onSwap && (
+          <div className="fit-item-actions">
+            <button type="button" className="link" aria-label={`${product.name} 바꾸기`} onClick={onSwap}>바꾸기</button>
+            {onRemove && <button type="button" className="link" aria-label={`${product.name} 빼기`} onClick={onRemove}>빼기</button>}
+          </div>
+        )}
       </div>
       {open && (
         <div id={id} className="fit-info">
@@ -88,6 +93,48 @@ function OutfitItem({ product, open, onToggle, onRemove }) {
         </div>
       )}
     </li>
+  )
+}
+
+// 피팅 화면을 떠나지 않고 한 종류의 옷을 고르는 창. 옷을 누르면 바로 더하거나 바꾼다.
+function SlotDialog({ slot, current, hasResult, onPick, onClose }) {
+  const ref = useRef(null)
+  const [type, setType] = useState('')
+  const products = fittingProducts().filter((p) => (type ? p.type === type : slot.types.includes(p.type)))
+  useEffect(() => { ref.current?.showModal() }, [])
+
+  return (
+    <dialog ref={ref} className="fit-dialog" aria-labelledby="fit-dialog-title" onClose={onClose}>
+      <div className="fit-dialog-head">
+        <h2 id="fit-dialog-title">{slot.label} {current ? '바꾸기' : '추가'}</h2>
+        <button type="button" className="link" onClick={() => ref.current.close()}>닫기</button>
+      </div>
+      {hasResult && <p className="notice">옷을 고르면 지금 결과는 사라져요. 같은 사진으로 다시 입어 보면 횟수를 1회 더 써요.</p>}
+      {slot.types.length > 1 && (
+        <div className="chip-row" role="group" aria-label={`${slot.label} 세부 종류`}>
+          <button type="button" className="chip" aria-pressed={!type} onClick={() => setType('')}>전체</button>
+          {slot.types.map((t) => <button key={t} type="button" className="chip" aria-pressed={type === t} onClick={() => setType(t)}>{t}</button>)}
+        </div>
+      )}
+      <div className="fit-dialog-grid">
+        {products.map((p) => {
+          const now = p.id === current?.id
+          return (
+            <button key={p.id} type="button" className="fit-pick" disabled={now} onClick={() => onPick(p)}>
+              <span className="product-thumb">
+                <img src={p.imageUrl} alt="" loading="lazy" />
+                {p.soldOut && <span className="sold-out">품절</span>}
+              </span>
+              <span className="product-type">{p.type} · {p.color}</span>
+              <span className="product-name">{p.name}</span>
+              <span className="product-price">{won(p.price)}</span>
+              {now && <span className="fit-pick-cta">지금 고른 옷</span>}
+            </button>
+          )
+        })}
+      </div>
+      {products.length === 0 && <p className="muted">입어 볼 수 있는 {type || slot.label} 상품이 없어요.</p>}
+    </dialog>
   )
 }
 
@@ -158,10 +205,12 @@ function BuyBox({ products }) {
 
 function FittingPage({ outfit }) {
   const navigate = useNavigate()
-  // 고른 옷과 쓰던 종류 필터를 들고 옷 고르기로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
-  const fittingType = useLocation().state?.fittingType
-  const pickerTo = pickerPath(outfit, fittingType)
-  const [openId, setOpenId] = useState(outfit[0]?.id ?? null)
+  // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
+  const { fittingType, openId: wantedId } = useLocation().state ?? {}
+  const pickerTo = fittingType ? `/fitting?type=${encodeURIComponent(fittingType)}` : '/fitting'
+  // 방금 더한 옷이 있으면 그 옷의 정보를 펼쳐 둔다
+  const [openId, setOpenId] = useState(outfit.some((p) => p.id === wantedId) ? wantedId : outfit[0]?.id)
+  const [pickingSlot, setPickingSlot] = useState(null)
   const [photo, setPhotoState] = useState(getPhoto)
   const [photoError, setPhotoError] = useState('')
   const [stage, setStage] = useState('input') // input → running → done | failed
@@ -215,7 +264,12 @@ function FittingPage({ outfit }) {
   const remaining = sampleAccountSummary.fittingRemaining
   const step = stage === 'done' ? 3 : 2
   const worn = outfit.length === 1 ? outfit[0].name : `${outfit.length}벌 함께`
-  const remove = (p) => navigate(`/fitting/${outfitText(outfit.filter((x) => x.id !== p.id))}`, { replace: true, state: { fittingType } })
+  const editable = stage !== 'running'
+  const emptySlots = outfit.length < FITTING_MAX_ITEMS ? fittingSlots.filter((s) => !outfit.some((p) => slotOf(p.type) === s)) : []
+  // 옷이 바뀌면 주소가 바뀌고 화면이 사진 올리기 단계로 돌아간다. 고른 사진은 남는다.
+  const change = (products, open) => navigate(`/fitting/${outfitText(products)}`, { replace: true, preventScrollReset: true, state: { fittingType, openId: open } })
+  const remove = (p) => change(outfit.filter((x) => x.id !== p.id), openId)
+  const wear = (p) => change(parseOutfit(outfitText([...outfit, p])), p.id)
 
   return (
     <div className="cart-page fit-page">
@@ -237,16 +291,26 @@ function FittingPage({ outfit }) {
         <aside className="fit-outfit" aria-label="입어 볼 옷">
           <div className="fit-outfit-head">
             <h2>{stage === 'done' ? '입어 본 옷' : '입어 볼 옷'} <span>{outfit.length}벌</span></h2>
-            {stage !== 'running' && <Link className="link" to={pickerTo}>옷 추가·변경</Link>}
           </div>
+          {editable && emptySlots.length > 0 && (
+            <div className="fit-add">
+              <p>{stage === 'done' ? '다른 옷도 더해서 다시 입어 볼까요?' : '함께 입어 볼 옷이 있나요? (선택)'}</p>
+              <div>{emptySlots.map((s) => <button key={s.key} type="button" onClick={() => setPickingSlot(s)}>+ {s.label} 추가</button>)}</div>
+            </div>
+          )}
           <ul>
             {outfit.map((p) => (
               <OutfitItem key={p.id} product={p} open={openId === p.id} onToggle={() => setOpenId(openId === p.id ? null : p.id)}
-                onRemove={outfit.length > 1 && stage !== 'running' && stage !== 'done' ? () => remove(p) : undefined} />
+                onSwap={editable ? () => setPickingSlot(slotOf(p.type)) : undefined}
+                onRemove={outfit.length > 1 && stage !== 'done' ? () => remove(p) : undefined} />
             ))}
           </ul>
           {outfit.length > 1 && <p className="fit-outfit-total">합계 <strong>{won(outfit.reduce((sum, p) => sum + p.price, 0))}</strong></p>}
         </aside>
+        {pickingSlot && (
+          <SlotDialog slot={pickingSlot} current={outfit.find((p) => slotOf(p.type) === pickingSlot)} hasResult={stage === 'done'}
+            onPick={wear} onClose={() => setPickingSlot(null)} />
+        )}
 
         <section className="fit-main" aria-live="polite">
           {stage === 'done' && result ? (
