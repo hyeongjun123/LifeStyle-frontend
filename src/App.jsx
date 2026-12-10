@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './auth/guards.jsx'
 import AdminLayout from './components/AdminLayout.jsx'
+import { FittingPhotoScope } from './components/fitting/FittingPhotoScope.jsx'
 import Layout from './components/Layout.jsx'
 import AdminAiDataPage from './pages/admin/AdminAiDataPage.jsx'
 import AdminAiPolicyPage from './pages/admin/AdminAiPolicyPage.jsx'
@@ -53,8 +54,10 @@ export default function App() {
         {/* 회원 전용 */}
         <Route element={<RequireMember />}>
           <Route path="ai" element={<AiSearchPage />} />
-          <Route path="fitting" element={<FittingSelectPage />} />
-          <Route path="fitting/:productId" element={<FittingPage />} />
+          <Route element={<FittingPhotoScope />}>
+            <Route path="fitting" element={<FittingSelectPage />} />
+            <Route path="fitting/:productId" element={<FittingPage />} />
+          </Route>
           <Route path="placement" element={P('F-03', '가구 배치 상품 선택 · 추가 기능', 'F-FUR-03')} />
           <Route path="placement/:productId" element={P('F-03 / F-04', '가상 가구 배치 · 추가 기능', 'F-FUR-01', 'F-FUR-02', 'F-FUR-04', 'F-FUR-05', 'F-FUR-07', 'F-FUR-08', 'F-FUR-09', 'F-FUR-10')} />
           <Route path="cart" element={<CartPage />} />

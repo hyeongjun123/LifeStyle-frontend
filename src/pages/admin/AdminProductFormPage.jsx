@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import FormField from '../../components/FormField.jsx'
 import MyHead from '../../components/MyHead.jsx'
@@ -52,7 +52,7 @@ function validate(v) {
   return e
 }
 
-function ImageManager({ images, onChange, error }) {
+function ImageManager({ images, onChange, onPreview, onRelease, error }) {
   const inputRef = useRef(null)
   const [note, setNote] = useState('')
   const add = (e) => {
@@ -61,7 +61,7 @@ function ImageManager({ images, onChange, error }) {
     const ok = files.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX)
     const room = MAX_DETAIL_IMAGES + 1 - images.length
     setNote(ok.length < files.length ? 'JPG·PNG·WEBP, 10MB 이하 사진만 올렸어요.' : ok.length > room ? `사진은 대표 1장 + 상세 ${MAX_DETAIL_IMAGES}장까지예요.` : '')
-    onChange([...images, ...ok.slice(0, room).map((f) => ({ key: key(), url: URL.createObjectURL(f), isNew: true }))])
+    onChange([...images, ...ok.slice(0, room).map((f) => ({ key: key(), url: onPreview(f), isNew: true }))])
   }
   const move = (i, d) => { const next = [...images]; [next[i], next[i + d]] = [next[i + d], next[i]]; onChange(next) }
   return (
@@ -75,7 +75,7 @@ function ImageManager({ images, onChange, error }) {
               <button type="button" aria-label="앞으로" disabled={i === 0} onClick={() => move(i, -1)}>←</button>
               {i > 0 && <button type="button" className="admin-image-main" onClick={() => onChange([img, ...images.filter((x) => x !== img)])}>대표로</button>}
               <button type="button" aria-label="뒤로" disabled={i === images.length - 1} onClick={() => move(i, 1)}>→</button>
-              <button type="button" aria-label="삭제" onClick={() => onChange(images.filter((x) => x !== img))}>×</button>
+              <button type="button" aria-label="삭제" onClick={() => { onRelease(img); onChange(images.filter((x) => x !== img)) }}>×</button>
             </div>
           </li>
         ))}
@@ -99,6 +99,15 @@ export default function AdminProductFormPage() {
   const [errors, setErrors] = useState({})
   const fittingRef = useRef(null)
   const clothes = v.category === 'clothes'
+
+  // 올린 사진의 미리보기 주소. 사진을 빼거나 바꾸거나, 저장하지 않고 화면을 떠나면 해제한다.
+  const previews = useRef(new Set())
+  useEffect(() => {
+    const urls = previews.current
+    return () => urls.forEach((url) => URL.revokeObjectURL(url))
+  }, [])
+  const preview = (file) => { const url = URL.createObjectURL(file); previews.current.add(url); return url }
+  const release = (image) => { if (image && previews.current.delete(image.url)) URL.revokeObjectURL(image.url) }
 
   if (productId && !original) {
     return (
@@ -126,6 +135,8 @@ export default function AdminProductFormPage() {
       materials: v.materials.filter((m) => m.name.trim()),
       options: v.options.map((o) => ({ ...o, stock: Number(o.stock), extraPrice: Number(o.extraPrice) })),
     })
+    // 샘플 저장소가 미리보기 주소를 그대로 쓰므로 저장한 사진은 해제하지 않는다 (API가 붙으면 서버 주소로 바뀌니 이 줄을 지운다)
+    previews.current.clear()
     navigate('/admin/products', { state: { message: `‘${saved.name}’을 ${original ? '수정' : '등록'}했어요. AI 검색 데이터도 다시 맞춰요(벡터 동기화).` } })
   }
 
@@ -241,7 +252,7 @@ export default function AdminProductFormPage() {
 
       <section className="admin-section" aria-labelledby="ap-img">
         <h2 id="ap-img">상품 사진</h2>
-        <div id="ap-images" tabIndex={-1}><ImageManager images={v.images} error={errors.images} onChange={(imgs) => set('images', imgs)} /></div>
+        <div id="ap-images" tabIndex={-1}><ImageManager images={v.images} onPreview={preview} onRelease={release} error={errors.images} onChange={(imgs) => set('images', imgs)} /></div>
         {clothes && (
           <div className="admin-fitting">
             <h3>가상 피팅용 이미지 <span className="muted">· 정면·단색 배경, 색상당 1장</span></h3>
@@ -250,11 +261,11 @@ export default function AdminProductFormPage() {
               <div>
                 <p className="field-hint">{v.fittingImage ? '이 이미지가 있어 가상 피팅에 나와요.' : '이미지를 올리면 가상 피팅을 자동으로 켜요.'}</p>
                 <button type="button" className="btn secondary" onClick={() => fittingRef.current.click()}>{v.fittingImage ? '바꾸기' : '올리기'}</button>
-                {v.fittingImage && <button type="button" className="link admin-danger" onClick={() => set('fittingImage', null)}>삭제(피팅 끄기)</button>}
+                {v.fittingImage && <button type="button" className="link admin-danger" onClick={() => { release(v.fittingImage); set('fittingImage', null) }}>삭제(피팅 끄기)</button>}
               </div>
             </div>
             <input ref={fittingRef} type="file" className="sr" tabIndex={-1} accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX) set('fittingImage', { key: key(), url: URL.createObjectURL(f) }) }} />
+              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX) { release(v.fittingImage); set('fittingImage', { key: key(), url: preview(f) }) } }} />
           </div>
         )}
       </section>
