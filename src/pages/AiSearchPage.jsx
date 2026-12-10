@@ -6,6 +6,7 @@ import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../data/samp
 import { addSampleItem, MAX_QUANTITY } from '../data/sampleCart.js'
 import { sampleWishIds } from '../data/sampleMyPage.js'
 import { getSampleDetail } from '../data/sampleProductDetail.js'
+import { productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // S-03 AI 상품 검색 (F-AIS-01 입력 · 10 결과 · 11 결과 없음 · 12 오류 · 13 정렬, F-COM-04 이용 한도).
@@ -104,10 +105,10 @@ function AiCard({ item, wished, onToggleWish, onPick }) {
   const { product: p, reason } = item
   return (
     <article className="ai-card">
-      <Link to={`/products/${p.id}`} className="ai-card-thumb"><img src={p.imageUrl} alt="" loading="lazy" /></Link>
+      <Link to={productPath(p)} className="ai-card-thumb"><img src={p.imageUrl} alt="" loading="lazy" /></Link>
       <div className="ai-card-body">
         <p className="product-type">{p.type}</p>
-        <h3><Link to={`/products/${p.id}`}>{p.name}</Link></h3>
+        <h3><Link to={productPath(p)}>{p.name}</Link></h3>
         <p className="ai-card-price">{won(p.price)}
           <span className="product-rating">{p.reviewCount > 0 ? <> · <span aria-hidden="true">★</span><span className="sr">평균 평점</span> {p.rating.toFixed(1)} ({p.reviewCount})</> : ' · 리뷰 없음'}</span>
         </p>

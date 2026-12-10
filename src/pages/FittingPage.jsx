@@ -8,6 +8,7 @@ import {
   getPhoto, POLL_MS, requestFitting, setPhoto,
 } from '../data/sampleFitting.js'
 import { getSampleDetail } from '../data/sampleProductDetail.js'
+import { productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // C-03 피팅 요청 → C-04 피팅 결과 (F-FIT-01 사진 · 04 요청 · 06 상태 · 07 결과 비교 · 08 구매 · 09 오류).
@@ -168,7 +169,7 @@ function FittingPage({ productId }) {
           <p className="muted">색상 {product.color}{product.soldOut && <span className="fit-sold"> · 품절</span>}</p>
           <div className="fit-product-links">
             <Link className="link" to={pickerTo}>다른 옷 고르기</Link>
-            <Link className="link" to={`/products/${product.id}`}>상품 상세</Link>
+            <Link className="link" to={productPath(product)}>상품 상세</Link>
           </div>
         </aside>
 
@@ -185,7 +186,7 @@ function FittingPage({ productId }) {
                 <BuyBox product={product} />
                 <div className="fit-after-links">
                   <Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link>
-                  <Link className="btn secondary" to={`/products/${product.id}`}>상품 상세로</Link>
+                  <Link className="btn secondary" to={productPath(product)}>상품 상세로</Link>
                 </div>
               </div>
             </>

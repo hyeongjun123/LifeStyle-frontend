@@ -79,7 +79,7 @@ function syncStorefront(p) {
   Object.assign(shop, {
     category: p.category, name: p.name, price: Number(p.price), color: p.color, type: p.type,
     imageUrl: p.images[0]?.url ?? shop.imageUrl,
-    soldOut: p.saleStatus !== 'ON_SALE',
+    saleStatus: p.saleStatus, soldOut: p.saleStatus !== 'ON_SALE',
     hidden: p.saleStatus === 'STOPPED' || p.saleStatus === 'DELETED',
     tags: p.tagIds.map(findTag).filter((t) => t?.enabled).map((t) => t.name),
     detail: {

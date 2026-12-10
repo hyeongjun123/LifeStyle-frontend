@@ -4,6 +4,7 @@ import { Empty } from '../components/ui.jsx'
 import {
   MAX_QUANTITY, removeSampleItems, setSampleQuantity, totalQuantity, unitPrice, useSampleCart,
 } from '../data/sampleCart.js'
+import { productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // S-04 장바구니 (F-CRT-02 조회 · 03 수량 변경 · 04 삭제 · 05 구매 상품 선택·금액 확인).
@@ -103,13 +104,13 @@ export default function CartPage() {
                   <input type="checkbox" className="cart-check" checked={checked} disabled={i.soldOut}
                     aria-label={i.soldOut ? `${i.product.name} (품절, 고를 수 없음)` : `${i.product.name} 고르기`}
                     onChange={() => toggle(i.cartItemId)} />
-                  <Link to={`/products/${i.product.id}`} className="cart-thumb">
+                  <Link to={productPath(i.product)} className="cart-thumb">
                     <img src={i.product.imageUrl} alt="" width="104" height="104" />
                     {i.soldOut && <span className="sold-out">품절</span>}
                   </Link>
                   <div className="cart-info">
                     <p className="product-type">{i.product.type}</p>
-                    <Link className="cart-name" to={`/products/${i.product.id}`}>{i.product.name}</Link>
+                    <Link className="cart-name" to={productPath(i.product)}>{i.product.name}</Link>
                     <p className="muted cart-option">
                       {i.option}{i.extraPrice > 0 && ` (+${won(i.extraPrice)})`}
                     </p>

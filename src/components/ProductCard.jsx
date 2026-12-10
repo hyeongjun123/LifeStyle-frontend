@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
+import { productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 import { HeartIcon } from './Icons.jsx'
 
 // 상품 카드 (F-PRD-01·03). 대표 이미지, 품절, 평균 평점, 태그, 찜 여부를 보여 준다.
 // 찜 버튼은 onToggleWish가 있을 때만 나온다. 비회원 처리는 부모가 한다.
-export default function ProductCard({ product, to = `/products/${product.id}`, wished = false, onToggleWish }) {
+export default function ProductCard({ product, to = productPath(product), wished = false, onToggleWish }) {
   const { name, type, price, imageUrl, rating, reviewCount, soldOut, tags = [] } = product
 
   return (

@@ -3,6 +3,7 @@ import MyHead from '../../components/MyHead.jsx'
 import { OrderStatus } from '../../components/OrderRow.jsx'
 import { Empty } from '../../components/ui.jsx'
 import { findSampleOrder, sampleReviews } from '../../data/sampleMyPage.js'
+import { productPath } from '../../data/sampleProducts.js'
 import { formatDate, won } from '../../utils/format.js'
 
 // S-08 주문 상세 (F-MYP-04). 상품·수량·옵션·결제·배송지·요청사항.
@@ -38,9 +39,9 @@ export default function OrderDetailPage() {
         <ul className="od-items">
           {order.items.map((i) => (
             <li key={i.orderItemId} className="od-item">
-              <Link to={`/products/${i.product.id}`}><img src={i.product.imageUrl} alt="" width="88" height="88" /></Link>
+              <Link to={productPath(i.product)}><img src={i.product.imageUrl} alt="" width="88" height="88" /></Link>
               <div>
-                <Link className="od-item-name" to={`/products/${i.product.id}`}>{i.product.name}</Link>
+                <Link className="od-item-name" to={productPath(i.product)}>{i.product.name}</Link>
                 <p className="muted">{i.option} · {i.quantity}개</p>
                 <p className="od-item-price">{won(i.unitPrice * i.quantity)}</p>
               </div>

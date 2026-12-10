@@ -5,7 +5,7 @@ import { removeSampleItems, totalQuantity, unitPrice, useSampleCart } from '../d
 import {
   deliveryRequests, paymentMethods, placeSampleOrder, sampleAddresses,
 } from '../data/sampleMyPage.js'
-import { findSample } from '../data/sampleProducts.js'
+import { findSample, productPath } from '../data/sampleProducts.js'
 import { won } from '../utils/format.js'
 
 // S-05 주문서 (F-ORD-01 주문서 · F-ORD-02 배송 정보 · F-ORD-03 모의 결제 · F-MYP-07 배송지 저장).
@@ -124,7 +124,7 @@ export default function CheckoutPage() {
             <div className="co-section-head">
               <h2 id="co-items-title">주문 상품 <span className="muted">{count}개</span></h2>
               {buyNow
-                ? <Link className="link" to={`/products/${lines[0].product.id}`}>상품으로 돌아가기</Link>
+                ? <Link className="link" to={productPath(lines[0].product)}>상품으로 돌아가기</Link>
                 : <Link className="link" to="/cart">장바구니에서 수정</Link>}
             </div>
             <ul className="cancel-items co-items">
