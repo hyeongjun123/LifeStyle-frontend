@@ -66,11 +66,12 @@ describe('상품 상세 응답 변환', () => {
   })
 })
 
+const categories = [
+  { categoryId: 1, categoryName: '의류', categoryType: 'CLOTHING', children: [{ categoryId: 5, categoryName: '셔츠' }] },
+  { categoryId: 2, categoryName: '가구', categoryType: 'FURNITURE', children: [{ categoryId: 10, categoryName: '소파' }] },
+]
+
 describe('상품 목록 요청', () => {
-  const categories = [
-    { categoryId: 1, categoryName: '의류', categoryType: 'CLOTHING', children: [{ categoryId: 5, categoryName: '셔츠' }] },
-    { categoryId: 2, categoryName: '가구', categoryType: 'FURNITURE', children: [{ categoryId: 10, categoryName: '소파' }] },
-  ]
   const requestOf = async (conditions) => {
     mockServer({ '/api/categories': categories, '/api/products': { items: [], totalElements: 0, totalPages: 0 } })
     const result = await productApi.fetchProducts(conditions)
@@ -91,5 +92,41 @@ describe('상품 목록 요청', () => {
   it('비어 있는 조건은 보내지 않는다', async () => {
     const { params } = await requestOf({ category: 'all', type: '', keyword: '', color: '블랙', page: 1 })
     expect(Object.fromEntries(params)).toEqual({ color: '블랙', page: '1' })
+  })
+})
+
+describe('메인 응답 변환', () => {
+  it('신상품과 인기 상품을 카드 모양으로 바꾸고 종류 이름을 붙인다', async () => {
+    const item = { productId: 7, productName: '코튼 셔츠', categoryId: 5, basePrice: 39000, mainImageUrl: '/m.jpg', averageRating: 4.5, reviewCount: 2, soldOut: false }
+    mockServer({ '/api/main': { categories, newProducts: [item], popularProducts: [] } })
+    const main = await productApi.fetchMain({})
+    expect(main.newProducts).toEqual([
+      { id: 7, name: '코튼 셔츠', type: '셔츠', price: 39000, imageUrl: '/m.jpg', rating: 4.5, reviewCount: 2, soldOut: false, tags: [] },
+    ])
+    expect(main.popularProducts).toEqual([])
+  })
+})
+
+describe('필터 선택지', () => {
+  const answer = {
+    brands: [{ brandId: 3, brandName: '모노웍스' }], sizes: [{ sizeId: 2, sizeName: 'M' }],
+    materials: [{ materialId: 1, materialName: '면' }], colors: ['블랙'],
+  }
+  const optionsOf = async (category) => {
+    mockServer({ '/api/categories': categories, '/api/filters': answer })
+    return productApi.fetchFilterOptions({ category })
+  }
+
+  it('번호를 주소에 담을 글자로 바꾼다', async () => {
+    expect(await optionsOf('all')).toEqual({
+      brands: [{ value: '3', label: '모노웍스' }], sizes: [{ value: '2', label: 'M' }],
+      materials: [{ value: '1', label: '면' }], colors: ['블랙'],
+    })
+    expect(requested).toEqual(['/api/filters'])
+  })
+
+  it('가구 목록에서는 가구 카테고리의 선택지를 부른다', async () => {
+    await optionsOf('furniture')
+    expect(requested.at(-1)).toBe('/api/filters?categoryId=2')
   })
 })

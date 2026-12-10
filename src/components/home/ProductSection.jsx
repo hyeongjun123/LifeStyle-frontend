@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { ProductCard } from '../product/ProductCard.jsx'
-import { findSample } from '../../data/sampleProducts.js'
 
-export function ProductSection({ id, eyebrow, title, moreTo, moreLabel, ids, wished, isMember, onToggleWish }) {
+/** wished: 찜한 상품 번호 Set */
+export function ProductSection({ id, eyebrow, title, moreTo, moreLabel, products, wished, onToggleWish }) {
+  if (products.length === 0) return null
   return (
     <section aria-labelledby={id}>
       <div className="section-head">
@@ -13,9 +14,7 @@ export function ProductSection({ id, eyebrow, title, moreTo, moreLabel, ids, wis
         <Link className="more" to={moreTo}>{moreLabel} →</Link>
       </div>
       <div className="product-grid">
-        {ids.map(findSample).filter((p) => p && !p.hidden).map((p) => (
-          <ProductCard key={p.id} product={p} wished={isMember && wished.has(p.id)} onToggleWish={onToggleWish} />
-        ))}
+        {products.map((p) => <ProductCard key={p.id} product={p} wished={wished.has(p.id)} onToggleWish={onToggleWish} />)}
       </div>
     </section>
   )

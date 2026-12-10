@@ -85,7 +85,7 @@ LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼�
 구글 로그인은 끝난 뒤 `http://localhost:5173`으로 돌아온다. 구글 콘솔의 **승인된 리디렉션 URI**에
 `http://localhost:5173/login/oauth2/code/google`이 등록되어 있어야 한다.
 
-> 지금은 **상품 목록과 상품 상세**만 실제 API에 연결돼 있고, 나머지 화면은 샘플 데이터를 쓴다.
+> 지금은 **메인의 상품, 상품 목록과 필터, 상품 상세와 리뷰 목록**만 실제 API에 연결돼 있고, 나머지 화면은 샘플 데이터를 쓴다.
 
 ## 폴더 구조
 
@@ -94,7 +94,7 @@ LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼�
 | `src/App.jsx` | 주소와 화면 연결. 화면 ID(S-01, C-02 …)는 화면 순서도, 기능 ID(F-PRD-07 …)는 기능명세서 기준 |
 | `src/pages/<업무>/` | 화면. 이름은 `Page`로 끝나고 default export (예: `pages/product/ProductDetailPage.jsx`) |
 | `src/components/<업무>/` | 화면 안의 부품. 한 화면에서만 써도 여기에 두고 named export (예: `components/product/ProductCard.jsx`). 헤더·버튼처럼 여러 업무에서 쓰는 것은 `common` |
-| `src/hooks/` | 화면에서 쓰는 훅 (`useProductList`) |
+| `src/hooks/` | 화면에서 쓰는 훅 (`useRequest`, `usePageTitle`, `useScrollPosition`) |
 | `src/routes/` | 회원·관리자 전용 화면 막기 |
 | `src/api/` | 백엔드 요청. 업무별로 `productApi.js`처럼 나누고, `client.js`가 세션 쿠키, CSRF, 오류를 공통으로 처리 |
 | `src/auth/` | 로그인 상태 |

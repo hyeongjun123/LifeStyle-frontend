@@ -22,7 +22,7 @@ function toProduct(d) {
     tags: d.tagGroups.flatMap((g) => g.tags.map((t) => t.tagName)),
     rating: d.averageRating,
     reviewCount: d.reviewCount,
-    reviews: null, // 리뷰 목록 API(GET /api/products/{id}/reviews)가 아직 없다
+    reviews: null, // 리뷰 글은 리뷰 영역이 reviewApi로 따로 불러온다
     materials: d.materials.map((m) => [m.name, m.ratio]),
     features: [],
     measures: d.measures.map((m) => ({
@@ -54,6 +54,39 @@ function fetchCategories() {
 }
 
 const rootTypes = { clothes: 'CLOTHING', furniture: 'FURNITURE' }
+const rootsOf = (roots, category) => (category === 'all' ? roots : roots.filter((c) => c.categoryType === rootTypes[category]))
+
+/** 목록·메인 응답의 상품을 상품 카드가 쓰는 모양으로 바꾸는 함수를 만든다. 종류 이름은 카테고리 트리에서 찾는다. */
+function cardMaker(roots) {
+  const typeNames = new Map(roots.flatMap((c) => [c, ...c.children]).map((c) => [c.categoryId, c.categoryName]))
+  return (p) => ({
+    id: p.productId, name: p.productName, type: typeNames.get(p.categoryId) ?? '', price: p.basePrice,
+    imageUrl: p.mainImageUrl, rating: p.averageRating, reviewCount: p.reviewCount, soldOut: p.soldOut,
+    tags: p.tags ?? [], // 목록 응답에 태그가 추가되면 카드에 나온다
+  })
+}
+
+/** F-PRD-01 메인의 신상품과 인기 상품 (8개씩) */
+export async function fetchMain(_query, options) {
+  const main = await api.get('/main', options)
+  const toCard = cardMaker(main.categories)
+  return { newProducts: main.newProducts.map(toCard), popularProducts: main.popularProducts.map(toCard) }
+}
+
+/**
+ * F-PRD-05 목록 화면의 필터 선택지. category는 all | clothes | furniture.
+ * 고른 값은 주소에 담기므로 번호를 글자로 바꾼다. 가구는 사이즈가 빈 배열이다.
+ */
+export async function fetchFilterOptions({ category }, options) {
+  const categoryId = category === 'all' ? null : rootsOf(await fetchCategories(), category)[0]?.categoryId
+  const result = await api.get('/filters', { ...options, params: { categoryId } })
+  return {
+    brands: result.brands.map((b) => ({ value: String(b.brandId), label: b.brandName })),
+    sizes: result.sizes.map((s) => ({ value: String(s.sizeId), label: s.sizeName })),
+    materials: result.materials.map((m) => ({ value: String(m.materialId), label: m.materialName })),
+    colors: result.colors,
+  }
+}
 
 /**
  * F-PRD-02~06 상품 목록·검색·필터·정렬.
@@ -62,18 +95,13 @@ const rootTypes = { clothes: 'CLOTHING', furniture: 'FURNITURE' }
  */
 export async function fetchProducts({ category, type, ...conditions }, options) {
   const roots = await fetchCategories()
-  const shown = category === 'all' ? roots : roots.filter((c) => c.categoryType === rootTypes[category])
+  const shown = rootsOf(roots, category)
   const children = shown.flatMap((c) => c.children)
   const categoryId = children.find((c) => c.categoryName === type)?.categoryId ?? (category === 'all' ? null : shown[0]?.categoryId)
-  const typeNames = new Map(roots.flatMap((c) => [c, ...c.children]).map((c) => [c.categoryId, c.categoryName]))
 
   const result = await api.get('/products', { ...options, params: { ...conditions, categoryId } })
   return {
-    items: result.items.map((p) => ({
-      id: p.productId, name: p.productName, type: typeNames.get(p.categoryId) ?? '', price: p.basePrice,
-      imageUrl: p.mainImageUrl, rating: p.averageRating, reviewCount: p.reviewCount, soldOut: p.soldOut,
-      tags: p.tags ?? [], // 목록 응답에 태그가 추가되면 카드에 나온다
-    })),
+    items: result.items.map(cardMaker(roots)),
     total: result.totalElements,
     totalPages: result.totalPages,
     types: children.map((c) => c.categoryName),

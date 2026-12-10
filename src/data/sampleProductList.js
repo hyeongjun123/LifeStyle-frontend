@@ -1,4 +1,5 @@
 // 개발 중 백엔드가 꺼져 있을 때 목록 화면이 쓰는 대역. GET /api/products, /api/categories와 같은 조건을 받고 같은 모양으로 돌려준다.
+import { sampleBrandName, sampleMaterialName, sampleSizeName } from './sampleFilterOptions.js'
 import { getSampleDetail } from './sampleProductDetail.js'
 import { categoryName, sampleProducts, subCategories } from './sampleProducts.js'
 
@@ -7,13 +8,16 @@ const sampleTypes = (category) =>
 
 const inRange = (value, min, max) => (!min || value >= Number(min)) && (!max || value <= Number(max))
 
-export function sampleProductList({ category, type, keyword, color, sort, page, size, minPrice, maxPrice, ...dims }) {
+export function sampleProductList({ category, type, keyword, color, brandId, sizeId, materialId, sort, page, size, minPrice, maxPrice, ...dims }) {
   const q = (keyword ?? '').trim().toLowerCase()
   const hasDims = Object.values(dims).some(Boolean)
   const found = sampleProducts.filter((p) => {
     if (p.hidden || (category !== 'all' && p.category !== category)) return false
-    if ((type && p.type !== type) || (color && p.color !== color) || !inRange(p.price, minPrice, maxPrice)) return false
+    if ((type && p.type !== type) || (color && !p.color.includes(color)) || !inRange(p.price, minPrice, maxPrice)) return false
     const detail = getSampleDetail(p.id)
+    if (brandId && detail.brand !== sampleBrandName(brandId)) return false
+    if (sizeId && !detail.options.some((o) => o.size === sampleSizeName(sizeId))) return false
+    if (materialId && !detail.materials.some(([name]) => name === sampleMaterialName(materialId))) return false
     if (q && ![p.name, detail.brand, p.type, categoryName[p.category], ...p.tags].some((v) => v.toLowerCase().includes(q))) return false
     // 가구 옵션 중 하나라도 모든 치수 범위에 들어오면 통과
     return !hasDims || (p.category === 'furniture' && detail.options.some((o) =>

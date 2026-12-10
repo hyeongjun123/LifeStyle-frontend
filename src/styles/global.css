@@ -649,6 +649,10 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pd-reviews p { margin: 6px 0 0; line-height: 1.7; }
 .pd-review-meta { display: flex; gap: 12px; font-size: .86rem; }
 .stars-small { color: var(--brass); }
+.pd-reviews .pd-review-photos { list-style: none; margin: 12px 0 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.pd-reviews .pd-review-photos li { padding: 0; border: 0; }
+.pd-review-photos img { display: block; width: 96px; height: 96px; object-fit: cover; }
+.pd-section .is-loading { opacity: .5; }
 .pd-empty, .pd-more { margin: 0; }
 
 /* ── 상품 목록·검색 (C-01 / F-01 / S-02) ── */
@@ -659,6 +663,10 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .list-tabs a[aria-current="page"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 700; }
 .list-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 44px; align-items: start; }
 .list-filters { position: sticky; top: 24px; display: grid; gap: 4px; }
+/* 필터가 화면보다 길면 필터 안에서 따로 스크롤한다 */
+@media (min-width: 901px) {
+  .list-filters { max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; padding-right: 8px; margin-right: -8px; }
+}
 .list-filters-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
 .list-filters-head h2 { margin: 0; font-family: var(--serif); font-size: 1.2rem; font-weight: 500; letter-spacing: 0; display: flex; align-items: center; gap: 8px; }
 .list-filters-head .link { font-weight: 500; font-size: .85rem; }
@@ -684,9 +692,10 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .list-page .empty { background: #fbf9f4; }
 .product-grid.is-loading { opacity: .5; }
 .pager { display: flex; justify-content: center; gap: 6px; margin-top: 22px; }
-.pager a { min-width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 2px; color: var(--ink); }
-.pager a:hover { border-color: var(--control-line); text-decoration: none; }
-.pager a[aria-current="page"] { background: var(--ink); color: #fff; }
+.pager a, .pager button { min-width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 2px; color: var(--ink); }
+.pager button { background: none; }
+.pager a:hover, .pager button:hover { border-color: var(--control-line); text-decoration: none; }
+.pager a[aria-current="page"], .pager button[aria-current="page"] { background: var(--ink); color: #fff; }
 
 /* ── 추가 정보 입력 = 회원가입 (A-02) ── */
 .signup-page { justify-items: center; }
