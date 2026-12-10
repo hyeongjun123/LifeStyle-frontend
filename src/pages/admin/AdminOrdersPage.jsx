@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
-import { OrderStatus } from '../../components/OrderRow.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
+import { OrderStatus } from '../../components/order/OrderRow.jsx'
 import { adminOrders, findMember } from '../../data/sampleAdminOps.js'
 import { orderStatusLabel } from '../../data/sampleMyPage.js'
 import { formatDate, won } from '../../utils/format.js'
@@ -23,7 +23,7 @@ export default function AdminOrdersPage() {
     Object.entries(changes).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)))
     setParams(next, { replace: true })
   }
-  const search = (e) => {
+  const handleSearch = (e) => {
     e.preventDefault()
     if (draft.from && draft.to && draft.from > draft.to) { setError('시작일이 종료일보다 늦어요.'); return }
     setError('')
@@ -48,7 +48,7 @@ export default function AdminOrdersPage() {
           </button>
         ))}
       </div>
-      <form className="admin-search admin-order-search" role="search" onSubmit={search} noValidate>
+      <form className="admin-search admin-order-search" role="search" onSubmit={handleSearch} noValidate>
         <label>주문일 <input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} aria-label="시작일" /></label>
         <span aria-hidden="true">~</span>
         <input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} aria-label="종료일" />

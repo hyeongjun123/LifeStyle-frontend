@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
-import { OrderStatus } from '../../components/OrderRow.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
+import { OrderStatus } from '../../components/order/OrderRow.jsx'
 import {
   adminCancelOrder, adminCancelReasons, advanceOrder, findAdminOrder, findMember, nextStatus,
 } from '../../data/sampleAdminOps.js'
@@ -27,13 +27,13 @@ export default function AdminOrderDetailPage() {
   const next = o.status === 'CANCELED' ? null : nextStatus(o.status)
   const cancelable = ['ORDERED', 'PREPARING'].includes(o.status)
   const step = orderStatusFlow.indexOf(o.status)
-  const advance = () => {
+  const handleAdvance = () => {
     if (!window.confirm(`주문 ${o.orderId}을 ‘${orderStatusLabel[next]}’(으)로 바꿀까요? 되돌릴 수 없어요.`)) return
     const r = advanceOrder(o.orderId)
     setNotice(r.error ?? `‘${orderStatusLabel[next]}’(으)로 바꿨어요.`)
     setVersion((v) => v + 1)
   }
-  const cancel = (e) => {
+  const handleCancel = (e) => {
     e.preventDefault()
     const r = adminCancelOrder(o.orderId, code, detail)
     if (r.error) { setError(r.error); return }
@@ -59,14 +59,14 @@ export default function AdminOrderDetailPage() {
           </ol>
         )}
         <div className="admin-order-actions">
-          {next && <button type="button" className="btn" onClick={advance}>‘{orderStatusLabel[next]}’(으)로 넘기기</button>}
+          {next && <button type="button" className="btn" onClick={handleAdvance}>‘{orderStatusLabel[next]}’(으)로 넘기기</button>}
           {cancelable && !cancelOpen && <button type="button" className="btn secondary admin-danger" onClick={() => setCancelOpen(true)}>주문 취소</button>}
           {!next && o.status !== 'CANCELED' && <p className="muted">배송이 끝난 주문이에요.</p>}
           {o.status === 'SHIPPING' && <p className="muted">배송 중인 주문은 취소할 수 없어요.</p>}
           {o.status === 'CANCELED' && <p className="muted">취소된 주문은 상태를 바꿀 수 없어요. {o.cancelReason && `사유: ${o.cancelReason}`}</p>}
         </div>
         {cancelOpen && (
-          <form className="admin-cancel" onSubmit={cancel} noValidate>
+          <form className="admin-cancel" onSubmit={handleCancel} noValidate>
             <fieldset>
               <legend className="form-label">관리자 취소 사유</legend>
               {adminCancelReasons.map((r) => (

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import MyHead from '../../components/MyHead.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import {
   canRetry, embeddingTargets, jobTypeLabel, productName, retryJob, runBulkEmbedding, syncJobs, syncStatusLabel, vectorState,
 } from '../../data/sampleAdminOps.js'
@@ -27,7 +27,7 @@ export default function AdminAiDataPage() {
   const jobs = [...syncJobs].sort((a, b) => b.vectorSyncId - a.vectorSyncId).filter((j) =>
     !filter || (filter === 'OPEN' ? j.status !== 'DONE' : j.status === filter))
 
-  const bulk = () => {
+  const handleBulk = () => {
     setRunning(true)
     setTimeout(() => { // 화면 확인용 지연. 실제로는 서버가 일정 단위로 나눠 처리한다.
       const r = runBulkEmbedding()
@@ -41,7 +41,7 @@ export default function AdminAiDataPage() {
     setNotice(r.error ? { text: r.error, error: true } : { text: `‘${productName(j.productId)}’ 작업을 최신 상품 정보로 다시 처리했어요.`, error: false })
     setVersion((v) => v + 1)
   }
-  const startRebuild = () => {
+  const handleStartRebuild = () => {
     if (!window.confirm('모든 상품의 벡터를 새로 만들까요? 만드는 동안에는 지금 벡터로 계속 검색해요.')) return
     setRebuild('running')
     setTimeout(() => setRebuild('done'), 2000)
@@ -62,7 +62,7 @@ export default function AdminAiDataPage() {
         <h2 id="ad-bulk">기존 상품 일괄 임베딩</h2>
         <p className="muted">최신 벡터가 없는 상품만 골라 만들어요. 다시 실행해도 중복으로 저장되지 않아요. 임베딩 호출 비용은 AI 이용 기록에 남아요.</p>
         <div className="admin-order-actions">
-          <button type="button" className="btn" disabled={running} onClick={bulk}>{running ? '만드는 중…' : '일괄 임베딩 실행'}</button>
+          <button type="button" className="btn" disabled={running} onClick={handleBulk}>{running ? '만드는 중…' : '일괄 임베딩 실행'}</button>
           {running && <span className="ai-spinner" aria-hidden="true" />}
         </div>
       </section>
@@ -94,7 +94,7 @@ export default function AdminAiDataPage() {
         <h2 id="ad-rebuild">벡터 재구축 <span className="admin-badge">추가 기능</span></h2>
         <p className="muted">임베딩 모델을 바꿨거나 벡터가 어긋났을 때 새 벡터를 따로 만들고, 검증한 뒤 검색 대상을 바꿔요. 실패하면 지금 벡터로 계속 검색해요.</p>
         <div className="admin-order-actions">
-          <button type="button" className="btn secondary" disabled={rebuild === 'running'} onClick={startRebuild}>{rebuild === 'running' ? '재구축 중…' : '벡터 재구축'}</button>
+          <button type="button" className="btn secondary" disabled={rebuild === 'running'} onClick={handleStartRebuild}>{rebuild === 'running' ? '재구축 중…' : '벡터 재구축'}</button>
           {rebuild === 'done' && <p className="muted" role="status">새 벡터 {targets.length}개를 만들고 검증한 뒤 검색 대상을 바꿨어요 (샘플).</p>}
         </div>
       </section>

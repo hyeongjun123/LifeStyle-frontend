@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
-import { Empty } from '../../components/ui.jsx'
+import { Empty } from '../../components/common/Empty.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import { cancelSampleOrder, findSampleOrder, memberCancelReasons } from '../../data/sampleMyPage.js'
 import { won } from '../../utils/format.js'
 
@@ -34,7 +34,7 @@ export default function OrderCancelPage() {
     )
   }
 
-  const submit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     if (!reason) { setError('취소 사유를 골라 주세요.'); document.getElementById('cancel-reason-0')?.focus(); return }
     if (reason === 'OTHER' && !detail.trim()) { setError('기타 사유를 입력해 주세요.'); document.getElementById('cancel-detail')?.focus(); return }
@@ -64,7 +64,7 @@ export default function OrderCancelPage() {
         <p className="cancel-total"><span>환불 예정 금액</span><strong>{won(order.totalAmount)}</strong></p>
       </section>
 
-      <form className="my-card my-form-card" onSubmit={submit} noValidate>
+      <form className="my-card my-form-card" onSubmit={handleSubmit} noValidate>
         <fieldset className="reason-set" aria-describedby={error ? 'cancel-error' : undefined}>
           <legend className="my-block-title">취소 사유 <span className="muted">(필수)</span></legend>
           {memberCancelReasons.map((r, idx) => (

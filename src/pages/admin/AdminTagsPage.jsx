@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import MyHead from '../../components/MyHead.jsx'
+import { AddForm } from '../../components/admin/AddForm.jsx'
+import { InlineName } from '../../components/admin/InlineName.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import {
   addGroup, addTag, deleteGroup, deleteTag, renameGroup, renameTag, setTagEnabled, tagGroups, tagScopeLabel, tagUsage,
 } from '../../data/sampleAdmin.js'
@@ -12,33 +14,6 @@ const scopeDesc = {
   clothes: '스타일·계절·핏·상황처럼 옷에만 붙는 분류예요.',
   furniture: '인테리어 스타일·공간·분위기처럼 가구에만 붙는 분류예요.',
   common: '색감·디자인 특징처럼 옷과 가구 모두에 붙는 분류예요.',
-}
-
-// 이름 바꾸기: 누르면 입력칸으로 바뀌고 Enter로 저장, Esc로 취소
-function InlineName({ value, label, onSave }) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(value)
-  if (!editing) return <button type="button" className="admin-inline-name" title={`${label} 이름 바꾸기`} onClick={() => { setDraft(value); setEditing(true) }}>{value}</button>
-  const save = () => {
-    const name = draft.trim()
-    if (!name || name === value) { setEditing(false); return }
-    if (onSave(name)) setEditing(false)
-  }
-  return (
-    <input className="admin-inline-input" value={draft} aria-label={`${label} 새 이름`} maxLength={20} autoFocus
-      onChange={(e) => setDraft(e.target.value)} onBlur={save}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save() } if (e.key === 'Escape') setEditing(false) }} />
-  )
-}
-
-function AddForm({ placeholder, label, onAdd }) {
-  const [name, setName] = useState('')
-  return (
-    <form className="admin-add" onSubmit={(e) => { e.preventDefault(); const n = name.trim(); if (n && onAdd(n)) setName('') }}>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={placeholder} aria-label={label} maxLength={20} />
-      <button type="submit" className="btn secondary" disabled={!name.trim()}>추가</button>
-    </form>
-  )
 }
 
 export default function AdminTagsPage() {

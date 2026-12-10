@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { fetchMe, logout as logoutApi } from '../api/auth.js'
+import { fetchMe, logout as logoutApi } from '../api/authApi.js'
 import { onSessionExpired } from '../api/client.js'
 
 const AuthContext = createContext(null)

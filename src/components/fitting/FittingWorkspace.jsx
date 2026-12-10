@@ -1,0 +1,186 @@
+import { useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Empty } from '../common/Empty.jsx'
+import { FittingBuyBox } from './FittingBuyBox.jsx'
+import { FittingProgress } from './FittingProgress.jsx'
+import { OutfitDetails } from './OutfitDetails.jsx'
+import { OutfitItem } from './OutfitItem.jsx'
+import { SlotDialog } from './SlotDialog.jsx'
+import { FITTING_MAX_ITEMS, fittingSlots, outfitText, parseOutfit, slotOf } from '../../data/fittingSlots.js'
+import { sampleAccountSummary } from '../../data/sampleAccount.js'
+import {
+  checkPhoto, FITTING_DAILY_LIMIT, fittingErrors, fittingResult, getPhoto, requestFitting, setPhoto,
+} from '../../data/sampleFitting.js'
+import { won } from '../../utils/format.js'
+
+const guide = [
+  '머리부터 발끝까지 전신이 나온 정면 사진',
+  '한 사람만, 팔이 몸을 가리지 않게',
+  '밝고 단순한 배경, 몸에 붙는 옷이면 더 정확해요',
+]
+
+export function FittingWorkspace({ outfit }) {
+  const navigate = useNavigate()
+  // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
+  const fittingType = useLocation().state?.fittingType
+  const pickerTo = fittingType ? `/fitting?type=${encodeURIComponent(fittingType)}` : '/fitting'
+  const [pickingSlot, setPickingSlot] = useState(null)
+  const [photo, setPhotoState] = useState(getPhoto)
+  const [photoError, setPhotoError] = useState('')
+  const [stage, setStage] = useState('input') // input → running → done | failed
+  const [requestKey, setRequestKey] = useState(null)
+  const [error, setError] = useState('')
+  const [result, setResult] = useState(null)
+  const fileRef = useRef(null)
+  const detailsRef = useRef(null)
+
+  if (outfit.length === 0) {
+    return (
+      <div className="cart-page">
+        <Empty title="가상 피팅을 할 수 없는 상품이에요" desc="피팅용 이미지가 준비된 옷만 입어 볼 수 있어요.">
+          <Link className="btn secondary" to={pickerTo}>입어 볼 옷 고르기</Link>
+        </Empty>
+      </div>
+    )
+  }
+
+  const handlePickPhoto = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // 같은 파일을 다시 골라도 반응하게
+    if (!file) return
+    const problem = checkPhoto(file)
+    if (problem) { setPhotoError(problem); return }
+    setPhotoError('')
+    setPhotoState(setPhoto(file))
+    if (stage === 'failed') setStage('input')
+  }
+  const handleStart = async () => {
+    if (!photo) { setPhotoError('전신 사진을 먼저 골라 주세요.'); fileRef.current?.focus(); return }
+    setError('')
+    setStage('running')
+    try {
+      // 같은 색상이면 어떤 사이즈든 같은 피팅 이미지를 쓰므로 옷마다 첫 옵션을 보낸다
+      const { requestKey: key } = await requestFitting({ optionIds: outfit.map((p) => p.options[0].optionId) })
+      setRequestKey(key)
+    } catch (err) {
+      setError(fittingErrors[err.code] ?? fittingErrors.MODEL_FAILED)
+      setStage('failed')
+    }
+  }
+  const handleFinish = async ({ status, errorCode }) => {
+    if (status === 'FAILED') { setError(fittingErrors[errorCode] ?? fittingErrors.MODEL_FAILED); setStage('failed'); return }
+    try {
+      setResult(await fittingResult(requestKey))
+      setStage('done')
+    } catch {
+      setError('결과를 이미 받았거나 지워졌어요. 다시 요청해 주세요.'); setStage('failed')
+    }
+  }
+  const remaining = sampleAccountSummary.fittingRemaining
+  const step = stage === 'done' ? 3 : 2
+  const worn = outfit.length === 1 ? outfit[0].name : `${outfit.length}벌 함께`
+  const editable = stage !== 'running'
+  const emptySlots = outfit.length < FITTING_MAX_ITEMS ? fittingSlots.filter((s) => !outfit.some((p) => slotOf(p.type) === s)) : []
+  // 옷이 바뀌면 주소가 바뀌고 화면이 사진 올리기 단계로 돌아간다. 고른 사진은 남는다.
+  const change = (products) => navigate(`/fitting/${outfitText(products)}`, { replace: true, preventScrollReset: true, state: { fittingType } })
+  const remove = (p) => change(outfit.filter((x) => x.id !== p.id))
+  const handleWear = (p) => change(parseOutfit(outfitText([...outfit, p])))
+
+  return (
+    <div className="cart-page fit-page">
+      <header className="cart-head">
+        <div>
+          <p className="eyebrow">Virtual Fitting</p>
+          <h1>{stage === 'done' ? '입어 본 모습' : '가상 피팅'}</h1>
+        </div>
+        <p className="fit-quota">오늘 남은 가상 피팅 <strong>{remaining}</strong>/{FITTING_DAILY_LIMIT}회</p>
+      </header>
+
+      <ol className="fit-flow" aria-label="이용 순서">
+        <li className="is-done"><span>1</span>옷 고르기</li>
+        <li className={step === 2 ? 'is-now' : 'is-done'}><span>2</span>전신 사진 올리기</li>
+        <li className={step === 3 ? 'is-now' : ''}><span>3</span>착용 모습 확인</li>
+      </ol>
+
+      <div className="fit-layout">
+        <aside className="fit-outfit" aria-label="입어 볼 옷">
+          <div className="fit-outfit-head">
+            <h2>{stage === 'done' ? '입어 본 옷' : '입어 볼 옷'} <span>{outfit.length}벌</span></h2>
+            <button type="button" className="link" onClick={() => detailsRef.current?.scrollIntoView({ behavior: 'smooth' })}>상세 정보 {outfit.length > 1 ? '비교' : '보기'} ↓</button>
+          </div>
+          {editable && emptySlots.length > 0 && (
+            <div className="fit-add">
+              <p>{stage === 'done' ? '다른 옷도 더해서 다시 입어 볼까요?' : '함께 입어 볼 옷이 있나요? (선택)'}</p>
+              <div>{emptySlots.map((s) => <button key={s.key} type="button" onClick={() => setPickingSlot(s)}>+ {s.label} 추가</button>)}</div>
+            </div>
+          )}
+          <ul>
+            {outfit.map((p) => (
+              <OutfitItem key={p.id} product={p}
+                onSwap={editable ? () => setPickingSlot(slotOf(p.type)) : undefined}
+                onRemove={outfit.length > 1 && stage !== 'done' ? () => remove(p) : undefined} />
+            ))}
+          </ul>
+          {outfit.length > 1 && <p className="fit-outfit-total">합계 <strong>{won(outfit.reduce((sum, p) => sum + p.price, 0))}</strong></p>}
+        </aside>
+        {pickingSlot && (
+          <SlotDialog slot={pickingSlot} current={outfit.find((p) => slotOf(p.type) === pickingSlot)} hasResult={stage === 'done'}
+            onPick={handleWear} onClose={() => setPickingSlot(null)} />
+        )}
+
+        <section className="fit-main" aria-live="polite">
+          {stage === 'done' && result ? (
+            <>
+              <div className="fit-compare">
+                <figure><img src={photo.url} alt="내가 올린 원본 사진" /><figcaption>원본</figcaption></figure>
+                <figure><img src={result.imageUrl} style={{ objectPosition: result.position }} alt={`${outfit.map((p) => p.name).join(', ')} 착용 모습`} /><figcaption>{worn} 착용</figcaption></figure>
+              </div>
+              <p className="notice">AI가 만든 이미지라 실제 착용감·사이즈·색감과 다를 수 있어요. 사이즈는 아래 상세 정보의 실측표를 확인해 주세요.</p>
+              <p className="muted fit-once">결과는 이 화면에서 한 번만 보여 드리고 서버에서는 바로 지워요. 새로고침하거나 나가면 다시 요청해야 해요.</p>
+              <FittingBuyBox products={outfit} />
+              <div className="fit-after-links"><Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link></div>
+            </>
+          ) : (
+            <>
+              <div className="fit-photo">
+                <label className={`fit-drop${photo ? ' has-photo' : ''}${photoError ? ' has-error' : ''}`}>
+                  <input ref={fileRef} type="file" className="sr" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    disabled={stage === 'running'} onChange={handlePickPhoto} aria-describedby="fit-photo-help" />
+                  {photo
+                    ? <img src={photo.url} alt="고른 전신 사진 미리보기" />
+                    : <span className="fit-drop-empty"><strong>전신 사진 고르기</strong><span>JPG·PNG·WEBP, 10MB 이하</span></span>}
+                </label>
+                <div className="fit-guide">
+                  <h3>이런 사진이 잘 나와요</h3>
+                  <ul>{guide.map((g) => <li key={g}>{g}</li>)}</ul>
+                  <p id="fit-photo-help" className={photoError ? 'field-error' : 'muted'} role={photoError ? 'alert' : undefined}>
+                    {photoError || '사진은 요청할 때만 보내고, 결과를 받으면 서버에서 바로 지워요.'}
+                  </p>
+                  {photo && stage !== 'running' && (
+                    <button type="button" className="link" onClick={() => fileRef.current?.click()}>다른 사진으로 바꾸기</button>
+                  )}
+                </div>
+              </div>
+
+              {stage === 'running' && requestKey && <FittingProgress requestKey={requestKey} onDone={handleFinish} />}
+              {stage === 'failed' && (
+                <div className="notice notice-error fit-error" role="alert">
+                  <p>{error}</p>
+                </div>
+              )}
+
+              <div className="fit-actions">
+                <button type="button" className="btn fit-start" disabled={stage === 'running' || remaining <= 0} onClick={handleStart}>
+                  {stage === 'running' ? '만드는 중…' : stage === 'failed' ? '다시 시도' : '가상 피팅 시작'}
+                </button>
+                <p className="muted">{remaining <= 0 ? fittingErrors.LIMIT : '성공했을 때만 횟수 1회를 써요. 처리 중에는 다른 가상 체험을 요청할 수 없어요.'}</p>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      <OutfitDetails products={outfit} sectionRef={detailsRef} />
+    </div>
+  )
+}

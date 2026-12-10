@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import MyHead from '../../components/MyHead.jsx'
-import OrderRow from '../../components/OrderRow.jsx'
-import { Empty } from '../../components/ui.jsx'
+import { Empty } from '../../components/common/Empty.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
+import { OrderRow } from '../../components/order/OrderRow.jsx'
 import { orderStatusLabel, sampleOrders } from '../../data/sampleMyPage.js'
 
 // S-07 주문 내역 (F-MYP-03). 본인 주문을 최신순으로, 상태로 거를 수 있다. API 연결 전 샘플 데이터.

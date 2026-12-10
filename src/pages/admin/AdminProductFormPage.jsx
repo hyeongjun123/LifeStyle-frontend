@@ -1,22 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import FormField from '../../components/FormField.jsx'
-import MyHead from '../../components/MyHead.jsx'
+import { ProductImageManager } from '../../components/admin/ProductImageManager.jsx'
+import { FormField } from '../../components/common/FormField.jsx'
+import { MyHead } from '../../components/common/MyHead.jsx'
 import {
-  categoryLabel, colorOptions, findAdminProduct, groupsFor, MAX_DETAIL_IMAGES, saveAdminProduct, sizesForType, typeOptions,
+  categoryLabel, colorOptions, findAdminProduct, groupsFor, saveAdminProduct, sizesForType, typeOptions,
 } from '../../data/sampleAdmin.js'
+import { IMAGE_MAX, IMAGE_TYPES } from '../../utils/imageFile.js'
+import { createRowKey } from '../../utils/rowKey.js'
 
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
 // 첫 번째 사진이 대표 사진이다(사용자 결정). 태그는 개수 제한·필수 분류 없이 고른다.
 // API: POST /api/admin/products · PUT /api/admin/products/{id} · POST /api/admin/products/{id}/images
-let nextKey = 1
-const key = () => `k${nextKey++}`
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-const IMAGE_MAX = 10 * 1024 * 1024
-
 const blankOption = (category) => (category === 'clothes'
-  ? { key: key(), size: '', extraPrice: 0, stock: 0 }
-  : { key: key(), name: '기본', widthMm: '', depthMm: '', heightMm: '', extraPrice: 0, stock: 0 })
+  ? { key: createRowKey(), size: '', extraPrice: 0, stock: 0 }
+  : { key: createRowKey(), name: '기본', widthMm: '', depthMm: '', heightMm: '', extraPrice: 0, stock: 0 })
 const blank = (category = 'clothes') => ({
   category, type: typeOptions[category][0], name: '', brand: 'FORM & ROOM', price: '', color: '', description: '',
   materials: [{ name: '', ratio: '' }], tagIds: [], options: [blankOption(category)], images: [], fittingImage: null,
@@ -52,45 +50,6 @@ function validate(v) {
   return e
 }
 
-function ImageManager({ images, onChange, onPreview, onRelease, error }) {
-  const inputRef = useRef(null)
-  const [note, setNote] = useState('')
-  const add = (e) => {
-    const files = [...e.target.files]
-    e.target.value = ''
-    const ok = files.filter((f) => IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX)
-    const room = MAX_DETAIL_IMAGES + 1 - images.length
-    setNote(ok.length < files.length ? 'JPG·PNG·WEBP, 10MB 이하 사진만 올렸어요.' : ok.length > room ? `사진은 대표 1장 + 상세 ${MAX_DETAIL_IMAGES}장까지예요.` : '')
-    onChange([...images, ...ok.slice(0, room).map((f) => ({ key: key(), url: onPreview(f), isNew: true }))])
-  }
-  const move = (i, d) => { const next = [...images]; [next[i], next[i + d]] = [next[i + d], next[i]]; onChange(next) }
-  return (
-    <div className="admin-images">
-      <ol className="admin-image-list">
-        {images.map((img, i) => (
-          <li key={img.key} className={i === 0 ? 'is-main' : ''}>
-            <img src={img.url} alt={i === 0 ? '대표 사진' : `상세 사진 ${i}`} />
-            <span className="admin-image-badge">{i === 0 ? '대표' : `상세 ${i}`}</span>
-            <div className="admin-image-tools">
-              <button type="button" aria-label="앞으로" disabled={i === 0} onClick={() => move(i, -1)}>←</button>
-              {i > 0 && <button type="button" className="admin-image-main" onClick={() => onChange([img, ...images.filter((x) => x !== img)])}>대표로</button>}
-              <button type="button" aria-label="뒤로" disabled={i === images.length - 1} onClick={() => move(i, 1)}>→</button>
-              <button type="button" aria-label="삭제" onClick={() => { onRelease(img); onChange(images.filter((x) => x !== img)) }}>×</button>
-            </div>
-          </li>
-        ))}
-        {images.length <= MAX_DETAIL_IMAGES && (
-          <li className="admin-image-add">
-            <button type="button" onClick={() => inputRef.current.click()}><strong>+</strong>사진 추가</button>
-          </li>
-        )}
-      </ol>
-      <input ref={inputRef} type="file" className="sr" multiple accept="image/jpeg,image/png,image/webp" onChange={add} tabIndex={-1} />
-      <p className={error ? 'field-error' : 'field-hint'}>{error || note || `첫 번째 사진이 대표 사진으로 상품 카드에 나와요. 상세 사진은 ${MAX_DETAIL_IMAGES}장까지, 화살표로 순서를 바꿔요.`}</p>
-    </div>
-  )
-}
-
 export default function AdminProductFormPage() {
   const { productId } = useParams()
   const navigate = useNavigate()
@@ -106,8 +65,8 @@ export default function AdminProductFormPage() {
     const urls = previews.current
     return () => urls.forEach((url) => URL.revokeObjectURL(url))
   }, [])
-  const preview = (file) => { const url = URL.createObjectURL(file); previews.current.add(url); return url }
-  const release = (image) => { if (image && previews.current.delete(image.url)) URL.revokeObjectURL(image.url) }
+  const handlePreview = (file) => { const url = URL.createObjectURL(file); previews.current.add(url); return url }
+  const handleRelease = (image) => { if (image && previews.current.delete(image.url)) URL.revokeObjectURL(image.url) }
 
   if (productId && !original) {
     return (
@@ -124,7 +83,7 @@ export default function AdminProductFormPage() {
   const toggleTag = (tagId) => set('tagIds', v.tagIds.includes(tagId) ? v.tagIds.filter((t) => t !== tagId) : [...v.tagIds, tagId])
   const sizes = sizesForType(v.type)
 
-  const submit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
     const found = validate(v)
     setErrors(found)
@@ -141,7 +100,7 @@ export default function AdminProductFormPage() {
   }
 
   return (
-    <form className="my-sub admin-page admin-form" onSubmit={submit} noValidate>
+    <form className="my-sub admin-page admin-form" onSubmit={handleSubmit} noValidate>
       <MyHead eyebrow="Products" title={original ? '상품 수정' : '상품 등록'} desc={original ? original.name : '쇼핑 화면과 AI 검색에 쓰이는 정보예요.'}>
         <Link className="link" to="/admin/products">← 상품 목록</Link>
       </MyHead>
@@ -252,7 +211,7 @@ export default function AdminProductFormPage() {
 
       <section className="admin-section" aria-labelledby="ap-img">
         <h2 id="ap-img">상품 사진</h2>
-        <div id="ap-images" tabIndex={-1}><ImageManager images={v.images} onPreview={preview} onRelease={release} error={errors.images} onChange={(imgs) => set('images', imgs)} /></div>
+        <div id="ap-images" tabIndex={-1}><ProductImageManager images={v.images} onPreview={handlePreview} onRelease={handleRelease} error={errors.images} onChange={(imgs) => set('images', imgs)} /></div>
         {clothes && (
           <div className="admin-fitting">
             <h3>가상 피팅용 이미지 <span className="muted">· 정면·단색 배경, 색상당 1장</span></h3>
@@ -261,11 +220,11 @@ export default function AdminProductFormPage() {
               <div>
                 <p className="field-hint">{v.fittingImage ? '이 이미지가 있어 가상 피팅에 나와요.' : '이미지를 올리면 가상 피팅을 자동으로 켜요.'}</p>
                 <button type="button" className="btn secondary" onClick={() => fittingRef.current.click()}>{v.fittingImage ? '바꾸기' : '올리기'}</button>
-                {v.fittingImage && <button type="button" className="link admin-danger" onClick={() => { release(v.fittingImage); set('fittingImage', null) }}>삭제(피팅 끄기)</button>}
+                {v.fittingImage && <button type="button" className="link admin-danger" onClick={() => { handleRelease(v.fittingImage); set('fittingImage', null) }}>삭제(피팅 끄기)</button>}
               </div>
             </div>
             <input ref={fittingRef} type="file" className="sr" tabIndex={-1} accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX) { release(v.fittingImage); set('fittingImage', { key: key(), url: preview(f) }) } }} />
+              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && IMAGE_TYPES.includes(f.type) && f.size <= IMAGE_MAX) { handleRelease(v.fittingImage); set('fittingImage', { key: createRowKey(), url: handlePreview(f) }) } }} />
           </div>
         )}
       </section>
