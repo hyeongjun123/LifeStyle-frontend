@@ -45,3 +45,36 @@ function toProduct(d) {
 export async function fetchProduct(productId, options) {
   return toProduct(await api.get(`/products/${productId}`, options))
 }
+
+// 카테고리는 거의 바뀌지 않으므로 한 번만 불러온다 (실패하면 다음에 다시 시도)
+let categoriesRequest = null
+function fetchCategories() {
+  categoriesRequest ??= api.get('/categories').catch((error) => { categoriesRequest = null; throw error })
+  return categoriesRequest
+}
+const rootTypes = { clothes: 'CLOTHING', furniture: 'FURNITURE' }
+
+/**
+ * F-PRD-02~06 상품 목록·검색·필터·정렬.
+ * category는 all | clothes | furniture, type은 하위 카테고리 이름(셔츠, 소파 …). 나머지는 API 쿼리와 같은 이름이다.
+ * 판매 중지·삭제 상품은 서버가 뺀다.
+ */
+export async function fetchProducts({ category, type, ...conditions }, options) {
+  const roots = await fetchCategories()
+  const shown = category === 'all' ? roots : roots.filter((c) => c.categoryType === rootTypes[category])
+  const children = shown.flatMap((c) => c.children)
+  const categoryId = children.find((c) => c.categoryName === type)?.categoryId ?? (category === 'all' ? null : shown[0]?.categoryId)
+  const typeNames = new Map(roots.flatMap((c) => [c, ...c.children]).map((c) => [c.categoryId, c.categoryName]))
+
+  const result = await api.get('/products', { ...options, params: { ...conditions, categoryId } })
+  return {
+    items: result.items.map((p) => ({
+      id: p.productId, name: p.productName, type: typeNames.get(p.categoryId) ?? '', price: p.basePrice,
+      imageUrl: p.mainImageUrl, rating: p.averageRating, reviewCount: p.reviewCount, soldOut: p.soldOut,
+      tags: p.tags ?? [], // 목록 응답에 태그가 추가되면 카드에 나온다
+    })),
+    total: result.totalElements,
+    totalPages: result.totalPages,
+    types: children.map((c) => c.categoryName),
+  }
+}

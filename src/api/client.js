@@ -25,6 +25,9 @@ export class ApiError extends Error {
   }
 }
 
+/** 개발 중 백엔드가 꺼져 있는지 (502 = 개발 서버 프록시가 백엔드에 연결하지 못함). 배포본에서는 항상 false */
+export const isBackendOff = (error) => import.meta.env.DEV && (error.status === 0 || error.status === 502)
+
 function readCookie(name) {
   const found = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`))
   return found ? decodeURIComponent(found.slice(name.length + 1)) : null

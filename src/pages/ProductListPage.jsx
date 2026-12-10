@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { isBackendOff } from '../api/client.js'
+import { fetchProducts } from '../api/products.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import { Empty } from '../components/ui.jsx'
 import { sampleWishIds } from '../data/sampleMyPage.js'
-import { getSampleDetail } from '../data/sampleProductDetail.js'
-import { categoryName, sampleProducts, subCategories } from '../data/sampleProducts.js'
+import { sampleProductList } from '../data/sampleProductList.js'
+import { categoryName, findSample, sampleProducts } from '../data/sampleProducts.js'
 
 // C-01 의류 목록 / F-01 가구 목록 / S-02 검색 결과 (F-PRD-03 목록 · 04 검색 · 05 필터 · 06 정렬, F-WIS-01·03 찜).
-// 조건은 모두 주소(쿼리스트링)에 담아 뒤로 가기·새로고침에도 유지한다. API: GET /api/products?categoryId&keyword&...&sort
-// 샘플 상품은 배열 앞쪽이 최신이다.
+// 조건은 모두 주소(쿼리스트링)에 담아 뒤로 가기·새로고침에도 유지한다. API: GET /api/products, /api/categories
+// 목록 API가 종류·색상을 하나씩만 받으므로 하나만 고를 수 있다. 찜은 아직 샘플이다.
 const sorts = [
   { value: 'latest', label: '최신순' },
   { value: 'rating', label: '평점순' },
@@ -22,29 +24,47 @@ const ranges = {
   depth: { label: '깊이', unit: 'mm', min: 'minDepth', max: 'maxDepth' },
   height: { label: '높이', unit: 'mm', min: 'minHeight', max: 'maxHeight' },
 }
-const list = (params, key) => (params.get(key) ? params.get(key).split(',') : [])
-const num = (params, key) => (params.get(key) === null || params.get(key) === '' ? null : Number(params.get(key)))
+const PAGE_SIZE = 24
+const rangeKeys = Object.values(ranges).flatMap((r) => [r.min, r.max])
+// 사이즈·소재·태그 필터는 선택지 API(GET /api/filters)와 목록 API의 태그 조건이 준비되면 넣는다
+const filterKeys = ['type', 'color', ...rangeKeys]
+// 색상 이름도 /api/filters가 생기기 전까지는 샘플 상품에 있는 이름(= DB 더미 색상)을 쓴다
+const colorNames = (category) => [...new Set(sampleProducts.filter((p) => category === 'all' || p.category === category).map((p) => p.color))]
 
-// 상세 데이터까지 합친 검색 대상 (실제로는 서버가 처리). 관리자 수정이 바로 보이게 그릴 때마다 만든다.
-const catalog = () => sampleProducts.filter((p) => !p.hidden).map((p, order) => {
-  const d = getSampleDetail(p.id)
-  return {
-    ...p, order, brand: d.brand,
-    materials: d.materials.map(([name]) => name),
-    sizes: p.category === 'clothes' ? d.options.map((o) => o.size) : [],
-    dims: p.category === 'furniture' ? d.options : [],
-  }
-})
-const uniq = (arr) => [...new Set(arr)]
+// 주소에 담긴 조건으로 목록을 불러온다. 조건이 바뀌면 새 결과가 올 때까지 이전 목록을 흐리게 남겨 둔다.
+function useProductList(query) {
+  const key = JSON.stringify(query)
+  const [state, setState] = useState({ key: null })
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    const conditions = JSON.parse(key)
+    fetchProducts(conditions, { signal: controller.signal })
+      .then((data) => { if (!controller.signal.aborted) setState({ key, data }) })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        if (isBackendOff(error)) setState({ key, data: sampleProductList(conditions), offline: true })
+        else setState({ key, error })
+      })
+    return () => controller.abort()
+  }, [key, attempt])
+  return { ...state, loading: state.key !== key, retry: () => { setState({ key: null }); setAttempt((n) => n + 1) } }
+}
 
-function search(items, keyword) {
-  const q = keyword.trim().toLowerCase()
-  if (!q) return items
-  // 카테고리·종류 이름이 그대로 맞으면 그 상품을 먼저, 이름·브랜드·태그 부분 일치는 뒤에 (중복 제거)
-  const exact = items.filter((p) => [categoryName[p.category], p.type].some((v) => v.toLowerCase() === q))
-  const partial = items.filter((p) => !exact.includes(p) &&
-    [p.name, p.brand, p.type, categoryName[p.category], ...p.tags].some((v) => v.toLowerCase().includes(q)))
-  return [...exact, ...partial]
+function Pager({ page, totalPages, linkTo }) {
+  if (totalPages <= 1) return null
+  const first = Math.max(1, Math.min(page - 2, totalPages - 4))
+  const pages = Array.from({ length: Math.min(5, totalPages) }, (_, i) => first + i)
+  const go = (n, label, text) => (
+    <Link key={label} to={linkTo(n)} aria-label={label} aria-current={n === page ? 'page' : undefined} onClick={() => window.scrollTo(0, 0)}>{text}</Link>
+  )
+  return (
+    <nav className="pager" aria-label="페이지">
+      {page > 1 && go(page - 1, '이전 페이지', '←')}
+      {pages.map((n) => go(n, `${n}페이지`, n))}
+      {page < totalPages && go(page + 1, '다음 페이지', '→')}
+    </nav>
+  )
 }
 
 function RangeFilter({ kind, params, onApply }) {
@@ -54,6 +74,7 @@ function RangeFilter({ kind, params, onApply }) {
   const [error, setError] = useState('')
   const apply = (e) => {
     e.preventDefault()
+    if ([min, max].some((v) => v !== '' && !/^\d{1,9}$/.test(v))) { setError('0 이상의 숫자로 입력해 주세요.'); return }
     if (min !== '' && max !== '' && Number(min) > Number(max)) { setError('최소값이 최대값보다 클 수 없어요.'); return }
     setError('')
     onApply({ [r.min]: min, [r.max]: max })
@@ -92,12 +113,6 @@ function ChipGroup({ title, name, options, selected, onToggle }) {
 
 export default function ProductListPage() {
   const { category = 'all' } = useParams()
-  const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { isMember } = useAuth()
-  const [wished, setWished] = useState(() => new Set(sampleWishIds))
-
   if (!categoryName[category]) {
     return (
       <div className="cart-page">
@@ -108,57 +123,33 @@ export default function ProductListPage() {
     )
   }
 
+  return <ProductList category={category} />
+}
+
+function ProductList({ category }) {
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { isMember } = useAuth()
+  const [wished, setWished] = useState(() => new Set(sampleWishIds.map((id) => findSample(id)?.productNo)))
+
   const keyword = params.get('keyword') ?? ''
   const sort = sorts.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'latest'
-  const inCategory = catalog().filter((p) => category === 'all' || p.category === category)
-  const showClothes = category !== 'furniture'
+  const page = /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1
+  const { data, offline, error, loading, retry } = useProductList({
+    category, keyword, sort, page, size: PAGE_SIZE,
+    ...Object.fromEntries(filterKeys.map((k) => [k, params.get(k) ?? ''])),
+  })
 
-  // 선택지는 지금 카테고리의 상품에서 뽑는다
-  // 종류는 상품이 없어도 DB 하위 카테고리를 모두 보여 준다
-  const typeOptions = (category === 'all' ? [...subCategories.clothes, ...subCategories.furniture] : subCategories[category]).map((c) => c.name)
-  const colorOptions = uniq(inCategory.map((p) => p.color))
-  const materialOptions = uniq(inCategory.flatMap((p) => p.materials))
-  const sizeOptions = uniq(inCategory.flatMap((p) => p.sizes))
-  const tagOptions = uniq(inCategory.flatMap((p) => p.tags))
-
-  const sel = { type: list(params, 'type'), color: list(params, 'color'), material: list(params, 'material'), size: list(params, 'size'), tag: list(params, 'tag') }
-  const between = (v, lo, hi) => (lo === null || v >= lo) && (hi === null || v <= hi)
-  const dimOk = (p) => {
-    const keys = ['width', 'depth', 'height']
-    if (keys.every((k) => num(params, ranges[k].min) === null && num(params, ranges[k].max) === null)) return true
-    if (p.category !== 'furniture') return false
-    // 옵션 중 하나라도 모든 치수 범위에 들어오면 통과
-    return p.dims.some((o) => keys.every((k) => between(o[`${k}Mm`], num(params, ranges[k].min), num(params, ranges[k].max))))
-  }
-
-  let items = search(inCategory, keyword).filter((p) =>
-    (!sel.type.length || sel.type.includes(p.type)) &&
-    (!sel.color.length || sel.color.includes(p.color)) &&
-    (!sel.material.length || p.materials.some((m) => sel.material.includes(m))) &&
-    (!sel.size.length || p.sizes.some((s) => sel.size.includes(s))) &&
-    (!sel.tag.length || p.tags.some((t) => sel.tag.includes(t))) &&
-    between(p.price, num(params, 'minPrice'), num(params, 'maxPrice')) &&
-    dimOk(p))
-  if (!keyword || sort !== 'latest') {
-    const by = {
-      latest: (a, b) => a.order - b.order,
-      rating: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.order - b.order,
-      priceAsc: (a, b) => a.price - b.price || a.order - b.order,
-      priceDesc: (a, b) => b.price - a.price || a.order - b.order,
-    }[sort]
-    items = [...items].sort(by)
-  }
-
-  const update = (changes) => {
+  const nextParams = (changes) => {
     const next = new URLSearchParams(params)
-    Object.entries(changes).forEach(([k, v]) => (v === '' || v === null || v === undefined ? next.delete(k) : next.set(k, v)))
-    setParams(next)
+    next.delete('page') // 조건이 바뀌면 첫 페이지부터
+    Object.entries(changes).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)))
+    return next
   }
-  const toggleIn = (key) => (value) => {
-    const cur = list(params, key)
-    update({ [key]: (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]).join(',') })
-  }
-  const filterKeys = ['type', 'color', 'material', 'size', 'tag', ...Object.values(ranges).flatMap((r) => [r.min, r.max])]
+  const update = (changes) => setParams(nextParams(changes))
+  const toggle = (key) => (value) => update({ [key]: params.get(key) === value ? '' : value })
+  const selected = (key) => (params.get(key) ? [params.get(key)] : [])
   const activeCount = filterKeys.filter((k) => params.get(k)).length
   const reset = () => setParams(keyword ? { keyword } : {})
   const toggleWish = (product) => {
@@ -170,6 +161,7 @@ export default function ProductListPage() {
 
   return (
     <div className="cart-page list-page">
+      {offline && <p className="notice">백엔드가 꺼져 있어서 샘플 상품을 보여 드려요. (개발할 때만 보이는 안내)</p>}
       <header className="cart-head list-head">
         <div>
           <p className="eyebrow">{keyword ? 'Search' : { all: 'All Products', clothes: 'Clothing', furniture: 'Furniture' }[category]}</p>
@@ -189,15 +181,12 @@ export default function ProductListPage() {
             <h2>필터{activeCount > 0 && <span className="count-dot">{activeCount}</span>}</h2>
             <button type="button" className="link" disabled={!activeCount} onClick={reset}>초기화</button>
           </div>
-          <ChipGroup title="종류" name="type" options={typeOptions} selected={sel.type} onToggle={toggleIn('type')} />
+          <ChipGroup title="종류" name="type" options={data?.types ?? []} selected={selected('type')} onToggle={toggle('type')} />
           <fieldset className="filter-group">
             <legend>가격 (원)</legend>
             <RangeFilter key={`price-${params.get('minPrice')}-${params.get('maxPrice')}`} kind="price" params={params} onApply={update} />
           </fieldset>
-          <ChipGroup title="색상" name="color" options={colorOptions} selected={sel.color} onToggle={toggleIn('color')} />
-          {showClothes && <ChipGroup title="사이즈" name="size" options={sizeOptions} selected={sel.size} onToggle={toggleIn('size')} />}
-          <ChipGroup title="소재" name="material" options={materialOptions} selected={sel.material} onToggle={toggleIn('material')} />
-          <ChipGroup title="태그" name="tag" options={tagOptions} selected={sel.tag} onToggle={toggleIn('tag')} />
+          <ChipGroup title="색상" name="color" options={colorNames(category)} selected={selected('color')} onToggle={toggle('color')} />
           {category === 'furniture' && ['width', 'depth', 'height'].map((k) => (
             <fieldset key={k} className="filter-group">
               <legend>{ranges[k].label} (mm)</legend>
@@ -208,7 +197,7 @@ export default function ProductListPage() {
 
         <section aria-label="상품 목록" className="list-main">
           <div className="list-toolbar">
-            <p className="muted" role="status">상품 {items.length}개</p>
+            <p className="muted" role="status">{data ? `상품 ${data.total}개` : loading ? '상품을 불러오는 중이에요…' : ''}</p>
             <label className="sort-select">
               <span className="sr">정렬</span>
               <select value={sort} onChange={(e) => update({ sort: e.target.value === 'latest' ? '' : e.target.value })}>
@@ -217,13 +206,29 @@ export default function ProductListPage() {
             </label>
           </div>
 
-          {items.length > 0 ? (
-            <div className="product-grid product-grid--3">
-              {items.map((p) => (
-                <ProductCard key={p.id} product={p} wished={isMember && wished.has(p.id)} onToggleWish={toggleWish} />
-              ))}
-            </div>
-          ) : (
+          {error && !loading && (
+            <Empty title="상품을 불러오지 못했어요" desc={error.status === 400 ? '필터에 넣은 값을 확인해 주세요.' : '잠시 후 다시 시도해 주세요.'}>
+              {error.status === 400
+                ? <button type="button" className="btn secondary" onClick={reset}>필터 초기화</button>
+                : <button type="button" className="btn secondary" onClick={retry}>다시 시도</button>}
+            </Empty>
+          )}
+          {data?.items.length > 0 && (
+            <>
+              <div className={`product-grid product-grid--3${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+                {data.items.map((p) => (
+                  <ProductCard key={p.id} product={p} wished={isMember && wished.has(p.id)} onToggleWish={toggleWish} />
+                ))}
+              </div>
+              <Pager page={page} totalPages={data.totalPages} linkTo={(n) => ({ search: `?${nextParams({ page: n > 1 ? String(n) : '' })}` })} />
+            </>
+          )}
+          {data?.items.length === 0 && data.total > 0 && (
+            <Empty title="없는 페이지예요" desc="첫 페이지부터 다시 볼 수 있어요.">
+              <button type="button" className="btn secondary" onClick={() => update({})}>첫 페이지로</button>
+            </Empty>
+          )}
+          {data?.total === 0 && (
             <Empty title={keyword ? `‘${keyword}’에 맞는 상품이 없어요` : '조건에 맞는 상품이 없어요'}
               desc={keyword ? '다른 말로 검색하거나, AI 검색에 원하는 분위기를 문장으로 말해 보세요.' : '필터를 줄이거나 초기화해 보세요.'}>
               <div className="actions" style={{ justifyContent: 'center' }}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { isBackendOff } from '../api/client.js'
 import { fetchProduct } from '../api/products.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { HeartIcon } from '../components/Icons.jsx'
@@ -80,9 +81,6 @@ function Reviews({ product }) {
   )
 }
 
-// 개발 중 백엔드가 꺼져 있을 때만 샘플로 대신한다 (502 = 개발 서버 프록시가 백엔드에 연결하지 못함)
-const backendOff = (error) => import.meta.env.DEV && (error.status === 0 || error.status === 502)
-
 const fromSample = (id) => {
   const d = id && getSampleDetail(id)
   return d ? { ...d, sampleId: d.id } : null
@@ -109,7 +107,7 @@ function ProductRoute({ productId }) {
       .catch((error) => {
         if (controller.signal.aborted) return
         if (error.status === 404) setState({ status: 'ready', product: null })
-        else if (backendOff(error)) setState({ status: 'ready', product: fromSample(findSampleByNo(productId)?.id), offline: true })
+        else if (isBackendOff(error)) setState({ status: 'ready', product: fromSample(findSampleByNo(productId)?.id), offline: true })
         else setState({ status: 'error' })
       })
     return () => controller.abort()
