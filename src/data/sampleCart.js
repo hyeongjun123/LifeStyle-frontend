@@ -12,9 +12,9 @@ const line = (cartItemId, productId, option, extraPrice, quantity, stock, soldOu
 })
 
 let items = [
-  line(11, 'a020', '네이비 / L', 0, 1, 8),
-  line(12, 'a007', '화이트 / M', 0, 2, 20),
-  line(13, 'f001', '오크 / 1000', 60000, 1, 2),
+  line(11, 'a020', '네이비 / L', 0, 1, 19),
+  line(12, 'a007', '화이트 / M', 0, 2, 4),
+  line(13, 'f015', '오크 / 1500', 40000, 1, 3),
   line(14, 'a011', '그레이 / L', 0, 1, 0, true),
 ]
 

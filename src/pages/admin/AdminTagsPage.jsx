@@ -9,9 +9,9 @@ import {
 // API: GET/POST /api/admin/tags · PATCH /api/admin/tags/{tagId} { tagName, enabled } → 영향받은 상품 수
 const scopes = ['clothes', 'furniture', 'common']
 const scopeDesc = {
-  clothes: '핏·소재감·상황·계절처럼 옷에만 붙는 분류예요.',
-  furniture: '공간·마감·형태처럼 가구에만 붙는 분류예요.',
-  common: '분위기·색감·디자인 특징처럼 옷과 가구 모두에 붙는 분류예요.',
+  clothes: '스타일·계절·핏·상황처럼 옷에만 붙는 분류예요.',
+  furniture: '인테리어 스타일·공간·분위기처럼 가구에만 붙는 분류예요.',
+  common: '색감·디자인 특징처럼 옷과 가구 모두에 붙는 분류예요.',
 }
 
 // 이름 바꾸기: 누르면 입력칸으로 바뀌고 Enter로 저장, Esc로 취소

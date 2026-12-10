@@ -22,7 +22,7 @@ const reviewPool = {
   ],
   furniture: [
     { author: '최*석', rating: 5, size: null, date: '2026-12-01', content: '원목 결이 사진보다 더 예뻐요. 흔들림 없이 튼튼하고 마감도 깔끔합니다.' },
-    { author: '한*결', rating: 4, size: null, date: '2026-11-22', content: '가구 배치로 거실에 먼저 놓아 보고 샀는데 크기가 예상과 같았어요. 조립은 20분 정도 걸렸어요.' },
+    { author: '한*결', rating: 4, size: null, date: '2026-11-22', content: '규격을 재 보고 샀는데 크기가 예상과 같았어요. 마감도 깔끔하고 튼튼해요.' },
     { author: '윤*재', rating: 5, size: null, date: '2026-11-15', content: '색감이 방 분위기와 잘 어울려요. 배송도 꼼꼼하게 포장돼 왔어요.' },
   ],
 }

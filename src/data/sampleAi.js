@@ -55,7 +55,7 @@ const moodWords = [
   [['운동', '러닝', '헬스'], '운동', ['운동']],
   [['따뜻', '포근', '겨울', '가을'], '따뜻한 느낌', ['따뜻한', '아늑한', '울', '가을', '겨울']],
   [['여름', '시원'], '여름', ['여름', '린넨']],
-  [['우드', '원목', '나무', '내추럴'], '원목·내추럴', ['원목', '내추럴']],
+  [['우드', '내추럴'], '우드·내추럴', ['원목', '내추럴']],
   [['미니멀', '깔끔', '심플'], '미니멀', ['미니멀', '미니멀 인테리어', '깔끔한']],
   [['쉬', '휴식', '독서', '아늑'], '아늑함', ['아늑한']],
   [['거실'], '거실', ['거실']],
@@ -63,7 +63,18 @@ const moodWords = [
   [['서재', '공부', '작업'], '서재', ['서재']],
   [['원룸', '자취'], '원룸', ['원룸']],
   [['식사', '식탁', '다이닝', '주방'], '주방·식사', ['주방']],
-  [['패브릭', '린넨', '캔버스'], '패브릭', ['패브릭', '린넨']],
+]
+// 소재 낱말 → 소재 이름(DB tblMaterial). 소재를 말하면 꼭 맞아야 하는 조건으로 본다.
+// 가구 린넨은 DB에서 '패브릭'이다. '울'은 '겨울'·'어울리는'과 헷갈리지 않게 따로 떨어진 낱말만 본다.
+const materialWords = [
+  [['원목', '나무'], '원목', ['원목']],
+  [['패브릭', '천 소재'], '패브릭', ['패브릭']],
+  [['린넨', '리넨'], '린넨', ['린넨', '패브릭']],
+  [['가죽', '레더'], '가죽', ['가죽']],
+  [['메탈', '철재', '스틸'], '철재', ['철재']],
+  [['유리'], '유리', ['유리']],
+  [['코튼', '순면'], '면', ['면']],
+  [[/(?<![가-힣])울(?![가-힣])/], '울', ['울']],
 ]
 const has = (q, words) => words.some((w) => (w instanceof RegExp ? w.test(q) : q.includes(w)))
 const manwon = (s) => Number(s.replace(/,/g, '')) * 10000
@@ -76,6 +87,8 @@ export function analyze(query) {
   const categories = [...new Set([...typeCategory, ...categoryWords.filter(([w]) => has(q, w)).map(([, c]) => c)])]
   const color = colorWords.find(([w]) => has(q, w))?.[1] ?? null
   const moods = moodWords.filter(([w]) => has(q, w)).map(([, label, tags]) => ({ label, tags }))
+
+  const materials = materialWords.filter(([w]) => has(q, w)).map(([, label, names]) => ({ label, names }))
 
   let minPrice = null
   let maxPrice = null
@@ -90,8 +103,8 @@ export function analyze(query) {
     upper && `${upper[1]}만원 ${upper[2] === '미만' || upper[2] === '아래' ? '미만' : '이하'}`].filter(Boolean).join(' · ') || null
   const maxWidth = width ? Number(width[2].replace(/,/g, '')) * (/cm|센티/.test(width[3] ?? '') ? 10 : 1) : null
 
-  const nothing = !categories.length && !types.length && !color && !moods.length && minPrice === null && maxPrice === null && maxWidth === null
-  return { outOfScope: nothing, categories, types, color, minPrice, maxPrice, priceLabel, maxWidth, moods }
+  const nothing = !categories.length && !types.length && !color && !moods.length && !materials.length && minPrice === null && maxPrice === null && maxWidth === null
+  return { outOfScope: nothing, categories, types, color, minPrice, maxPrice, priceLabel, maxWidth, moods, materials }
 }
 
 // 화면에 보여 줄 '이해한 조건' 칩
@@ -102,6 +115,7 @@ export function conditionChips(c) {
   if (c.priceLabel) chips.push(['가격', c.priceLabel])
   if (c.color) chips.push(['색상', c.color])
   if (c.maxWidth !== null) chips.push(['가로', `${c.maxWidth.toLocaleString('ko-KR')}mm 이하`])
+  c.materials.forEach((m) => chips.push(['소재', m.label]))
   c.moods.forEach((m) => chips.push(['분위기', m.label]))
   return chips
 }
@@ -121,7 +135,9 @@ function recommend(c) {
     if (c.maxPrice !== null && p.price > c.maxPrice) return
     const fit = c.maxWidth === null ? null : options.find((o) => o.widthMm !== undefined && o.widthMm <= c.maxWidth)
     if (c.maxWidth !== null && !fit) return
-    const words = [...p.tags, ...d.materials.map(([m]) => m)]
+    const productMaterials = d.materials.map(([m]) => m)
+    if (!c.materials.every((m) => m.names.some((n) => productMaterials.includes(n)))) return
+    const words = [...p.tags, ...productMaterials]
     const moodHits = c.moods.filter((m) => m.tags.some((t) => words.includes(t)))
     // 분위기만 말한 요청은 그 분위기와 맞는 상품만 (억지 추천 금지, F-AIS-11)
     if (c.moods.length && !moodHits.length && !c.types.length) return
@@ -130,15 +146,18 @@ function recommend(c) {
     if (c.minPrice !== null || c.maxPrice !== null) reasons.push(`${p.price.toLocaleString('ko-KR')}원으로 원하는 가격대에 맞아요`)
     if (c.color) reasons.push(`${p.color} 색상이에요`)
     if (fit) reasons.push(`가로 ${fit.widthMm.toLocaleString('ko-KR')}mm라 공간 조건에 들어가요`)
+    if (c.materials.length) reasons.push(`${c.materials.map((m) => m.label).join('·')} 소재예요`)
     if (moodHits.length) {
       const tags = [...new Set(moodHits.flatMap((m) => m.tags.filter((t) => words.includes(t))))]
       reasons.push(`${tags.map((t) => `'${t}'`).join('·')} 특징이 요청한 분위기(${moodHits.map((m) => m.label).join('·')})와 맞아요`)
     }
     if (!reasons.length) reasons.push(`${p.type} 중 평점이 높은 상품이에요`)
     if (p.reviewCount >= 10) reasons.push(`리뷰 ${p.reviewCount}개, 평균 ${p.rating.toFixed(1)}점이에요`)
-    picked.push({ product: p, order, score: moodHits.length * 10 + (p.rating ?? 0), reason: reasons.join('. ') + '.' })
+    picked.push({ product: p, order, moodCount: moodHits.length, score: moodHits.length * 10 + (p.rating ?? 0), reason: reasons.join('. ') + '.' })
   })
-  return picked.sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i }))
+  // 분위기가 맞는 상품이 하나라도 있으면 안 맞는 상품은 빼고 추천한다
+  const matched = picked.some((r) => r.moodCount) ? picked.filter((r) => r.moodCount) : picked
+  return matched.sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i }))
 }
 
 // 검색 세션: 같은 문장은 다시 계산하지 않고 횟수도 쓰지 않는다 (F-COM-04 결과 재사용)
