@@ -77,6 +77,15 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 }
 .icon-button:hover { color: var(--brass); background: var(--surface); text-decoration: none; }
 .icon-button[aria-expanded="true"] { color: var(--brass); }
+.admin-link {
+  margin-right: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  font-size: .86rem;
+  white-space: nowrap;
+  transition: color .2s ease, border-color .2s ease;
+}
+.admin-link:hover { border-color: var(--brass); color: var(--brass); text-decoration: none; }
 
 .account-menu { position: relative; }
 .account-panel {

@@ -6,9 +6,9 @@ import { totalQuantity, useSampleCart } from '../data/sampleCart.js'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
-// 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃(관리자는 관리자 메뉴 추가).
+// 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
 // 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
-function AccountMenu({ me, isMember, isAdmin, logout, summary }) {
+function AccountMenu({ me, isMember, logout, summary }) {
   const location = useLocation()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -41,7 +41,6 @@ function AccountMenu({ me, isMember, isAdmin, logout, summary }) {
                 <li><Link to="/orders" onClick={done}>주문·배송 조회
                   {summary.activeOrders > 0 && <span className="count"><span className="sr">진행 중 </span>{summary.activeOrders}<span className="sr">건</span></span>}</Link></li>
                 <li><Link to="/wishlist" onClick={done}>찜 목록<span className="count muted-count"><span className="sr">, </span>{summary.wishCount}<span className="sr">개</span></span></Link></li>
-                {isAdmin && <li><Link to="/admin/products" onClick={done}>관리자</Link></li>}
               </ul>
               <ul>
                 <li><button type="button" onClick={() => { done(); logout() }}>로그아웃</button></li>
@@ -88,6 +87,8 @@ function Header() {
         </nav>
         <Link className="brand" to="/">FORM &amp; ROOM</Link>
         <div className="header-tools">
+          {/* 관리자 계정에만 보인다 */}
+          {isAdmin && <Link className="admin-link" to="/admin/products">관리자 페이지</Link>}
           <button type="button" className="icon-button" aria-label={searchOpen ? '검색 닫기' : '상품 검색'}
             aria-expanded={searchOpen} aria-controls="header-search" onClick={() => setSearchOpen((v) => !v)}>
             {searchOpen ? <CloseIcon /> : <SearchIcon />}
@@ -98,7 +99,7 @@ function Header() {
             <BagIcon />
             {isMember && cartCount > 0 && <span className="cart-badge" aria-hidden="true">{cartCount > 99 ? '99+' : cartCount}</span>}
           </Link>
-          <AccountMenu me={me} isMember={isMember} isAdmin={isAdmin} logout={logout} summary={summary} />
+          <AccountMenu me={me} isMember={isMember} logout={logout} summary={summary} />
         </div>
       </div>
       {searchOpen && (
