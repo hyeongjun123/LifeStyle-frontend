@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { cartErrorMessage, changeQuantity, refreshCart, removeFromCart, useCart } from '../../cart/cartStore.js'
+import { cartErrorMessage, changeQuantity, isBuyable, refreshCart, removeFromCart, useCart } from '../../cart/cartStore.js'
 import { QuantityStepper } from '../../components/cart/QuantityStepper.jsx'
 import { Empty } from '../../components/common/Empty.jsx'
 import { totalQuantity, unitPrice } from '../../data/sampleCart.js'
@@ -12,8 +12,6 @@ import { won } from '../../utils/format.js'
 // 품절·판매 중지·재고 부족 항목은 표시하되 고를 수 없다 (재고 부족은 수량을 줄이면 고를 수 있다). 합계는 현재 단가 × 수량, 배송비는 의류·가구 모두 0원.
 // API: cartStore가 GET·PATCH·DELETE /api/cart를 부른다.
 // 주문하기 → S-05 주문서 (금액은 주문할 때 서버가 다시 확인한다).
-const isBuyable = (i) => !i.soldOut && i.quantity <= i.stock
-
 export default function CartPage() {
   usePageTitle('장바구니')
   const navigate = useNavigate()
@@ -48,7 +46,9 @@ export default function CartPage() {
   }
 
   const amount = selected.reduce((sum, i) => sum + unitPrice(i) * i.quantity, 0)
-  const handleOrder = () => navigate('/checkout', { state: { cartItemIds: selected.map((i) => i.cartItemId) } })
+  const handleOrder = () => navigate('/checkout', {
+    state: { cartItemIds: selected.map((i) => i.cartItemId), items: selected.map((i) => ({ optionId: i.optionId, quantity: i.quantity })) },
+  })
 
   if (status !== 'ready') {
     return (

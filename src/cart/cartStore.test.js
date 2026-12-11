@@ -98,7 +98,7 @@ describe('담기', () => {
     expect(calls).toContain('POST /api/cart/items {"optionId":77,"quantity":1}')
 
     name = '다른 상품' // 번호가 같아도 이름이 다르면 엉뚱한 상품을 담지 않는다
-    await expect(store.addToCart({ quantity: 1, sample: { productId: 'a050', option: '아이보리 / S' } })).rejects.toThrow('담을 수 없어요')
+    await expect(store.addToCart({ quantity: 1, sample: { productId: 'a050', option: '아이보리 / S' } })).rejects.toThrow('실제 상품과 연결되지 않아')
   })
 })
 

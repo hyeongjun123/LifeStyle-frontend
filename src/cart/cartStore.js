@@ -55,11 +55,11 @@ export function useCart() {
 }
 
 // 아직 샘플인 화면(AI 검색, 가상 피팅)의 상품을 실제 옵션 번호로 바꾼다. 이름과 옵션이 모두 같아야 같은 상품으로 본다
-async function findOptionId({ productId, option }) {
+export async function findOptionId({ productId, option }) {
   const sample = findSample(productId)
   const product = sample?.productNo ? await fetchProduct(sample.productNo) : null
   const found = product?.name === sample?.name ? product?.options.find((o) => o.label === option) : null
-  if (!found) throw new Error('실제 상품과 연결되지 않아 담을 수 없어요. 상품 화면에서 담아 주세요.')
+  if (!found) throw new Error('실제 상품과 연결되지 않아 담거나 살 수 없어요. 상품 화면에서 골라 주세요.')
   return found.optionId
 }
 
@@ -114,6 +114,9 @@ export async function removeFromCart(ids) {
   ids.forEach((id) => wanted.delete(id))
   set({ items: state.items.filter((i) => !ids.includes(i.cartItemId)) })
 }
+
+/** 주문할 수 있는 줄인지 (재고 부족은 수량을 줄이면 살 수 있다) */
+export const isBuyable = (i) => !i.soldOut && i.quantity <= i.stock
 
 /** 서버가 알려 준 이유(남은 재고 등)가 있으면 그 말을, 없으면 오류 문구를 보여 준다 */
 export const cartErrorMessage = (error) => error.errors?.[0]?.message ?? error.message

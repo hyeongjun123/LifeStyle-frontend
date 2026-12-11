@@ -4,9 +4,10 @@ import { api } from './client.js'
 const blockedLabels = { SOLD_OUT: '품절', STOPPED: '판매 중지', DELETED: '판매 종료' }
 const MAX_DELETE = 100 // 서버가 한 번에 지우는 최대 개수
 
-/** 서버의 장바구니 한 줄을 화면이 쓰는 모양으로 바꾼다 */
-const toLine = (i) => ({
+/** 서버의 장바구니 한 줄(주문서도 같은 모양)을 화면이 쓰는 모양으로 바꾼다 */
+export const toLine = (i) => ({
   cartItemId: i.cartItemId,
+  optionId: i.optionId,
   product: { id: i.productId, name: i.productName, type: i.brandName ?? '', imageUrl: i.imageUrl, price: i.basePrice },
   option: i.optionName,
   extraPrice: i.priceAdjustment,

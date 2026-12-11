@@ -66,9 +66,8 @@ export function ProductDetail({ product, offline }) {
   }
   const handleBuyNow = () => {
     if (!checkReady()) return
-    if (!product.sampleId) { setMessage('이 상품은 아직 바로 살 수 없어요. 주문서가 실제 상품과 연결되면 쓸 수 있어요.'); return }
     // 바로 구매는 장바구니를 바꾸지 않고 같은 주문서로 간다 (path DIRECT)
-    navigate('/checkout', { state: { direct: [{ ...sampleLine(), quantity }] } })
+    navigate('/checkout', { state: { direct: [{ ...sampleLine(), optionId: option.optionId, quantity }] } })
   }
   const handleToggleWish = () => { if (!isMember) { requireLogin(); return } setWished((w) => !w) }
 
