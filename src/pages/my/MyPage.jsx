@@ -1,28 +1,31 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { fetchAddresses } from '../../api/addressApi.js'
+import { fetchMyInfo, providerLabel } from '../../api/memberApi.js'
 import { fetchOrderCounts, fetchOrders } from '../../api/orderApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { useCart } from '../../cart/cartStore.js'
 import { LoadState } from '../../components/common/LoadState.jsx'
+import { WithdrawDialog } from '../../components/my/WithdrawDialog.jsx'
 import { OrderRow } from '../../components/order/OrderRow.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { totalQuantity } from '../../data/sampleCart.js'
 import {
-  activeOrderStatuses, formatAddress, orderStatusFlow, orderStatusLabel, sampleAddressList, sampleOrderCounts, sampleOrderPage, sampleProfile,
+  activeOrderStatuses, formatAddress, orderStatusFlow, orderStatusLabel, sampleAddressList, sampleMyInfo, sampleOrderCounts, sampleOrderPage,
 } from '../../data/sampleMyPage.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
 import { useWishState } from '../../wish/wishStore.js'
 
-// U-02 마이페이지 (F-MYP-01·03·05·06). 주문·찜·장바구니·배송지는 실제 API, 회원 정보는 아직 샘플 데이터.
-const providerName = { KAKAO: '카카오', GOOGLE: '구글' }
+// U-02 마이페이지 (F-MYP-01·03·05·06). 남은 AI 이용 횟수만 아직 샘플 데이터.
 
 export default function MyPage() {
   usePageTitle('마이페이지')
   const { me } = useAuth()
-  const profile = { ...sampleProfile, nickname: me.nickname || sampleProfile.nickname }
+  const info = useMemberRequest({}, fetchMyInfo, sampleMyInfo)
+  const profile = info.data
+  const { source } = useCart()
   const recent = useMemberRequest({ size: 3 }, fetchOrders, sampleOrderPage)
   const counts = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts).data
   const addresses = useMemberRequest({}, fetchAddresses, sampleAddressList)
@@ -31,7 +34,7 @@ export default function MyPage() {
   const cartCount = totalQuantity(useCart().items)
   const defaultAddress = addresses.data?.find((a) => a.isDefault)
   const hasActiveOrder = activeOrderStatuses.some((status) => counts?.[status] > 0)
-  const [withdrawNotice, setWithdrawNotice] = useState(false)
+  const [withdrawing, setWithdrawing] = useState(false)
   const saved = useLocation().state?.message
 
   return (
@@ -40,8 +43,8 @@ export default function MyPage() {
       <header className="my-hero">
         <div>
           <p className="eyebrow">My Page</p>
-          <h1>{profile.nickname} 님</h1>
-          <p className="muted">{providerName[profile.provider]} 계정으로 가입 · {formatDate(profile.joinedAt)}</p>
+          <h1>{profile?.nickname || me.nickname || '회원'} 님</h1>
+          {profile && <p className="muted">{profile.provider && `${providerLabel[profile.provider] ?? profile.provider} 계정으로 가입 · `}{formatDate(profile.joinedAt)}</p>}
         </div>
         <p className="my-ai">AI 검색·피팅 오늘 <b>{summary.aiRemaining}회</b> 남음</p>
       </header>
@@ -76,15 +79,15 @@ export default function MyPage() {
             <h2 id="my-info-title">회원 정보</h2>
             <Link className="btn secondary" to="/my/edit">수정</Link>
           </div>
-          <dl className="my-info">
+          {!profile ? <LoadState request={info} loading="회원 정보를 불러오는 중이에요…" title="회원 정보를 불러오지 못했어요" /> : <dl className="my-info">
             <div><dt>이름</dt><dd>{profile.name}</dd></div>
             <div><dt>닉네임</dt><dd>{profile.nickname}</dd></div>
             <div><dt>이메일</dt><dd>{profile.email}</dd></div>
             <div><dt>휴대전화</dt><dd>{profile.phone}</dd></div>
-            <div><dt>생년월일</dt><dd>{formatDate(profile.birthDate)}</dd></div>
+            <div><dt>생년월일</dt><dd>{profile.birthDate && formatDate(profile.birthDate)}</dd></div>
             <div><dt>마케팅 수신</dt><dd>{profile.marketingAgreed ? '동의' : '동의 안 함'}</dd></div>
-            <div><dt>연동 계정</dt><dd>{providerName[profile.provider]}</dd></div>
-          </dl>
+            <div><dt>연동 계정</dt><dd>{providerLabel[profile.provider] ?? '없음'}</dd></div>
+          </dl>}
         </section>
 
         <div className="my-side">
@@ -112,14 +115,12 @@ export default function MyPage() {
       </div>
 
       <div className="my-withdraw">
-        <button type="button" className="link" onClick={() => setWithdrawNotice(true)}>회원 탈퇴</button>
-        {withdrawNotice && (
+        <button type="button" className="link" disabled={!profile} onClick={() => setWithdrawing(true)}>회원 탈퇴</button>
+        {withdrawing && (hasActiveOrder ? (
           <p role="status" className="muted">
-            {hasActiveOrder
-              ? '진행 중인 주문(주문 완료·배송 준비·배송 중)이 있어 지금은 탈퇴할 수 없어요. 주문이 배송 완료되거나 취소된 뒤 다시 시도해 주세요.'
-              : '회원 탈퇴는 준비 중인 기능이에요.'}
+            진행 중인 주문(주문 완료·배송 준비·배송 중)이 있어 지금은 탈퇴할 수 없어요. 주문이 배송 완료되거나 취소된 뒤 다시 시도해 주세요.
           </p>
-        )}
+        ) : <WithdrawDialog nickname={profile.nickname} sample={source === 'sample'} onClose={() => setWithdrawing(false)} />)}
       </div>
     </div>
   )

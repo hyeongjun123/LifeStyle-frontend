@@ -338,7 +338,9 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .my-shortcuts strong { font-family: var(--serif); font-size: 1.3rem; font-weight: 500; }
 .my-withdraw { text-align: right; font-size: .85rem; }
 .my-withdraw .link { color: var(--muted); font-weight: 400; }
-.my-withdraw p { margin: 8px 0 0; }
+.my-withdraw > p { margin: 8px 0 0; }
+.my-withdraw dialog { text-align: left; }
+.withdraw-list { margin: 0; padding-left: 18px; line-height: 1.7; }
 
 @media (max-width: 720px) {
   .my-page { gap: 32px; }

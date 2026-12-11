@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { LinkButton } from '../../components/common/Button.jsx'
 import { HomeProducts } from '../../components/home/HomeProducts.jsx'
@@ -24,6 +24,7 @@ const tryouts = [
 export default function HomePage() {
   const navigate = useNavigate()
   const { isMember } = useAuth()
+  const message = useLocation().state?.message // 탈퇴가 끝난 뒤의 안내
   const [query, setQuery] = useState('')
 
   // AI 검색은 활성 회원 전용. 비회원은 로그인 후 같은 검색으로 돌아온다.
@@ -37,6 +38,7 @@ export default function HomePage() {
 
   return (
     <div className="home">
+      {message && <div className="wrap"><p className="notice" role="status">{message}</p></div>}
       <section className="home-hero" aria-labelledby="home-title">
         <img src={imgHero} alt="오후 햇살이 드는 거실의 가죽 라운지 체어" fetchPriority="high" />
         <div className="wrap hero-inner">
