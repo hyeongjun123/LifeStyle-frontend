@@ -649,7 +649,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pd-score strong { font-family: var(--serif); font-size: 2.2rem; font-weight: 500; }
 .pd-reviews { list-style: none; margin: 0; padding: 0; }
 .pd-reviews li { padding: 18px 0; border-bottom: 1px solid var(--line); }
-.pd-reviews p { margin: 6px 0 0; line-height: 1.7; }
+.pd-reviews p { margin: 6px 0 0; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 .pd-review-meta { display: flex; gap: 12px; font-size: .86rem; }
 .stars-small { color: var(--brass); }
 .pd-reviews .pd-review-photos { list-style: none; margin: 12px 0 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }

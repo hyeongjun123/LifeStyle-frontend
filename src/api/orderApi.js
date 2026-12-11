@@ -37,7 +37,8 @@ const toItem = (i) => ({
   orderItemId: i.orderItemId,
   product: { id: i.productId, name: i.productName, imageUrl: i.imageUrl }, // 상품이 없어졌으면 id와 사진이 null
   option: i.optionName, quantity: i.quantity, unitPrice: i.unitPrice, // 이름·옵션·단가는 주문 당시 값
-  review: i.reviewId ? { rating: i.reviewRating } : null,
+  review: i.reviewId ? { reviewId: i.reviewId, rating: i.reviewRating } : null,
+  reviewable: i.reviewable ?? false, // 주문 상세에만 있다: 배송 완료 + 리뷰 없음 + 삭제되지 않은 상품
 })
 const toOrder = (o) => ({
   orderId: o.orderId, orderedAt: o.createdAt.slice(0, 10), status: o.orderStatus,
