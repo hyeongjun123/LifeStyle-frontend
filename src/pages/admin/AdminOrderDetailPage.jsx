@@ -1,53 +1,62 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { adminCancelOrder, advanceOrder, fetchAdminOrder } from '../../api/adminOrderApi.js'
+import { useCart } from '../../cart/cartStore.js'
+import { ActionNotice } from '../../components/admin/ActionNotice.jsx'
+import { Empty } from '../../components/common/Empty.jsx'
+import { LoadState } from '../../components/common/LoadState.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import { OrderStatus } from '../../components/order/OrderRow.jsx'
-import {
-  adminCancelOrder, adminCancelReasons, advanceOrder, findAdminOrder, findMember, nextStatus,
-} from '../../data/sampleAdminOps.js'
-import { orderStatusFlow, orderStatusLabel } from '../../data/sampleMyPage.js'
+import { sampleAdminApi, sampleAdminOrder } from '../../data/sampleAdminOps.js'
+import { adminCancelReasons, formatAddress, orderStatusFlow, orderStatusLabel } from '../../data/sampleMyPage.js'
+import { useAdminAction } from '../../hooks/useAdminAction.js'
+import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { formatDate, won } from '../../utils/format.js'
 
 // M-03 주문 상세 (F-ADM-10 상세 · 11 배송 상태 변경 · 12 관리자 취소, F-ORD-06 이력 · 07 취소 사유).
 // 배송 상태는 한 단계씩만 넘긴다. 실제 배송·송장 추적은 하지 않는다. 취소는 배송 중이 되기 전까지만.
 // API: GET /api/admin/orders/{id} · /history · PATCH /{id}/status · POST /{id}/cancel { cancelReason, reasonDetail }
+const serverApi = { advanceOrder, adminCancelOrder }
+
+// 번호가 바뀌면 새로 시작한다 (앞 화면의 안내와 입력이 남지 않게)
 export default function AdminOrderDetailPage() {
   const { orderId } = useParams()
-  const o = findAdminOrder(orderId)
-  const [, setVersion] = useState(0)
-  const [notice, setNotice] = useState('')
+  return <OrderDetail key={orderId} orderId={orderId} />
+}
+
+function OrderDetail({ orderId }) {
+  const work = useCart().source === 'sample' ? sampleAdminApi : serverApi
+  const { version, notice, run } = useAdminAction()
+  const request = useMemberRequest({ orderId, version }, fetchAdminOrder, sampleAdminOrder)
+  const o = request.data
   const [cancelOpen, setCancelOpen] = useState(false)
   const [code, setCode] = useState('')
   const [detail, setDetail] = useState('')
   const [error, setError] = useState('')
 
-  if (!o) return <div className="my-sub"><div className="empty"><h2>주문을 찾을 수 없어요</h2><Link className="btn secondary" to="/admin/orders">주문 목록으로</Link></div></div>
+  if (!o && !request.missing) return <div className="my-sub"><LoadState request={request} loading="주문을 불러오는 중이에요…" title="주문을 불러오지 못했어요" /></div>
+  if (!o) return <div className="my-sub"><Empty title="주문을 찾을 수 없어요"><Link className="btn secondary" to="/admin/orders">주문 목록으로</Link></Empty></div>
 
-  const m = findMember(o.memberId)
-  const next = o.status === 'CANCELED' ? null : nextStatus(o.status)
-  const cancelable = ['ORDERED', 'PREPARING'].includes(o.status)
+  const { orderer, next } = o
   const step = orderStatusFlow.indexOf(o.status)
   const handleAdvance = () => {
     if (!window.confirm(`주문 ${o.orderId}을 ‘${orderStatusLabel[next]}’(으)로 바꿀까요? 되돌릴 수 없어요.`)) return
-    const r = advanceOrder(o.orderId)
-    setNotice(r.error ?? `‘${orderStatusLabel[next]}’(으)로 바꿨어요.`)
-    setVersion((v) => v + 1)
+    run(() => work.advanceOrder(o.orderId, next), `‘${orderStatusLabel[next]}’(으)로 바꿨어요.`)
   }
-  const handleCancel = (e) => {
+  const handleCancel = async (e) => {
     e.preventDefault()
-    const r = adminCancelOrder(o.orderId, code, detail)
-    if (r.error) { setError(r.error); return }
-    setCancelOpen(false); setError('')
-    setNotice('주문을 취소했어요. 결제 취소와 재고 복구도 함께 처리돼요.')
-    setVersion((v) => v + 1)
+    const text = code === 'OTHER' ? detail.trim() : ''
+    if (!code || (code === 'OTHER' && !text)) { setError(code ? '기타 사유를 입력해 주세요.' : '취소 사유를 골라 주세요.'); return }
+    setError('')
+    if (await run(() => work.adminCancelOrder(o.orderId, code, text), '주문을 취소했어요. 결제 취소와 재고 복구도 함께 처리했어요.')) setCancelOpen(false)
   }
 
   return (
     <div className="my-sub admin-page">
-      <MyHead eyebrow={`Order #${o.orderId}`} title={`주문 ${o.orderId}`} desc={`${formatDate(o.orderedAt)} 주문 · ${m.nickname}(${m.name})`}>
+      <MyHead eyebrow={`Order #${o.orderId}`} title={`주문 ${o.orderId}`} desc={`${formatDate(o.orderedAt)} 주문 · ${orderer.nickname}${orderer.name ? `(${orderer.name})` : ''}`}>
         <Link className="link" to="/admin/orders">← 주문 목록</Link>
       </MyHead>
-      {notice && <p className="notice" role="status">{notice}</p>}
+      <ActionNotice notice={notice} />
 
       <section className="admin-section" aria-labelledby="ao-status">
         <h2 id="ao-status">배송 상태 <OrderStatus status={o.status} /></h2>
@@ -60,12 +69,12 @@ export default function AdminOrderDetailPage() {
         )}
         <div className="admin-order-actions">
           {next && <button type="button" className="btn" onClick={handleAdvance}>‘{orderStatusLabel[next]}’(으)로 넘기기</button>}
-          {cancelable && !cancelOpen && <button type="button" className="btn secondary admin-danger" onClick={() => setCancelOpen(true)}>주문 취소</button>}
+          {o.cancelable && !cancelOpen && <button type="button" className="btn secondary admin-danger" onClick={() => setCancelOpen(true)}>주문 취소</button>}
           {!next && o.status !== 'CANCELED' && <p className="muted">배송이 끝난 주문이에요.</p>}
           {o.status === 'SHIPPING' && <p className="muted">배송 중인 주문은 취소할 수 없어요.</p>}
           {o.status === 'CANCELED' && <p className="muted">취소된 주문은 상태를 바꿀 수 없어요. {o.cancelReason && `사유: ${o.cancelReason}`}</p>}
         </div>
-        {cancelOpen && (
+        {cancelOpen && o.cancelable && (
           <form className="admin-cancel" onSubmit={handleCancel} noValidate>
             <fieldset>
               <legend className="form-label">관리자 취소 사유</legend>
@@ -109,9 +118,9 @@ export default function AdminOrderDetailPage() {
           <dl className="admin-dl">
             <div><dt>받는 분</dt><dd>{o.shipping.recipient}</dd></div>
             <div><dt>연락처</dt><dd>{o.shipping.phone}</dd></div>
-            <div><dt>주소</dt><dd>{o.shipping.address}</dd></div>
+            <div><dt>주소</dt><dd>{formatAddress(o.shipping)}</dd></div>
             <div><dt>요청사항</dt><dd>{o.shipping.request || '-'}</dd></div>
-            <div><dt>주문자</dt><dd><Link className="link" to={`/admin/members/${m.memberId}`}>{m.nickname}</Link> · {m.email}</dd></div>
+            <div><dt>주문자</dt><dd><Link className="link" to={`/admin/members/${orderer.memberId}`}>{orderer.nickname}</Link>{orderer.email && ` · ${orderer.email}`}</dd></div>
           </dl>
         </section>
       </div>

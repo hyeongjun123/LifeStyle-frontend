@@ -7,6 +7,7 @@ import { Pager } from '../../components/common/Pager.jsx'
 import { OrderRow } from '../../components/order/OrderRow.jsx'
 import { orderStatusLabel, sampleOrderCounts, sampleOrderPage } from '../../data/sampleMyPage.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
+import { pageOf } from '../../utils/pageOf.js'
 
 // S-07 주문 내역 (F-MYP-03). 본인 주문을 최신순으로, 상태로 거를 수 있다.
 // API: GET /api/orders?status=&page=
@@ -15,7 +16,7 @@ const filters = ['ALL', ...Object.keys(orderStatusLabel)]
 export default function OrdersPage() {
   const [params, setParams] = useSearchParams()
   const status = filters.includes(params.get('status')) ? params.get('status') : 'ALL'
-  const page = /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1
+  const page = pageOf(params)
   const orders = useMemberRequest({ status: status === 'ALL' ? '' : status, page }, fetchOrders, sampleOrderPage)
   const counts = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts).data
   const countOf = (f) => (f === 'ALL' ? Object.values(counts).reduce((sum, n) => sum + n, 0) : counts[f])
