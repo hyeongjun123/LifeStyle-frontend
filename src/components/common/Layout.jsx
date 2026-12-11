@@ -1,18 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { fetchOrderCounts } from '../../api/orderApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { openCart, useCart } from '../../cart/cartStore.js'
 import { useScrollPosition } from '../../hooks/useScrollPosition.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
+import { WishNotice } from './WishNotice.jsx'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { totalQuantity } from '../../data/sampleCart.js'
+import { activeOrderStatuses, sampleOrderCounts } from '../../data/sampleMyPage.js'
+import { useMemberRequest } from '../../hooks/useMemberRequest.js'
+import { openWish, useWishState } from '../../wish/wishStore.js'
+
+// 진행 중인 주문 수. 메뉴를 열 때만 나와서 그때 불러온다
+function ActiveOrderCount() {
+  const { data } = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts)
+  const count = data ? activeOrderStatuses.reduce((sum, status) => sum + data[status], 0) : 0
+  return count > 0 && <span className="count"><span className="sr">진행 중 </span>{count}<span className="sr">건</span></span>
+}
 
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
 // 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
 // 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
 function AccountMenu({ me, isMember, logout, summary }) {
   const location = useLocation()
+  const wish = useWishState()
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -42,8 +55,9 @@ function AccountMenu({ me, isMember, logout, summary }) {
               <ul>
                 <li><Link to="/my" onClick={handleClose}>마이페이지</Link></li>
                 <li><Link to="/orders" onClick={handleClose}>주문·배송 조회
-                  {summary.activeOrders > 0 && <span className="count"><span className="sr">진행 중 </span>{summary.activeOrders}<span className="sr">건</span></span>}</Link></li>
-                <li><Link to="/wishlist" onClick={handleClose}>찜 목록<span className="count muted-count"><span className="sr">, </span>{summary.wishCount}<span className="sr">개</span></span></Link></li>
+                  <ActiveOrderCount /></Link></li>
+                <li><Link to="/wishlist" onClick={handleClose}>찜 목록
+                  {wish.status === 'ready' && <span className="count muted-count"><span className="sr">, </span>{wish.ids.size}<span className="sr">개</span></span>}</Link></li>
               </ul>
               <ul>
                 <li><button type="button" onClick={() => { handleClose(); logout() }}>로그아웃</button></li>
@@ -147,12 +161,13 @@ export function Layout() {
   const { key } = useLocation()
   const { loggedIn, memberId } = useAuth().me
   useScrollPosition()
-  useEffect(() => { openCart({ loggedIn, memberId }) }, [loggedIn, memberId])
+  useEffect(() => { openCart({ loggedIn, memberId }); openWish({ loggedIn, memberId }) }, [loggedIn, memberId])
   return (
     <>
       <Header />
       <main id="app" className="shell"><ErrorBoundary resetKey={key}><Outlet /></ErrorBoundary></main>
       <Footer />
+      <WishNotice />
     </>
   )
 }

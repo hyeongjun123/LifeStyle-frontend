@@ -9,9 +9,9 @@ import { QuantityInput } from '../common/QuantityInput.jsx'
 import { ProductGallery } from './ProductGallery.jsx'
 import { ProductReviews } from './ProductReviews.jsx'
 import { RatingStars } from './RatingStars.jsx'
-import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { categoryName } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
+import { useWish } from '../../hooks/useWish.js'
 import { won } from '../../utils/format.js'
 import { quantityLimitMessage } from '../../utils/quantity.js'
 
@@ -23,7 +23,7 @@ export function ProductDetail({ product, offline }) {
   const single = product?.options.length === 1
   const [optionId, setOptionId] = useState(single ? product.options[0].optionId : '')
   const [quantity, setQuantity] = useState(1)
-  const [wishedRaw, setWished] = useState(() => Boolean(product?.wished) || sampleWishIds.includes(product?.sampleId))
+  const { isWished, toggleWish } = useWish()
   const [message, setMessage] = useState('')
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(null)
@@ -40,7 +40,7 @@ export function ProductDetail({ product, offline }) {
   }
 
   const clothes = product.category === 'clothes'
-  const wished = isMember && wishedRaw // 비회원은 찜 상태를 보여 주지 않는다
+  const wished = isWished(product) // 비회원은 찜 상태를 보여 주지 않는다
   const option = product.options.find((o) => o.optionId === optionId)
   const stopped = product.saleStatus === 'STOPPED'
   const soldOut = product.saleStatus !== 'ON_SALE' || product.options.every((o) => o.stock === 0)
@@ -71,7 +71,6 @@ export function ProductDetail({ product, offline }) {
     // 바로 구매는 장바구니를 바꾸지 않고 같은 주문서로 간다 (path DIRECT)
     navigate('/checkout', { state: { direct: [{ ...sampleLine(), optionId: option.optionId, quantity }] } })
   }
-  const handleToggleWish = () => { if (!isMember) { requireLogin(); return } setWished((w) => !w) }
 
   return (
     <div className="cart-page pd-page">
@@ -141,7 +140,7 @@ export function ProductDetail({ product, offline }) {
             </div>
           )}
           <div className="pd-sub-actions">
-            <button type="button" className="pd-wish" aria-pressed={wished} onClick={handleToggleWish}>
+            <button type="button" className="pd-wish" aria-pressed={wished} onClick={() => toggleWish(product)}>
               <HeartIcon size={20} filled={wished} /> {wished ? '찜한 상품' : '찜하기'}
             </button>
             {product.canTry && product.sampleId && (

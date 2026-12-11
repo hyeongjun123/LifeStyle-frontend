@@ -4,8 +4,8 @@ import { AiCard } from '../../components/ai/AiCard.jsx'
 import { AiOptionDialog } from '../../components/ai/AiOptionDialog.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../../data/sampleAi.js'
-import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
+import { useWish } from '../../hooks/useWish.js'
 
 // S-03 AI 상품 검색 (F-AIS-01 입력 · 10 결과 · 11 결과 없음 · 12 오류 · 13 정렬, F-COM-04 이용 한도).
 // 회원 전용(라우트에서 확인). 문장은 주소(?q=)에 담아 상세에서 돌아와도 같은 결과를 보여 준다.
@@ -42,7 +42,7 @@ export default function AiSearchPage() {
   // 끝난 검색: { key, result } 또는 { key, error }. key가 지금 문장·시도와 다르면 검색 중이다.
   const [done, setDone] = useState(null)
   const [step, setStep] = useState(0)
-  const [wished, setWished] = useState(() => new Set(sampleWishIds))
+  const { isWished, toggleWish } = useWish()
   const [picking, setPicking] = useState(null)
   const inputRef = useRef(null)
 
@@ -69,7 +69,6 @@ export default function AiSearchPage() {
     if (next === q && outcome?.error) setAttempt((n) => n + 1)
     else navigate('/ai', { state: { q: next } })
   }
-  const handleToggleWish = (p) => setWished((prev) => { const n = new Set(prev); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n })
   const setSort = (value) => setParams(value === 'recommended' ? {} : { sort: value }, { replace: true, state })
 
   const remaining = sampleAccountSummary.aiRemaining
@@ -171,8 +170,8 @@ export default function AiSearchPage() {
                 </div>
                 <div className="ai-grid">
                   {items.map((item) => (
-                    <AiCard key={item.product.id} item={item} wished={wished.has(item.product.id)}
-                      onToggleWish={handleToggleWish} onPick={(product, mode) => setPicking({ product, mode })} />
+                    <AiCard key={item.product.id} item={item} wished={isWished(item.product)}
+                      onToggleWish={toggleWish} onPick={(product, mode) => setPicking({ product, mode })} />
                   ))}
                 </div>
                 <p className="muted ai-foot-note">품절·판매 중지 상품은 추천에서 빠져요. 정렬을 바꿔도 AI를 다시 부르지 않아요.</p>

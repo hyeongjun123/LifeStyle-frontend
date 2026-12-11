@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { LinkButton } from '../../components/common/Button.jsx'
 import { HomeProducts } from '../../components/home/HomeProducts.jsx'
-import { sampleWishIds } from '../../data/sampleMyPage.js'
-import { findSample } from '../../data/sampleProducts.js'
 import imgHero from '../../assets/images/editorial-interior.jpg'
 import imgMenswear from '../../assets/images/editorial-menswear.jpg'
 import imgFurniture from '../../assets/images/furniture-collection.jpg'
@@ -12,8 +10,6 @@ import imgFitting from '../../assets/images/theme-e-fitting.jpg'
 import imgPlacement from '../../assets/images/theme-e-placement.jpg'
 
 // S-01 메인 (F-PRD-01). 디자인 시안 B-1 웜 아이보리.
-const noWish = new Set()
-
 const collections = [
   { to: '/list/clothes', image: imgMenswear, alt: '벽돌 건물 앞에 선 올리브 재킷 차림의 남성', title: '의류 컬렉션', desc: '셔츠 · 니트 · 아우터 · 팬츠, 실측 사이즈로' },
   { to: '/list/furniture', image: imgFurniture, alt: '햇살 드는 거실에 놓인 캔버스 라운지 체어', title: '가구 컬렉션', desc: '소파 · 테이블 · 수납장 · 의자, 치수(mm)로' },
@@ -27,11 +23,8 @@ const tryouts = [
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const location = useLocation()
   const { isMember } = useAuth()
   const [query, setQuery] = useState('')
-  // 찜 API(F-WIS-01·03) 연결 전까지 화면 안에서만 표시를 바꾼다.
-  const [wished, setWished] = useState(() => new Set(sampleWishIds.map((id) => findSample(id)?.productNo)))
 
   // AI 검색은 활성 회원 전용. 비회원은 로그인 후 같은 검색으로 돌아온다.
   const handleAiSearch = (e) => {
@@ -40,19 +33,6 @@ export default function HomePage() {
     if (!q) return
     if (isMember) navigate('/ai', { state: { q } })
     else navigate('/login', { state: { from: '/ai', fromState: { q } } })
-  }
-
-  const handleToggleWish = (product) => {
-    if (!isMember) {
-      navigate('/login', { state: { from: location.pathname } })
-      return
-    }
-    setWished((prev) => {
-      const next = new Set(prev)
-      if (next.has(product.id)) next.delete(product.id)
-      else next.add(product.id)
-      return next
-    })
   }
 
   return (
@@ -96,7 +76,7 @@ export default function HomePage() {
 
       <div className="home-products">
         <div className="wrap">
-          <HomeProducts wished={isMember ? wished : noWish} onToggleWish={handleToggleWish} />
+          <HomeProducts />
         </div>
       </div>
 

@@ -1,18 +1,16 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { fetchFilterOptions, fetchProducts } from '../../api/productApi.js'
-import { useAuth } from '../../auth/AuthContext.jsx'
 import { Empty } from '../common/Empty.jsx'
 import { Pager } from '../common/Pager.jsx'
 import { FilterChipGroup } from './FilterChipGroup.jsx'
 import { ProductCard } from './ProductCard.jsx'
 import { ProductRangeFilter } from './ProductRangeFilter.jsx'
-import { sampleWishIds } from '../../data/sampleMyPage.js'
-import { categoryName, findSample } from '../../data/sampleProducts.js'
+import { categoryName } from '../../data/sampleProducts.js'
 import { sampleFilterOptions } from '../../data/sampleFilterOptions.js'
 import { sampleProductList } from '../../data/sampleProductList.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useRequest } from '../../hooks/useRequest.js'
+import { useWish } from '../../hooks/useWish.js'
 import { productRanges } from '../../utils/productRanges.js'
 
 const sorts = [
@@ -29,10 +27,7 @@ const noOptions = { brands: [], sizes: [], materials: [], colors: [] } // 선택
 
 export function ProductList({ category }) {
   const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { isMember } = useAuth()
-  const [wished, setWished] = useState(() => new Set(sampleWishIds.map((id) => findSample(id)?.productNo)))
+  const { isWished, toggleWish } = useWish()
 
   const keyword = params.get('keyword') ?? ''
   const sort = sorts.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'latest'
@@ -54,10 +49,6 @@ export function ProductList({ category }) {
   const selected = (key) => (params.get(key) ? [params.get(key)] : [])
   const activeCount = filterKeys.filter((k) => params.get(k)).length
   const handleReset = () => setParams(keyword ? { keyword } : {})
-  const handleToggleWish = (product) => {
-    if (!isMember) { navigate('/login', { state: { from: location.pathname + location.search } }); return }
-    setWished((prev) => { const n = new Set(prev); if (n.has(product.id)) n.delete(product.id); else n.add(product.id); return n })
-  }
   const title = keyword ? `‘${keyword}’ 검색 결과` : categoryName[category]
   usePageTitle(title)
   const tabs = ['all', 'clothes', 'furniture']
@@ -125,7 +116,7 @@ export function ProductList({ category }) {
             <>
               <div className={`product-grid product-grid--3${loading ? ' is-loading' : ''}`} aria-busy={loading}>
                 {data.items.map((p) => (
-                  <ProductCard key={p.id} product={p} wished={isMember && wished.has(p.id)} onToggleWish={handleToggleWish} />
+                  <ProductCard key={p.id} product={p} wished={isWished(p)} onToggleWish={toggleWish} />
                 ))}
               </div>
               <Pager page={page} totalPages={data.totalPages} linkTo={(n) => ({ search: `?${nextParams({ page: n > 1 ? String(n) : '' })}` })} />

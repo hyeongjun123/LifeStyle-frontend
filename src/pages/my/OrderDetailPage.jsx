@@ -54,15 +54,14 @@ export default function OrderDetailPage() {
                 <p className="muted">{i.option} · {i.quantity}개</p>
                 <p className="od-item-price">{won(i.unitPrice * i.quantity)}</p>
               </div>
-              {/* 리뷰 쓰기 화면이 아직 샘플이라 실제 주문에는 내 별점만 보여 준다 */}
-              {order.status === 'DELIVERED' && (i.review ? (
+              {i.review ? (
                 <div className="od-review">
                   <span className="od-review-stars" role="img" aria-label={`내 평점 ${i.review.rating}점`}>{'★'.repeat(i.review.rating)}</span>
-                  {order.sample && <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 수정</Link>}
+                  <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 수정</Link>
                 </div>
-              ) : order.sample && (
+              ) : i.reviewable && (
                 <Link className="btn" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 쓰기</Link>
-              ))}
+              )}
             </li>
           ))}
         </ul>

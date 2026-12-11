@@ -6,14 +6,14 @@ import { won } from '../../utils/format.js'
 // 상품 카드 (F-PRD-01·03). 대표 이미지, 품절, 평균 평점, 태그, 찜 여부를 보여 준다.
 // 찜 버튼은 onToggleWish가 있을 때만 나온다. 비회원 처리는 부모가 한다.
 export function ProductCard({ product, to = productPath(product), wished = false, onToggleWish }) {
-  const { name, type, price, imageUrl, rating, reviewCount, soldOut, tags = [] } = product
+  const { name, type, price, imageUrl, rating, reviewCount, soldOut, blockedLabel = '품절', tags = [] } = product
 
   return (
     <article className={`product-card${soldOut ? ' is-sold-out' : ''}`}>
       <Link to={to}>
         <span className="product-thumb">
           <img src={imageUrl} alt="" loading="lazy" />
-          {soldOut && <span className="sold-out">품절</span>}
+          {soldOut && <span className="sold-out">{blockedLabel}</span>}
         </span>
         <span className="product-type">{type}</span>
         <span className="product-name">{name}</span>

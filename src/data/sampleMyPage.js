@@ -87,9 +87,16 @@ export const sampleReviews = {
 // 개발용 샘플 로그인일 때 서버 응답(orderApi) 대신 쓰는 주문 데이터
 const toSample = (o) => ({
   ...o, sample: true, cancelable: o.status === 'ORDERED',
-  items: o.items.map((i) => ({ ...i, review: sampleReviews[i.orderItemId] ?? null })),
+  items: o.items.map((i) => ({
+    ...i, review: sampleReviews[i.orderItemId] ?? null, reviewable: o.status === 'DELIVERED' && !sampleReviews[i.orderItemId],
+  })),
 })
 export const sampleOrder = ({ orderId }) => { const o = findSampleOrder(orderId); return o ? toSample(o) : null }
+export function sampleReviewTarget({ orderId, orderItemId }) {
+  const order = sampleOrder({ orderId })
+  const item = order?.items.find((i) => String(i.orderItemId) === orderItemId)
+  return item ? { order, item, review: item.review } : null
+}
 export function sampleOrderPage({ status, page = 1, size = 10 }) {
   const found = sampleOrders.filter((o) => !status || o.status === status)
   return { items: found.slice((page - 1) * size, page * size).map(toSample), totalPages: Math.ceil(found.length / size), total: found.length }
