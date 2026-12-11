@@ -1,5 +1,5 @@
 // 아직 API에 연결하지 않은 화면과, 개발 중 백엔드가 꺼졌을 때 쓰는 샘플 데이터.
-// 상품 값은 sampleCatalog.js(= database/dummy/dummy.sql 상품 91개)에서 가져온다.
+// 상품 값은 sampleCatalog.js(= database/dummy/dummy.sql 상품 225개)에서 가져온다.
 // imageUrl은 대표 이미지(관리자 상품 관리에서 첫 번째로 둔 사진)에 해당한다.
 // soldOut = 판매 중이 아님(품절 포함), hidden = 판매 중지·삭제(목록·검색·상세에서 숨김)
 import { catalog } from './sampleCatalog.js'
@@ -15,7 +15,7 @@ export const sampleProducts = catalog.map((p, i) => ({
 export const findSample = (id) => sampleProducts.find((p) => p.id === id)
 
 // 상품 상세는 실제 API를 쓰므로 주소에 DB 상품 번호가 들어간다.
-// productNo = 더미 DB를 처음부터 넣었을 때의 상품 번호(등록순 1~91). 관리자 샘플에서 새로 만든 상품은 번호가 없어 샘플 id를 쓴다.
+// productNo = 더미 DB를 처음부터 넣었을 때의 상품 번호(등록순 1~225). 관리자 샘플에서 새로 만든 상품은 번호가 없어 샘플 id를 쓴다.
 // 목록·장바구니 등이 API로 바뀌면 이 연결은 지운다.
 export const productPath = (p) => `/products/${p.productNo ?? p.id}`
 export const findSampleByNo = (no) => sampleProducts.find((p) => p.productNo === Number(no))

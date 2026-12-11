@@ -9,9 +9,9 @@ const brands = [
 const sizes = ['S', 'M', 'L', 'XL', '28', '30', '32', '34', 'FREE'].map((name, i) => [i + 1, name])
 const materials = [
   '면', '폴리에스터', '울', '캐시미어', '린넨', '나일론', '레이온', '스판덱스', '원목', 'MDF',
-  '철재', '유리', '대리석', '아크릴', '석재', '라탄', '페이퍼코드', '가죽', '패브릭',
+  '철재', '유리', '대리석', '아크릴', '석재', '라탄', '페이퍼코드', '가죽', '패브릭', '플라스틱',
 ].map((name, i) => [i + 1, name])
-const materialIds = { clothes: [1, 2, 3, 4, 5, 6, 7, 8, 14, 18, 19], furniture: [9, 10, 11, 12, 13, 15, 16, 17, 18, 19] }
+const materialIds = { clothes: [1, 2, 3, 4, 5, 6, 7, 8, 14, 18, 19], furniture: [9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20] }
 
 const toOptions = (rows) => rows.map(([value, label]) => ({ value: String(value), label }))
 
