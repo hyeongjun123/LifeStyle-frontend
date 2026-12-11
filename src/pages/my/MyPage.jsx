@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { fetchAddresses } from '../../api/addressApi.js'
 import { fetchOrderCounts, fetchOrders } from '../../api/orderApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { useCart } from '../../cart/cartStore.js'
@@ -8,14 +9,14 @@ import { OrderRow } from '../../components/order/OrderRow.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { totalQuantity } from '../../data/sampleCart.js'
 import {
-  activeOrderStatuses, orderStatusFlow, orderStatusLabel, sampleAddresses, sampleOrderCounts, sampleOrderPage, sampleProfile,
+  activeOrderStatuses, formatAddress, orderStatusFlow, orderStatusLabel, sampleAddressList, sampleOrderCounts, sampleOrderPage, sampleProfile,
 } from '../../data/sampleMyPage.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
 import { useWishState } from '../../wish/wishStore.js'
 
-// U-02 마이페이지 (F-MYP-01·03·05·06). 주문·찜·장바구니는 실제 API, 회원 정보·배송지는 아직 샘플 데이터.
+// U-02 마이페이지 (F-MYP-01·03·05·06). 주문·찜·장바구니·배송지는 실제 API, 회원 정보는 아직 샘플 데이터.
 const providerName = { KAKAO: '카카오', GOOGLE: '구글' }
 
 export default function MyPage() {
@@ -24,11 +25,11 @@ export default function MyPage() {
   const profile = { ...sampleProfile, nickname: me.nickname || sampleProfile.nickname }
   const recent = useMemberRequest({ size: 3 }, fetchOrders, sampleOrderPage)
   const counts = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts).data
-  const addresses = sampleAddresses
+  const addresses = useMemberRequest({}, fetchAddresses, sampleAddressList)
   const summary = sampleAccountSummary
   const wish = useWishState()
   const cartCount = totalQuantity(useCart().items)
-  const defaultAddress = addresses.find((a) => a.isDefault)
+  const defaultAddress = addresses.data?.find((a) => a.isDefault)
   const hasActiveOrder = activeOrderStatuses.some((status) => counts?.[status] > 0)
   const [withdrawNotice, setWithdrawNotice] = useState(false)
   const saved = useLocation().state?.message
@@ -95,10 +96,12 @@ export default function MyPage() {
             {defaultAddress ? (
               <div className="my-address">
                 <p><span className="tag-default">기본</span> {defaultAddress.label} · {defaultAddress.recipient}</p>
-                <p className="muted">{defaultAddress.address}</p>
-                <p className="muted">등록된 배송지 {addresses.length}곳</p>
+                <p className="muted">{formatAddress(defaultAddress)}</p>
+                <p className="muted">등록된 배송지 {addresses.data.length}곳</p>
               </div>
-            ) : <p className="muted">등록된 배송지가 없어요.</p>}
+            ) : addresses.loading ? <p className="muted">배송지를 불러오는 중이에요…</p>
+              : addresses.data ? <p className="muted">등록된 배송지가 없어요.</p>
+                : <p className="muted">배송지를 불러오지 못했어요. <button type="button" className="link" onClick={addresses.retry}>다시 시도</button></p>}
           </section>
 
           <section aria-label="바로가기" className="my-card my-shortcuts">

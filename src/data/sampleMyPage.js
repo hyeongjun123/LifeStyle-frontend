@@ -54,10 +54,27 @@ export const findSampleOrder = (id) => sampleOrders.find((o) => String(o.orderId
 // 찜 목록 (F-WIS-02, 최신순)
 export const sampleWishIds = ['f001', 'a007', 'a050', 'f012', 'a020']
 
-export const sampleAddresses = [
-  { addressId: 1, label: '집', recipient: '김샘플', phone: '010-0000-0000', address: '서울시 ○○구 ○○로 00, 101동 1001호', isDefault: true },
-  { addressId: 2, label: '회사', recipient: '김샘플', phone: '010-0000-0000', address: '서울시 ○○구 ○○대로 00, 7층', isDefault: false },
+const sampleAddresses = [
+  { addressId: 1, label: '집', recipient: '김샘플', phone: '010-0000-0000', postalCode: '00000', address: '서울시 ○○구 ○○로 00', detailAddress: '101동 1001호', isDefault: true },
+  { addressId: 2, label: '회사', recipient: '김샘플', phone: '010-0000-0000', postalCode: '00000', address: '서울시 ○○구 ○○대로 00', detailAddress: '7층', isDefault: false },
 ]
+// 서버와 같은 순서와 규칙: 기본 먼저, 그다음 최근 등록 순. 첫 배송지는 기본이 되고, 기본을 지우면 가장 최근 것이 기본이 된다
+export const sampleAddressList = () => sampleAddresses.map((a) => ({ ...a })).sort((a, b) => b.isDefault - a.isDefault || b.addressId - a.addressId)
+export function setDefaultSampleAddress(addressId) {
+  sampleAddresses.forEach((a) => { a.isDefault = a.addressId === addressId })
+}
+export function saveSampleAddress(address) {
+  const addressId = address.addressId ?? Math.max(0, ...sampleAddresses.map((a) => a.addressId)) + 1
+  const found = sampleAddresses.find((a) => a.addressId === addressId)
+  if (found) Object.assign(found, address)
+  else sampleAddresses.push({ ...address, addressId, isDefault: false })
+  if (address.isDefault || sampleAddresses.length === 1) setDefaultSampleAddress(addressId)
+}
+export function deleteSampleAddress(addressId) {
+  sampleAddresses.splice(sampleAddresses.findIndex((a) => a.addressId === addressId), 1)
+  const [first] = sampleAddressList()
+  if (first) setDefaultSampleAddress(first.addressId)
+}
 
 // 회원 취소 사유 (F-ORD-07, 화면 상수). 기타는 직접 입력한다. 관리자 사유는 따로 둔다.
 export const memberCancelReasons = [
@@ -139,10 +156,8 @@ export function placeSampleOrder({ lines, shipping, paymentMethod, saveAddress, 
     shipping: { recipient: shipping.recipient, phone: shipping.phone, address: formatAddress(shipping), request: shipping.request },
   }))
   if (saveAddress) {
-    const addressId = Math.max(0, ...sampleAddresses.map((a) => a.addressId)) + 1
-    if (setDefault) sampleAddresses.forEach((a) => { a.isDefault = false })
-    sampleAddresses.push({ addressId, label: shipping.label || '새 배송지', recipient: shipping.recipient, phone: shipping.phone,
-      address: formatAddress(shipping), isDefault: setDefault || sampleAddresses.length === 0 })
+    const { recipient, phone, postalCode, address, detailAddress } = shipping
+    saveSampleAddress({ label: '새 배송지', recipient, phone, postalCode, address, detailAddress, isDefault: setDefault })
   }
   return orderId
 }
