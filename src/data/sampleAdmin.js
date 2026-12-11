@@ -170,7 +170,7 @@ function deleteGroup(groupId) {
 /** 태그 관리 화면이 쓰는 모양 (서버의 fetchTagGroups와 같다) */
 export const sampleTagGroups = () => tagGroups.map((g) => ({ ...g, tags: g.tags.map((t) => ({ ...t, used: tagUsage(t.tagId) })) }))
 // 서버처럼 실패하면 오류를 던진다
-const orThrow = (change) => async (...args) => {
+export const orThrow = (change) => async (...args) => {
   const result = change(...args)
   if (result.error) throw Object.assign(new Error(result.error), { status: 409 })
   return result

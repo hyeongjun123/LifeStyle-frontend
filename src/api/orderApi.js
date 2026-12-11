@@ -36,20 +36,20 @@ const toItem = (i) => ({
   review: i.reviewId ? { reviewId: i.reviewId, rating: i.reviewRating } : null,
   reviewable: i.reviewable ?? false, // 주문 상세에만 있다: 배송 완료 + 리뷰 없음 + 삭제되지 않은 상품
 })
-const toOrder = (o) => ({
+export const toOrder = (o) => ({
   orderId: o.orderId, orderedAt: o.createdAt.slice(0, 10), status: o.orderStatus,
   totalAmount: o.totalAmount, cancelable: o.cancelable, items: o.items.map(toItem),
 })
 
-/** 취소 사유 글자. 관리자가 취소했으면 앞에 "관리자 취소"를 붙인다 */
-function cancelText({ canceledBy, cancelReason, reasonDetail }) {
-  const admin = canceledBy === 'ADMIN'
-  const reason = (admin ? adminCancelReasons : memberCancelReasons).find((r) => r.code === cancelReason)
-  const label = cancelReason === 'OTHER' ? '기타' : reason?.label ?? cancelReason
-  return [admin && '관리자 취소', label, reasonDetail].filter(Boolean).join(' · ') || '알 수 없음'
+/** 취소 사유 코드를 글자로. 회원과 관리자는 고르는 사유가 다르다 */
+export function cancelReasonText(role, code, detail) {
+  const reason = (role === 'ADMIN' ? adminCancelReasons : memberCancelReasons).find((r) => r.code === code)
+  return [code === 'OTHER' ? '기타' : reason?.label ?? code, detail].filter(Boolean).join(' · ') || '알 수 없음'
 }
+// 관리자가 취소했으면 앞에 "관리자 취소"를 붙인다
+const cancelText = (c) => (c.canceledBy === 'ADMIN' ? '관리자 취소 · ' : '') + cancelReasonText(c.canceledBy, c.cancelReason, c.reasonDetail)
 
-const toDetail = (o) => ({
+export const toDetail = (o) => ({
   ...toOrder(o),
   paymentMethod: `${paymentMethods.find((m) => m.code === o.payment?.paymentMethod)?.label ?? '모의 결제'} (모의 결제)`,
   paymentStatus: o.payment?.paymentStatus === 'CANCELED' ? '결제 취소' : '결제 완료',

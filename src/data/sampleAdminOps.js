@@ -1,7 +1,7 @@
 // 관리자 회원·주문·AI 데이터·AI 운영 설정·통계(M-02~M-05, M-07) 샘플. 화면에서 바꾼 값은 새로고침하면 원래대로.
-// API: /api/admin/members, /api/admin/orders, /api/admin/vectors/*, /api/admin/ai-policy, /api/admin/stats
-import { adminProducts } from './sampleAdmin.js'
-import { adminCancelReasons, orderStatusFlow, sampleOrders } from './sampleMyPage.js'
+// 회원·주문은 개발용 샘플 로그인에서만 쓴다. 나머지는 API가 붙으면 바꾼다: /api/admin/vectors/*, /api/admin/ai-policy, /api/admin/stats
+import { adminProducts, orThrow } from './sampleAdmin.js'
+import { adminCancelReasons, orderStatusFlow, orderStatusLabel, sampleOrders } from './sampleMyPage.js'
 import { findSample } from './sampleProducts.js'
 
 const now = () => new Date().toLocaleString('sv-SE').slice(0, 16) // YYYY-MM-DD HH:mm
@@ -28,10 +28,10 @@ export const adminMembers = [
   member(7, '원룸살이', '강지호', 'jiho@example.com', 'GOOGLE', '2026-12-03', '2026-12-09 07:48'),
   member(8, '니트장인', '윤시우', 'siwoo@example.com', 'KAKAO', '2026-12-07', '2026-12-08 22:31'),
 ]
-export const findMember = (id) => adminMembers.find((m) => String(m.memberId) === String(id))
+const findMember = (id) => adminMembers.find((m) => String(m.memberId) === String(id))
 
 // 활성 ↔ 정지만 바꾼다. 정지는 사유 필수, 기존 세션도 끊는다. 탈퇴 회원·관리자 본인은 안 된다.
-export function setMemberStatus(memberId, status, reason) {
+function setMemberStatus(memberId, status, reason) {
   const m = findMember(memberId)
   if (m.status === 'WITHDRAWN') return { error: '탈퇴한 회원은 상태를 바꿀 수 없어요.' }
   if (m.role === 'ADMIN') return { error: '관리자 계정은 정지할 수 없어요.' }
@@ -43,7 +43,6 @@ export function setMemberStatus(memberId, status, reason) {
 }
 
 // ── 주문 (F-ADM-10~12, F-ORD-06·07) ──
-export { adminCancelReasons }
 let nextItemId = 9000
 const line = (id, quantity, option) => { const p = findSample(id); return { orderItemId: nextItemId++, product: p, quantity, option, unitPrice: p.price } }
 const otherOrder = (orderId, memberId, orderedAt, status, items) => {
@@ -79,15 +78,15 @@ function seedHistory(o) {
   return o
 }
 // 회원 화면의 주문(샘플 회원)과 다른 회원 주문을 합쳐 최신순으로
-export function adminOrders() {
+function adminOrders() {
   sampleOrders.forEach((o) => { o.memberId = 1 })
   return [...sampleOrders, ...others].map(seedHistory).sort((a, b) => b.orderId - a.orderId)
 }
-export const findAdminOrder = (id) => adminOrders().find((o) => String(o.orderId) === String(id))
-export const nextStatus = (status) => orderStatusFlow[orderStatusFlow.indexOf(status) + 1] ?? null
+const findAdminOrder = (id) => adminOrders().find((o) => String(o.orderId) === String(id))
+const nextStatus = (status) => orderStatusFlow[orderStatusFlow.indexOf(status) + 1] ?? null
 
 // 주문 완료 → 배송 준비 → 배송 중 → 배송 완료 순서로만 (건너뛰기·되돌리기·취소 후 변경 불가)
-export function advanceOrder(orderId) {
+function advanceOrder(orderId) {
   const o = findAdminOrder(orderId)
   const to = nextStatus(o.status)
   if (o.status === 'CANCELED' || !to) return { error: '더 바꿀 수 있는 상태가 없어요.' }
@@ -96,7 +95,7 @@ export function advanceOrder(orderId) {
   return {}
 }
 // 배송 중이 되기 전(주문 완료·배송 준비)만 취소. 결제 취소·재고 복구는 서버가 한 번에 처리한다.
-export function adminCancelOrder(orderId, code, detail) {
+function adminCancelOrder(orderId, code, detail) {
   const o = findAdminOrder(orderId)
   if (!['ORDERED', 'PREPARING'].includes(o.status)) return { error: '배송이 시작됐거나 이미 취소된 주문은 취소할 수 없어요.' }
   if (!code) return { error: '취소 사유를 골라 주세요.' }
@@ -105,6 +104,31 @@ export function adminCancelOrder(orderId, code, detail) {
   o.history.unshift({ at: now(), from: o.status, to: 'CANCELED', actor: ADMIN.actorName, reason })
   Object.assign(o, { status: 'CANCELED', paymentStatus: '결제 취소', cancelReason: `관리자 취소 · ${reason}` })
   return {}
+}
+
+// ── 회원·주문 화면이 쓰는 모양 (adminMemberApi · adminOrderApi와 같다) ──
+const toPage = (found, page = 1, size = 20) =>
+  ({ items: found.slice((page - 1) * size, page * size), totalPages: Math.ceil(found.length / size), total: found.length })
+const countBy = (labels, search) => Object.fromEntries(Object.keys(labels).map((status) => [status, search(status).total]))
+const matches = (keyword, values) => !keyword || values.some((v) => String(v).toLowerCase().includes(keyword.toLowerCase()))
+
+export const sampleAdminMembers = ({ status, keyword, page, size }) => toPage(adminMembers.filter((m) =>
+  (!status || m.status === status) && matches(keyword, [m.memberId, m.email, m.name, m.nickname])), page, size)
+export const sampleAdminMemberCounts = (query) => countBy(memberStatusLabel, (status) => sampleAdminMembers({ ...query, status }))
+export function sampleAdminMember({ memberId }) {
+  const m = findMember(memberId)
+  return m ? { ...m, statusChangeable: m.status !== 'WITHDRAWN', suspendedReason: m.status === 'SUSPENDED' ? m.history[0].reason : null } : null
+}
+const toAdminOrder = (o) => ({
+  ...o, orderer: findMember(o.memberId), cancelable: ['ORDERED', 'PREPARING'].includes(o.status), next: o.status === 'CANCELED' ? null : nextStatus(o.status),
+})
+export const sampleAdminOrders = ({ status, from, to, keyword, memberId, page, size }) => toPage(adminOrders().map(toAdminOrder).filter((o) =>
+  (!status || o.status === status) && (!from || o.orderedAt >= from) && (!to || o.orderedAt <= to) && (!memberId || String(o.memberId) === String(memberId))
+  && matches(keyword, [o.orderId, o.orderer.nickname, o.orderer.name, o.orderer.email])), page, size)
+export const sampleAdminOrderCounts = (query) => countBy(orderStatusLabel, (status) => sampleAdminOrders({ ...query, status }))
+export const sampleAdminOrder = ({ orderId }) => { const o = findAdminOrder(orderId); return o ? toAdminOrder(o) : null }
+export const sampleAdminApi = {
+  setMemberStatus: orThrow(setMemberStatus), advanceOrder: orThrow(advanceOrder), adminCancelOrder: orThrow(adminCancelOrder),
 }
 
 // ── AI 데이터: 상품 벡터 동기화 (F-DAT-05·07·08) ──
