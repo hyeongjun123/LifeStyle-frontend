@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { addSampleItem } from '../../data/sampleCart.js'
+import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
 import { won } from '../../utils/format.js'
 
 const buyable = (product) => (product.soldOut ? [] : product.options.filter((o) => o.stock > 0))
@@ -11,6 +11,7 @@ export function FittingBuyBox({ products }) {
   const [checked, setChecked] = useState(() => new Set(products.filter((p) => buyable(p).length).map((p) => p.id)))
   const [sizes, setSizes] = useState(() => Object.fromEntries(products.filter((p) => buyable(p).length === 1).map((p) => [p.id, buyable(p)[0].optionId])))
   const [message, setMessage] = useState('')
+  const [adding, setAdding] = useState(false)
   const optionOf = (p) => p.options.find((o) => o.optionId === sizes[p.id])
   const chosen = products.filter((p) => checked.has(p.id))
   const total = chosen.reduce((sum, p) => sum + p.price + (optionOf(p)?.extraPrice ?? 0), 0)
@@ -19,16 +20,24 @@ export function FittingBuyBox({ products }) {
     setMessage('')
     setChecked((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next })
   }
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     const missing = chosen.filter((p) => !optionOf(p))
     if (missing.length) { setMessage(`${missing.map((p) => p.name).join(', ')}의 사이즈를 골라 주세요.`); return }
-    const failed = chosen.filter((p) => {
+    setMessage('')
+    setAdding(true)
+    const failed = []
+    for (const p of chosen) {
       const o = optionOf(p)
-      return !addSampleItem({ productId: p.id, option: o.label, extraPrice: o.extraPrice, quantity: 1, stock: o.stock })
-    })
+      try {
+        await addToCart({ quantity: 1, sample: { productId: p.id, option: o.label, extraPrice: o.extraPrice, stock: o.stock } })
+      } catch (error) {
+        failed.push({ id: p.id, text: `${p.name}: ${cartErrorMessage(error)}` })
+      }
+    }
     if (!failed.length) { navigate('/cart'); return }
-    setChecked(new Set(failed.map((p) => p.id))) // 이미 담긴 옷을 또 담지 않게 실패한 옷만 남긴다
-    setMessage(`${failed.map((p) => p.name).join(', ')}은(는) 장바구니 수량까지 합치면 재고를 넘어 담지 못했어요.${failed.length < chosen.length ? ' 나머지는 담았어요.' : ''}`)
+    setAdding(false)
+    setChecked(new Set(failed.map((f) => f.id))) // 이미 담긴 옷을 또 담지 않게 실패한 옷만 남긴다
+    setMessage(`담지 못한 옷이 있어요. ${failed.map((f) => f.text).join(' / ')}${failed.length < chosen.length ? ' 나머지는 담았어요.' : ''}`)
   }
 
   return (
@@ -62,7 +71,7 @@ export function FittingBuyBox({ products }) {
       {message && <p className="field-error" role="alert">{message}</p>}
       <div className="fit-buy-foot">
         <p>고른 옷 {chosen.length}벌 <strong>{won(total)}</strong></p>
-        <button type="button" className="btn" disabled={!chosen.length} onClick={handleAddToCart}>장바구니 담기</button>
+        <button type="button" className="btn" disabled={!chosen.length || adding} onClick={handleAddToCart}>{adding ? '담는 중…' : '장바구니 담기'}</button>
       </div>
     </section>
   )

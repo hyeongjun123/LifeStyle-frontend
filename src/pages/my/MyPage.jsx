@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { useCart } from '../../cart/cartStore.js'
 import { OrderRow } from '../../components/order/OrderRow.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
-import { totalQuantity, useSampleCart } from '../../data/sampleCart.js'
+import { totalQuantity } from '../../data/sampleCart.js'
 import {
   activeOrderStatuses, orderStatusFlow, orderStatusLabel, sampleAddresses, sampleOrders, sampleProfile,
 } from '../../data/sampleMyPage.js'
@@ -20,7 +21,7 @@ export default function MyPage() {
   const orders = sampleOrders
   const addresses = sampleAddresses
   const summary = sampleAccountSummary
-  const cartCount = totalQuantity(useSampleCart())
+  const cartCount = totalQuantity(useCart().items)
   const defaultAddress = addresses.find((a) => a.isDefault)
   const countBy = (status) => orders.filter((o) => o.status === status).length
   const hasActiveOrder = orders.some((o) => activeOrderStatuses.includes(o.status))

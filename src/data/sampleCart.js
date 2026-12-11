@@ -1,13 +1,12 @@
-// 장바구니 샘플 데이터와 작은 상태 저장소 (API 연결 전).
-// 헤더 배지와 장바구니 화면이 같은 값을 보도록 useSampleCart()로 구독한다. 새로고침하면 처음 값으로 돌아간다.
-// API가 붙으면 바꿀 곳: GET /api/cart, PATCH /api/cart/items/{id}, DELETE /api/cart/items?ids=
+// 장바구니 샘플. 개발용 샘플 로그인이거나 백엔드가 꺼져 있을 때만 쓴다 (실제 장바구니는 src/cart/cartStore.js).
+// 화면은 useSampleCart() 대신 useCart()를 쓴다. 새로고침하면 처음 값으로 돌아간다.
 import { useSyncExternalStore } from 'react'
 import { maxQuantity } from '../utils/quantity.js'
 import { findSample } from './sampleProducts.js'
 
 // 단가 = 상품 기본 가격 + 옵션 추가 금액 (F-CRT-02, 현재 DB 가격 기준)
 const line = (cartItemId, productId, option, extraPrice, quantity, stock, soldOut = false) => ({
-  cartItemId, product: findSample(productId), option, extraPrice, quantity, stock, soldOut,
+  cartItemId, product: findSample(productId), option, extraPrice, quantity, stock, soldOut, blockedLabel: soldOut ? '품절' : '',
 })
 
 let items = [

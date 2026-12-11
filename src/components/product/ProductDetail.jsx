@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
 import { Empty } from '../common/Empty.jsx'
 import { HeartIcon } from '../common/Icons.jsx'
 import { QuantityInput } from '../common/QuantityInput.jsx'
 import { ProductGallery } from './ProductGallery.jsx'
 import { ProductReviews } from './ProductReviews.jsx'
 import { RatingStars } from './RatingStars.jsx'
-import { addSampleItem } from '../../data/sampleCart.js'
 import { sampleWishIds } from '../../data/sampleMyPage.js'
 import { categoryName } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -24,6 +24,7 @@ export function ProductDetail({ product, offline }) {
   const [quantity, setQuantity] = useState(1)
   const [wishedRaw, setWished] = useState(() => Boolean(product?.wished) || sampleWishIds.includes(product?.sampleId))
   const [message, setMessage] = useState('')
+  const [adding, setAdding] = useState(false)
   usePageTitle(product?.name)
 
   if (!product) {
@@ -48,19 +49,26 @@ export function ProductDetail({ product, offline }) {
   const checkReady = () => {
     if (!isMember) return requireLogin()
     if (!option) { setMessage(clothes ? '사이즈를 골라 주세요.' : '옵션을 골라 주세요.'); return false }
-    if (!product.sampleId) { setMessage('이 상품은 아직 담거나 살 수 없어요. 장바구니가 실제 상품과 연결되면 쓸 수 있어요.'); return false }
     return true
   }
-  const handleAddToCart = () => {
+  const sampleLine = () => ({ productId: product.sampleId, option: option.label, extraPrice: option.extraPrice, stock: option.stock })
+  const handleAddToCart = async () => {
     if (!checkReady()) return
-    const ok = addSampleItem({ productId: product.sampleId, option: option.label, extraPrice: option.extraPrice, quantity, stock: option.stock })
-    if (!ok) { setMessage(`장바구니에 담긴 수량까지 합치면 재고(${option.stock}개)를 넘어요.`); return }
-    navigate('/cart')
+    setMessage('')
+    setAdding(true)
+    try {
+      await addToCart({ optionId: option.optionId, quantity, sample: sampleLine() })
+      navigate('/cart')
+    } catch (error) {
+      setMessage(cartErrorMessage(error))
+      setAdding(false)
+    }
   }
   const handleBuyNow = () => {
     if (!checkReady()) return
+    if (!product.sampleId) { setMessage('이 상품은 아직 바로 살 수 없어요. 주문서가 실제 상품과 연결되면 쓸 수 있어요.'); return }
     // 바로 구매는 장바구니를 바꾸지 않고 같은 주문서로 간다 (path DIRECT)
-    navigate('/checkout', { state: { direct: [{ productId: product.sampleId, option: option.label, extraPrice: option.extraPrice, quantity, stock: option.stock }] } })
+    navigate('/checkout', { state: { direct: [{ ...sampleLine(), quantity }] } })
   }
   const handleToggleWish = () => { if (!isMember) { requireLogin(); return } setWished((w) => !w) }
 
@@ -126,7 +134,7 @@ export function ProductDetail({ product, offline }) {
             <p className="notice pd-soldout">{stopped ? '지금은 판매하지 않는 상품이에요.' : '품절된 상품이에요. 찜해 두면 찜 목록에서 다시 확인할 수 있어요.'}</p>
           ) : (
             <div className="pd-buttons">
-              <button type="button" className="btn secondary" onClick={handleAddToCart}>장바구니 담기</button>
+              <button type="button" className="btn secondary" disabled={adding} onClick={handleAddToCart}>{adding ? '담는 중…' : '장바구니 담기'}</button>
               <button type="button" className="btn" onClick={handleBuyNow}>바로 구매</button>
             </div>
           )}

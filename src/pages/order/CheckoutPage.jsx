@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useCart } from '../../cart/cartStore.js'
 import { Empty } from '../../components/common/Empty.jsx'
-import { removeSampleItems, totalQuantity, unitPrice, useSampleCart } from '../../data/sampleCart.js'
+import { removeSampleItems, totalQuantity, unitPrice } from '../../data/sampleCart.js'
 import { deliveryRequests, paymentMethods, placeSampleOrder, sampleAddresses } from '../../data/sampleMyPage.js'
 import { findSample, productPath } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -32,14 +33,17 @@ export default function CheckoutPage() {
   usePageTitle('주문서')
   const navigate = useNavigate()
   const { state } = useLocation()
-  const cart = useSampleCart()
+  const cart = useCart()
   // 장바구니 선택 구매(CART)는 장바구니 항목 ID, 바로 구매(DIRECT)는 상품·옵션·수량을 넘겨받는다
   const buyNow = state?.direct
   const ids = state?.cartItemIds ?? []
   const lines = buyNow
     ? buyNow.map((d, idx) => ({ cartItemId: `direct-${idx}`, product: findSample(d.productId), option: d.option,
         extraPrice: d.extraPrice, quantity: d.quantity, stock: d.stock, soldOut: false }))
-    : cart.filter((i) => ids.includes(i.cartItemId))
+    : cart.items.filter((i) => ids.includes(i.cartItemId))
+
+  // 실제 장바구니의 상품은 샘플 주문으로 결제하지 않는다. 결제 API(POST /api/orders)를 연결하면 지운다.
+  const payBlocked = !buyNow && cart.source === 'server'
 
   const defaultAddress = sampleAddresses.find((a) => a.isDefault) ?? sampleAddresses[0]
   const [mode, setMode] = useState(sampleAddresses.length ? 'saved' : 'direct')
@@ -54,6 +58,7 @@ export default function CheckoutPage() {
   const [failure, setFailure] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  if (!buyNow && cart.status === 'loading') return <div className="cart-page"><p className="muted" role="status">주문할 상품을 불러오는 중이에요…</p></div>
   if (lines.length === 0) {
     return (
       <div className="cart-page">
@@ -73,6 +78,7 @@ export default function CheckoutPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    if (payBlocked) return
     const found = validate({ mode, selected, direct, requestChoice, requestText, payment })
     setErrors(found)
     const first = Object.keys(found)[0]
@@ -116,6 +122,7 @@ export default function CheckoutPage() {
         <p className="muted">배송지와 결제 수단을 확인하고 결제해 주세요.</p>
       </header>
 
+      {payBlocked && <p className="notice">장바구니는 실제 서버와 연결됐지만 결제는 아직 준비 중이에요. 담은 상품은 그대로 남아 있어요.</p>}
       {failure && <p className="notice notice-error" role="alert">{failure}</p>}
 
       <div className="cart-layout">
@@ -227,8 +234,8 @@ export default function CheckoutPage() {
             <div><dt>배송비</dt><dd>무료</dd></div>
             <div className="cart-total"><dt>총 결제 금액</dt><dd>{won(amount)}</dd></div>
           </dl>
-          <button type="submit" className="btn cart-order" disabled={submitting}>
-            {amount.toLocaleString('ko-KR')}원 결제하기 ({count}개)
+          <button type="submit" className="btn cart-order" disabled={submitting || payBlocked}>
+            {payBlocked ? '결제는 준비 중이에요' : `${amount.toLocaleString('ko-KR')}원 결제하기 (${count}개)`}
           </button>
           <p className="muted cart-note">{buyNow ? '바로 구매는 장바구니에 담긴 상품을 바꾸지 않아요.' : '결제하면 주문이 완료되고, 산 상품은 장바구니에서 빠져요.'}</p>
         </aside>
