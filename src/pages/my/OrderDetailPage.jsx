@@ -1,18 +1,24 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { fetchOrder } from '../../api/orderApi.js'
 import { Empty } from '../../components/common/Empty.jsx'
+import { LoadState } from '../../components/common/LoadState.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import { OrderStatus } from '../../components/order/OrderRow.jsx'
-import { findSampleOrder, sampleReviews } from '../../data/sampleMyPage.js'
+import { formatAddress, sampleOrder } from '../../data/sampleMyPage.js'
 import { productPath } from '../../data/sampleProducts.js'
+import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { formatDate, won } from '../../utils/format.js'
 
 // S-08 주문 상세 (F-MYP-04). 상품·수량·옵션·결제·배송지·요청사항.
 // 배송 완료 상품에만 리뷰 작성(F-REV-02), 주문 완료 상태에서만 주문 취소(F-ORD-05).
+// API: GET /api/orders/{orderId}
 export default function OrderDetailPage() {
   const { orderId } = useParams()
-  const order = findSampleOrder(orderId)
+  const request = useMemberRequest({ orderId }, fetchOrder, sampleOrder)
+  const order = request.data
   const message = useLocation().state?.message
 
+  if (request.loading || request.failed) return <div className="my-sub"><LoadState request={request} loading="주문을 불러오는 중이에요…" title="주문을 불러오지 못했어요" /></div>
   if (!order) {
     return (
       <Empty title="주문을 찾을 수 없어요" desc="본인 주문만 볼 수 있어요. 주문 번호를 확인해 주세요.">
@@ -21,7 +27,6 @@ export default function OrderDetailPage() {
     )
   }
 
-  const delivered = order.status === 'DELIVERED'
   return (
     <div className="my-sub">
       <Link className="back-link" to="/orders">← 주문 내역</Link>
@@ -39,18 +44,23 @@ export default function OrderDetailPage() {
         <ul className="od-items">
           {order.items.map((i) => (
             <li key={i.orderItemId} className="od-item">
-              <Link to={productPath(i.product)}><img src={i.product.imageUrl} alt="" width="88" height="88" /></Link>
+              {i.product.id
+                ? <Link to={productPath(i.product)}><img src={i.product.imageUrl} alt="" width="88" height="88" /></Link>
+                : <img src={i.product.imageUrl} alt="" width="88" height="88" />}
               <div>
-                <Link className="od-item-name" to={productPath(i.product)}>{i.product.name}</Link>
+                {i.product.id
+                  ? <Link className="od-item-name" to={productPath(i.product)}>{i.product.name}</Link>
+                  : <span className="od-item-name">{i.product.name}</span>}
                 <p className="muted">{i.option} · {i.quantity}개</p>
                 <p className="od-item-price">{won(i.unitPrice * i.quantity)}</p>
               </div>
-              {delivered && (sampleReviews[i.orderItemId] ? (
+              {/* 리뷰 쓰기 화면이 아직 샘플이라 실제 주문에는 내 별점만 보여 준다 */}
+              {order.status === 'DELIVERED' && (i.review ? (
                 <div className="od-review">
-                  <span className="od-review-stars" aria-label={`내 평점 ${sampleReviews[i.orderItemId].rating}점`}>{'★'.repeat(sampleReviews[i.orderItemId].rating)}</span>
-                  <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 수정</Link>
+                  <span className="od-review-stars" role="img" aria-label={`내 평점 ${i.review.rating}점`}>{'★'.repeat(i.review.rating)}</span>
+                  {order.sample && <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 수정</Link>}
                 </div>
-              ) : (
+              ) : order.sample && (
                 <Link className="btn" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 쓰기</Link>
               ))}
             </li>
@@ -74,13 +84,13 @@ export default function OrderDetailPage() {
           <dl className="my-info">
             <div><dt>받는 분</dt><dd>{order.shipping.recipient}</dd></div>
             <div><dt>연락처</dt><dd>{order.shipping.phone}</dd></div>
-            <div><dt>주소</dt><dd>{order.shipping.address}</dd></div>
+            <div><dt>주소</dt><dd>{formatAddress(order.shipping)}</dd></div>
             <div><dt>요청사항</dt><dd>{order.shipping.request || '없음'}</dd></div>
           </dl>
         </section>
       </div>
 
-      {order.status === 'ORDERED' && (
+      {order.cancelable && (
         <div className="my-actions">
           <p className="muted">배송 준비가 시작되기 전까지 주문 전체를 취소할 수 있어요.</p>
           <Link className="btn secondary" to={`/orders/${order.orderId}/cancel`}>주문 취소</Link>

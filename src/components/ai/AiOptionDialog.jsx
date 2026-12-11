@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
+import { CartAddedDialog } from '../cart/CartAddedDialog.jsx'
 import { QuantityInput } from '../common/QuantityInput.jsx'
-import { addSampleItem } from '../../data/sampleCart.js'
 import { getSampleDetail } from '../../data/sampleProductDetail.js'
 import { won } from '../../utils/format.js'
 import { quantityLimitMessage } from '../../utils/quantity.js'
@@ -16,19 +17,29 @@ export function AiOptionDialog({ target, onClose }) {
   const [optionId, setOptionId] = useState(available.length === 1 ? available[0].optionId : '')
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(null)
   const option = detail.options.find((o) => o.optionId === optionId)
 
   useEffect(() => { ref.current?.showModal() }, [])
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!option) { setMessage(clothes ? '사이즈를 골라 주세요.' : '옵션을 골라 주세요.'); return }
-    const line = { productId: detail.id, option: option.label, extraPrice: option.extraPrice, quantity, stock: option.stock }
-    if (target.mode === 'buy') { navigate('/checkout', { state: { direct: [line] } }); return }
-    if (!addSampleItem(line)) { setMessage(`장바구니에 담긴 수량까지 합치면 재고(${option.stock}개)를 넘어요.`); return }
-    navigate('/cart')
+    const sample = { productId: detail.id, option: option.label, extraPrice: option.extraPrice, stock: option.stock }
+    if (target.mode === 'buy') { navigate('/checkout', { state: { direct: [{ ...sample, quantity }] } }); return }
+    setMessage('')
+    setAdding(true)
+    try {
+      await addToCart({ quantity, sample })
+      setAdded([{ name: detail.name, detail: `${option.label} · ${quantity}개`, imageUrl: detail.imageUrl }])
+    } catch (error) {
+      setMessage(cartErrorMessage(error))
+      setAdding(false)
+    }
   }
 
+  if (added) return <CartAddedDialog lines={added} onClose={onClose} />
   return (
     <dialog ref={ref} className="ai-dialog" aria-labelledby="ai-dialog-title" onClose={onClose}>
       <form onSubmit={handleSubmit}>
@@ -66,7 +77,7 @@ export function AiOptionDialog({ target, onClose }) {
         {message && <p className="field-error" role="alert">{message}</p>}
         <div className="actions">
           <button type="button" className="btn secondary" onClick={() => ref.current.close()}>취소</button>
-          <button type="submit" className="btn">{target.mode === 'buy' ? '주문서로' : '담기'}</button>
+          <button type="submit" className="btn" disabled={adding}>{target.mode === 'buy' ? '주문서로' : '담기'}</button>
         </div>
       </form>
     </dialog>

@@ -770,7 +770,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .ai-foot-note { margin: 0; font-size: .82rem; }
 .ai-dialog { width: min(92vw, 460px); padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
 .ai-dialog::backdrop { background: rgba(28, 24, 18, .45); }
-.ai-dialog form { display: grid; gap: 16px; padding: 26px 28px 24px; }
+.ai-dialog form, .ai-dialog-body { display: grid; gap: 16px; padding: 26px 28px 24px; }
 .ai-dialog h2 { margin: 0; font-family: var(--serif); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; }
 .ai-dialog-product { display: flex; gap: 14px; align-items: center; }
 .ai-dialog-product img { width: 64px; height: 80px; object-fit: cover; }

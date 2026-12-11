@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
+import { openCart, useCart } from '../../cart/cartStore.js'
 import { useScrollPosition } from '../../hooks/useScrollPosition.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
-import { totalQuantity, useSampleCart } from '../../data/sampleCart.js'
+import { totalQuantity } from '../../data/sampleCart.js'
 
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
 // 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
@@ -68,7 +69,7 @@ function Header() {
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const summary = sampleAccountSummary // API 연결 전 샘플 값
-  const cartCount = totalQuantity(useSampleCart()) // 장바구니 배지: 담긴 상품의 총수량
+  const cartCount = totalQuantity(useCart().items) // 장바구니 배지: 담긴 상품의 총수량
   const [searchOpen, setSearchOpen] = useState(false)
 
   // 일반 키워드 검색(S-02). AI 검색은 메인 화면의 AI 검색창에서 한다.
@@ -144,7 +145,9 @@ function Footer() {
 
 export function Layout() {
   const { key } = useLocation()
+  const { loggedIn, memberId } = useAuth().me
   useScrollPosition()
+  useEffect(() => { openCart({ loggedIn, memberId }) }, [loggedIn, memberId])
   return (
     <>
       <Header />

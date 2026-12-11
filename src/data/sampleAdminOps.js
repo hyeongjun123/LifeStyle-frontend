@@ -1,7 +1,7 @@
 // 관리자 회원·주문·AI 데이터·AI 운영 설정·통계(M-02~M-05, M-07) 샘플. 화면에서 바꾼 값은 새로고침하면 원래대로.
 // API: /api/admin/members, /api/admin/orders, /api/admin/vectors/*, /api/admin/ai-policy, /api/admin/stats
 import { adminProducts } from './sampleAdmin.js'
-import { orderStatusFlow, sampleOrders } from './sampleMyPage.js'
+import { adminCancelReasons, orderStatusFlow, sampleOrders } from './sampleMyPage.js'
 import { findSample } from './sampleProducts.js'
 
 const now = () => new Date().toLocaleString('sv-SE').slice(0, 16) // YYYY-MM-DD HH:mm
@@ -43,12 +43,7 @@ export function setMemberStatus(memberId, status, reason) {
 }
 
 // ── 주문 (F-ADM-10~12, F-ORD-06·07) ──
-export const adminCancelReasons = [
-  { code: 'OUT_OF_STOCK', label: '재고 부족' },
-  { code: 'PRODUCT_ERROR', label: '상품 정보 오류 (가격·옵션 표기 등)' },
-  { code: 'CUSTOMER_REQUEST', label: '고객 요청 (고객센터 접수)' },
-  { code: 'OTHER', label: '기타 (직접 입력)' },
-]
+export { adminCancelReasons }
 let nextItemId = 9000
 const line = (id, quantity, option) => { const p = findSample(id); return { orderItemId: nextItemId++, product: p, quantity, option, unitPrice: p.price } }
 const otherOrder = (orderId, memberId, orderedAt, status, items) => {
