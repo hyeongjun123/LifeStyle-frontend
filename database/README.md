@@ -8,7 +8,7 @@ PostgreSQL 16 + pgvector 하나로 업무 데이터와 AI 벡터를 함께 관�
 | `drop.sql` | 전체 삭제 (`vector_store` 포함, CASCADE) |
 | `changes/` | 스키마 변경 이력 SQL (개발규칙 79) |
 | `dummy/dummy.sql` | 개발·테스트용 더미데이터 (한 트랜잭션: `BEGIN` ~ `COMMIT`) |
-| `dummy/uploads/` | (통합 폴더에만 있음. 프론트 저장소에서는 `sample-images/`) 더미 상품 이미지 (의류 122 · 가구 103, 상품마다 대표 1 · 상세 2). DB에는 `products/a001/main.jpg`처럼 이 폴더 기준 상대경로로 저장됨 |
+| `dummy/uploads/` | (통합 폴더에만 있음. 프론트 저장소에서는 `sample-images/`) 더미 상품 이미지 (의류 122 · 가구 103, 상품마다 대표 1 · 상세 2)과 리뷰 이미지 60장(`reviews/`, AI로 만든 시연용). DB에는 `products/a001/main.jpg`처럼 이 폴더 기준 상대경로로 저장됨 |
 
 ## 새 더미 상품을 내 DB에 넣기
 
@@ -16,7 +16,7 @@ PostgreSQL 16 + pgvector 하나로 업무 데이터와 AI 벡터를 함께 관�
 
 1. `drop.sql`: 기존 테이블을 모두 삭제 (DB를 처음 만들었으면 생략)
 2. `schema.sql`: 빈 테이블 생성
-3. `dummy/dummy.sql`: 상품 225개와 회원·주문·리뷰 등 입력
+3. `dummy/dummy.sql`: 상품 225개, 회원 53명, 주문 143건, 리뷰 211개(사진 60장) 등 입력
 
 > **주의: 지금 DB에 있는 데이터는 모두 지워진다.**
 > 더미 상품·회원·주문·리뷰·찜은 `dummy.sql`에 들어 있어서 다시 생긴다.
@@ -42,10 +42,11 @@ docker exec lifestyle-local-pgvector-1 psql -U lifestyle_vector -d lifestyle_vec
 
 ### 확인
 
-결과가 225면 된다.
+결과가 각각 225, 211이면 된다.
 
 ```sql
 SELECT COUNT(*) FROM tblProduct;
+SELECT COUNT(*) FROM tblReview;
 ```
 
 ## 이미지
