@@ -14,7 +14,7 @@ export const orderStatusFlow = ['ORDERED', 'PREPARING', 'SHIPPING', 'DELIVERED']
 // 탈퇴를 막는 진행 중 상태 (F-MYP-05)
 export const activeOrderStatuses = ['ORDERED', 'PREPARING', 'SHIPPING']
 
-export const sampleProfile = {
+const sampleProfile = {
   email: 'sample@example.com',
   name: '김샘플',
   nickname: '샘플 회원',
@@ -24,6 +24,8 @@ export const sampleProfile = {
   provider: 'KAKAO',
   joinedAt: '2026-11-02',
 }
+export const sampleMyInfo = () => ({ ...sampleProfile })
+export const saveSampleProfile = (values) => { Object.assign(sampleProfile, values) }
 
 let nextItemId = 1
 // 단가는 주문 당시 가격(기본 가격 + 옵션 추가 금액)을 복사해 둔다

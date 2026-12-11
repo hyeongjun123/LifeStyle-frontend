@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateProfile } from './profileRules.js'
+import { profileFailure, validateProfile } from './profileRules.js'
 
 // 모두 올바른 값. 각 테스트에서 확인할 값 하나만 바꿔 쓴다.
 const valid = {
@@ -44,4 +44,10 @@ describe('회원 정보 입력 검사', () => {
   it('생년월일이 미래면 오류가 나온다', () => {
     expect(errorsOf({ birthDate: '2999-01-01' }).birthDate).toBe('생년월일을 확인해 주세요.')
   })
+})
+
+it('저장 실패는 고칠 수 있는 칸에, 나머지는 form에 담는다', () => {
+  expect(profileFailure({ status: 409, code: 'DUPLICATE_NICKNAME' })).toHaveProperty('nickname')
+  expect(profileFailure({ status: 400, errors: [{ field: 'email', message: '형식 오류' }] })).toEqual({ email: '형식 오류' })
+  expect(profileFailure({ status: 502 }).form).toContain('확인하지 못했어요')
 })
