@@ -1,7 +1,7 @@
 # FORM & ROOM 프론트엔드
 
 남성용 AI 라이프스타일 쇼핑몰(의류·가구, AI 자연어 검색, 가상 피팅·배치)의 React(Vite) 화면.
-백엔드(Spring Boot)와 DB는 [LifeStyle-backend](https://github.com/droidgaszxcb/LifeStyle-backend) 저장소에 있다.
+백엔드(Spring Boot)는 [LifeStyle-backend](https://github.com/droidgaszxcb/LifeStyle-backend) 저장소에 있다. DB 테이블과 더미 데이터 SQL은 이 저장소의 [`database/`](database/README.md)에 있다.
 
 ## 실행 방법
 
@@ -80,6 +80,7 @@ npm run test:run
 ## 백엔드와 연결하기
 
 LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼저 켠 뒤 `npm run dev`를 실행한다.
+새로 추가된 더미 상품(225개)을 보려면 [`database/README.md`](database/README.md)의 순서대로 DB를 다시 넣는다.
 `/api`, `/oauth2`, `/login/oauth2`, `/images` 요청은 `http://localhost:8080`으로 넘어간다 (`vite.config.js`).
 
 구글 로그인은 끝난 뒤 `http://localhost:5173`으로 돌아온다. 구글 콘솔의 **승인된 리디렉션 URI**에
@@ -101,7 +102,8 @@ LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼�
 | `src/data/` | API 연결 전 샘플 데이터. 가상 피팅 옷 종류는 `fittingSlots.js` |
 | `src/utils/` | 금액·날짜 표시, 입력 검사 등 공통 함수 |
 | `src/styles/global.css` | 전체 스타일 |
-| `sample-images/` | 개발용 샘플 상품 사진. 백엔드 저장소의 `database/dummy/uploads`와 같은 사진이며 배포 파일에는 들어가지 않는다 |
+| `sample-images/` | 개발용 샘플 상품 사진. `database/dummy/dummy.sql`의 상품과 짝이 맞고 배포 파일에는 들어가지 않는다 |
+| `database/` | DB 삭제·테이블 생성·더미 데이터 SQL과 실행 방법 |
 
 ## 코드 확인
 
