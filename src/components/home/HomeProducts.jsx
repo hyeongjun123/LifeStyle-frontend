@@ -6,7 +6,7 @@ import { useRequest } from '../../hooks/useRequest.js'
 const query = {}
 
 // 메인의 신상품·인기 상품 (F-PRD-01). 인기 상품은 서버가 찜 수와 평점으로 고른다.
-export function HomeProducts({ wished, onToggleWish }) {
+export function HomeProducts() {
   const { data, error, offline, retry } = useRequest(query, fetchMain, sampleMain)
 
   if (error) {
@@ -23,9 +23,9 @@ export function HomeProducts({ wished, onToggleWish }) {
     <>
       {offline && <p className="notice">백엔드가 꺼져 있어서 샘플 상품을 보여 드려요. (개발할 때만 보이는 안내)</p>}
       <ProductSection id="new-title" eyebrow="New Arrivals" title="새로 들어온 상품" products={data.newProducts}
-        moreTo="/list/all" moreLabel="신상품 전체 보기" wished={wished} onToggleWish={onToggleWish} />
+        moreTo="/list/all" moreLabel="신상품 전체 보기" />
       <ProductSection id="best-title" eyebrow="Best" title="많이 찾는 상품" products={data.popularProducts}
-        moreTo="/list/all?sort=rating" moreLabel="평점 높은 상품 보기" wished={wished} onToggleWish={onToggleWish} />
+        moreTo="/list/all?sort=rating" moreLabel="평점 높은 상품 보기" />
     </>
   )
 }

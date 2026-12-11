@@ -13,8 +13,9 @@ import {
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
+import { useWishState } from '../../wish/wishStore.js'
 
-// U-02 마이페이지 (F-MYP-01·03·05·06). 주문 상태와 최근 주문은 실제 API, 회원 정보·배송지·찜 개수는 아직 샘플 데이터.
+// U-02 마이페이지 (F-MYP-01·03·05·06). 주문·찜·장바구니는 실제 API, 회원 정보·배송지는 아직 샘플 데이터.
 const providerName = { KAKAO: '카카오', GOOGLE: '구글' }
 
 export default function MyPage() {
@@ -25,6 +26,7 @@ export default function MyPage() {
   const counts = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts).data
   const addresses = sampleAddresses
   const summary = sampleAccountSummary
+  const wish = useWishState()
   const cartCount = totalQuantity(useCart().items)
   const defaultAddress = addresses.find((a) => a.isDefault)
   const hasActiveOrder = activeOrderStatuses.some((status) => counts?.[status] > 0)
@@ -100,7 +102,7 @@ export default function MyPage() {
           </section>
 
           <section aria-label="바로가기" className="my-card my-shortcuts">
-            <Link to="/wishlist"><span>찜 목록</span><strong>{summary.wishCount}</strong></Link>
+            <Link to="/wishlist"><span>찜 목록</span><strong>{wish.status === 'ready' ? wish.ids.size : '–'}</strong></Link>
             <Link to="/cart"><span>장바구니</span><strong>{cartCount}</strong></Link>
           </section>
         </div>

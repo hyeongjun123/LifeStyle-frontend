@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
+import { useWish } from '../../hooks/useWish.js'
 import { ProductCard } from '../product/ProductCard.jsx'
 
-/** wished: 찜한 상품 번호 Set */
-export function ProductSection({ id, eyebrow, title, moreTo, moreLabel, products, wished, onToggleWish }) {
+export function ProductSection({ id, eyebrow, title, moreTo, moreLabel, products }) {
+  const { isWished, toggleWish } = useWish()
   if (products.length === 0) return null
   return (
     <section aria-labelledby={id}>
@@ -14,7 +15,7 @@ export function ProductSection({ id, eyebrow, title, moreTo, moreLabel, products
         <Link className="more" to={moreTo}>{moreLabel} →</Link>
       </div>
       <div className="product-grid">
-        {products.map((p) => <ProductCard key={p.id} product={p} wished={wished.has(p.id)} onToggleWish={onToggleWish} />)}
+        {products.map((p) => <ProductCard key={p.id} product={p} wished={isWished(p)} onToggleWish={toggleWish} />)}
       </div>
     </section>
   )

@@ -395,6 +395,8 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .my-actions .muted { margin: 0 auto 0 0; font-size: .9rem; }
 
 .product-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wish-notice { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 6; }
+.wish-notice p { margin: 0; padding: 12px 20px; background: var(--ink); color: #fff; font-size: .92rem; }
 .my-undo { display: flex; align-items: center; gap: 12px; }
 
 .my-form { display: grid; gap: 20px; max-width: 640px; }

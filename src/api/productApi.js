@@ -48,7 +48,7 @@ export async function fetchProduct(productId, options) {
 
 // 카테고리는 거의 바뀌지 않으므로 한 번만 불러온다 (실패하면 다음에 다시 시도)
 let categoriesRequest = null
-function fetchCategories() {
+export function fetchCategories() {
   categoriesRequest ??= api.get('/categories').catch((error) => { categoriesRequest = null; throw error })
   return categoriesRequest
 }
@@ -57,7 +57,7 @@ const rootTypes = { clothes: 'CLOTHING', furniture: 'FURNITURE' }
 const rootsOf = (roots, category) => (category === 'all' ? roots : roots.filter((c) => c.categoryType === rootTypes[category]))
 
 /** 목록·메인 응답의 상품을 상품 카드가 쓰는 모양으로 바꾸는 함수를 만든다. 종류 이름은 카테고리 트리에서 찾는다. */
-function cardMaker(roots) {
+export function cardMaker(roots) {
   const typeNames = new Map(roots.flatMap((c) => [c, ...c.children]).map((c) => [c.categoryId, c.categoryName]))
   return (p) => ({
     id: p.productId, name: p.productName, type: typeNames.get(p.categoryId) ?? '', price: p.basePrice,
