@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
+import { CartAddedDialog } from '../cart/CartAddedDialog.jsx'
 import { QuantityInput } from '../common/QuantityInput.jsx'
 import { getSampleDetail } from '../../data/sampleProductDetail.js'
 import { won } from '../../utils/format.js'
@@ -17,6 +18,7 @@ export function AiOptionDialog({ target, onClose }) {
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState('')
   const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(null)
   const option = detail.options.find((o) => o.optionId === optionId)
 
   useEffect(() => { ref.current?.showModal() }, [])
@@ -30,13 +32,14 @@ export function AiOptionDialog({ target, onClose }) {
     setAdding(true)
     try {
       await addToCart({ quantity, sample })
-      navigate('/cart')
+      setAdded([{ name: detail.name, detail: `${option.label} · ${quantity}개`, imageUrl: detail.imageUrl }])
     } catch (error) {
       setMessage(cartErrorMessage(error))
       setAdding(false)
     }
   }
 
+  if (added) return <CartAddedDialog lines={added} onClose={onClose} />
   return (
     <dialog ref={ref} className="ai-dialog" aria-labelledby="ai-dialog-title" onClose={onClose}>
       <form onSubmit={handleSubmit}>

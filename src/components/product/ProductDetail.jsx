@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
+import { CartAddedDialog } from '../cart/CartAddedDialog.jsx'
 import { Empty } from '../common/Empty.jsx'
 import { HeartIcon } from '../common/Icons.jsx'
 import { QuantityInput } from '../common/QuantityInput.jsx'
@@ -25,6 +26,7 @@ export function ProductDetail({ product, offline }) {
   const [wishedRaw, setWished] = useState(() => Boolean(product?.wished) || sampleWishIds.includes(product?.sampleId))
   const [message, setMessage] = useState('')
   const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(null)
   usePageTitle(product?.name)
 
   if (!product) {
@@ -58,11 +60,11 @@ export function ProductDetail({ product, offline }) {
     setAdding(true)
     try {
       await addToCart({ optionId: option.optionId, quantity, sample: sampleLine() })
-      navigate('/cart')
+      setAdded([{ name: product.name, detail: `${option.label} · ${quantity}개`, imageUrl: product.images[0] }])
     } catch (error) {
       setMessage(cartErrorMessage(error))
-      setAdding(false)
     }
+    setAdding(false)
   }
   const handleBuyNow = () => {
     if (!checkReady()) return
@@ -73,6 +75,7 @@ export function ProductDetail({ product, offline }) {
 
   return (
     <div className="cart-page pd-page">
+      {added && <CartAddedDialog lines={added} onClose={() => setAdded(null)} />}
       {offline && <p className="notice">백엔드가 꺼져 있어서 샘플 상품을 보여 드려요. (개발할 때만 보이는 안내)</p>}
       <nav className="crumb" aria-label="현재 위치">
         <Link to="/">홈</Link> / <Link to={`/list/${product.category}`}>{categoryName[product.category]}</Link> / {product.type}
