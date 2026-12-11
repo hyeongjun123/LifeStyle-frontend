@@ -1,30 +1,33 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { fetchOrderCounts, fetchOrders } from '../../api/orderApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { useCart } from '../../cart/cartStore.js'
+import { LoadState } from '../../components/common/LoadState.jsx'
 import { OrderRow } from '../../components/order/OrderRow.jsx'
 import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { totalQuantity } from '../../data/sampleCart.js'
 import {
-  activeOrderStatuses, orderStatusFlow, orderStatusLabel, sampleAddresses, sampleOrders, sampleProfile,
+  activeOrderStatuses, orderStatusFlow, orderStatusLabel, sampleAddresses, sampleOrderCounts, sampleOrderPage, sampleProfile,
 } from '../../data/sampleMyPage.js'
+import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
 
-// U-02 마이페이지 (F-MYP-01·03·05·06). API 연결 전까지 샘플 데이터.
+// U-02 마이페이지 (F-MYP-01·03·05·06). 주문 상태와 최근 주문은 실제 API, 회원 정보·배송지·찜 개수는 아직 샘플 데이터.
 const providerName = { KAKAO: '카카오', GOOGLE: '구글' }
 
 export default function MyPage() {
   usePageTitle('마이페이지')
   const { me } = useAuth()
   const profile = { ...sampleProfile, nickname: me.nickname || sampleProfile.nickname }
-  const orders = sampleOrders
+  const recent = useMemberRequest({ size: 3 }, fetchOrders, sampleOrderPage)
+  const counts = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts).data
   const addresses = sampleAddresses
   const summary = sampleAccountSummary
   const cartCount = totalQuantity(useCart().items)
   const defaultAddress = addresses.find((a) => a.isDefault)
-  const countBy = (status) => orders.filter((o) => o.status === status).length
-  const hasActiveOrder = orders.some((o) => activeOrderStatuses.includes(o.status))
+  const hasActiveOrder = activeOrderStatuses.some((status) => counts?.[status] > 0)
   const [withdrawNotice, setWithdrawNotice] = useState(false)
   const saved = useLocation().state?.message
 
@@ -46,7 +49,7 @@ export default function MyPage() {
           {orderStatusFlow.map((status) => (
             <li key={status}>
               <Link to={`/orders?status=${status}`}>
-                <strong>{countBy(status)}</strong>
+                <strong>{counts ? counts[status] : '–'}</strong>
                 <span>{orderStatusLabel[status]}</span>
               </Link>
             </li>
@@ -59,9 +62,9 @@ export default function MyPage() {
           <h2 id="my-orders-title" className="section-title">최근 주문</h2>
           <Link className="more" to="/orders">전체 주문 보기 →</Link>
         </div>
-        <ul className="my-orders">
-          {orders.slice(0, 3).map((o) => <OrderRow key={o.orderId} order={o} />)}
-        </ul>
+        {!recent.data ? <LoadState request={recent} loading="최근 주문을 불러오는 중이에요…" title="최근 주문을 불러오지 못했어요" />
+          : recent.data.items.length === 0 ? <p className="muted">아직 주문한 상품이 없어요.</p>
+            : <ul className="my-orders">{recent.data.items.map((o) => <OrderRow key={o.orderId} order={o} />)}</ul>}
       </section>
 
       <div className="my-grid">

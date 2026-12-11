@@ -9,6 +9,7 @@ export function OrderStatus({ status }) {
 
 // 주문 한 줄: 마이페이지 최근 주문과 주문 내역(S-07)에서 같이 쓴다.
 // 주문 완료는 취소 버튼(F-MYP-03), 배송 완료는 리뷰 쓰기(주문 상세에서 상품별로 작성).
+// 리뷰 쓰기 화면이 아직 샘플이라 실제 주문(order.sample 없음)에는 버튼을 보이지 않는다.
 export function OrderRow({ order }) {
   const [first, ...rest] = order.items
   const title = rest.length ? `${first.product.name} 외 ${rest.length}건` : first.product.name
@@ -22,8 +23,8 @@ export function OrderRow({ order }) {
       </div>
       <div className="my-order-side">
         <OrderStatus status={order.status} />
-        {order.status === 'ORDERED' && <Link className="btn secondary" to={`/orders/${order.orderId}/cancel`}>주문 취소</Link>}
-        {order.status === 'DELIVERED' && <Link className="btn secondary" to={`/orders/${order.orderId}`}>리뷰 쓰기</Link>}
+        {order.cancelable && <Link className="btn secondary" to={`/orders/${order.orderId}/cancel`}>주문 취소</Link>}
+        {order.sample && order.status === 'DELIVERED' && <Link className="btn secondary" to={`/orders/${order.orderId}`}>리뷰 쓰기</Link>}
       </div>
     </li>
   )

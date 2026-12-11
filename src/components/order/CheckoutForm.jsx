@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { isBuyable } from '../../cart/cartStore.js'
 import { totalQuantity, unitPrice } from '../../data/sampleCart.js'
@@ -27,6 +27,7 @@ export function CheckoutForm({ order, buyNow, onPay }) {
   const [errors, setErrors] = useState({})
   const [failure, setFailure] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const sending = useRef(false) // 화면이 다시 그려지기 전에 또 눌러도 한 번만 보낸다
 
   const count = totalQuantity(lines)
   const selected = addresses.find((a) => a.addressId === selectedId)
@@ -36,13 +37,14 @@ export function CheckoutForm({ order, buyNow, onPay }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (blocked || submitting) return
+    if (blocked || sending.current) return
     const found = validateCheckout({ mode, selected, direct, requestChoice, requestText, payment })
     setErrors(found)
     const first = Object.keys(found)[0]
     if (first) { document.getElementById(`co-${first}`)?.focus(); return }
 
     setFailure('')
+    sending.current = true
     setSubmitting(true)
     const request = requestChoice === 'CUSTOM' ? requestText.trim() : requestChoice
     const saving = mode === 'direct' && saveAddress
@@ -52,6 +54,7 @@ export function CheckoutForm({ order, buyNow, onPay }) {
       const result = checkoutFailure(error, lines)
       setErrors(result.errors)
       setFailure(result.failure)
+      sending.current = false
       setSubmitting(false)
       window.scrollTo({ top: 0 })
     }

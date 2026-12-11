@@ -1,46 +1,26 @@
 import { Link, useParams } from 'react-router-dom'
 import { fetchOrder } from '../../api/orderApi.js'
-import { useCart } from '../../cart/cartStore.js'
 import { Empty } from '../../components/common/Empty.jsx'
-import { findSampleOrder, formatAddress, paymentMethods } from '../../data/sampleMyPage.js'
+import { LoadState } from '../../components/common/LoadState.jsx'
+import { formatAddress, sampleOrder } from '../../data/sampleMyPage.js'
+import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
-import { useRequest } from '../../hooks/useRequest.js'
 import { won } from '../../utils/format.js'
 
 // S-06 주문 완료 (F-ORD-04). 주문 번호·결제 금액·주문 완료 상태를 보여 준다. 본인 주문만(타인 403).
 // API: GET /api/orders/{orderId}
-const noSample = () => null
-const payName = (code) => `${paymentMethods.find((m) => m.code === code)?.label ?? '모의 결제'} (모의 결제)`
-
 export default function OrderCompletePage() {
   usePageTitle('주문 완료')
   const { orderId } = useParams()
-  const { source } = useCart()
-  if (source === 'none') return null
-  if (source === 'sample') {
-    const order = findSampleOrder(orderId)
-    return <OrderComplete order={order && { ...order, itemNames: order.items.map((i) => i.product.name) }} detail />
-  }
-  return <ServerOrderComplete orderId={orderId} />
-}
-
-function ServerOrderComplete({ orderId }) {
-  const { data, error, offline, loading, retry } = useRequest({ orderId }, fetchOrder, noSample)
-  if (loading) return <div className="cart-page"><p className="muted" role="status">주문을 확인하는 중이에요…</p></div>
-  if (offline || (error && ![400, 403, 404].includes(error.status))) {
+  const request = useMemberRequest({ orderId }, fetchOrder, sampleOrder)
+  const order = request.data
+  if (request.loading || request.failed) {
     return (
       <div className="cart-page">
-        <Empty title="주문을 불러오지 못했어요" desc="결제는 끝났을 수 있어요. 잠시 후 다시 확인해 주세요.">
-          <button type="button" className="btn secondary" onClick={retry}>다시 시도</button>
-        </Empty>
+        <LoadState request={request} loading="주문을 확인하는 중이에요…" title="주문을 불러오지 못했어요" desc="결제는 끝났을 수 있어요. 잠시 후 다시 확인해 주세요." />
       </div>
     )
   }
-  return <OrderComplete order={data && { ...data, paymentMethod: payName(data.paymentMethod) }} />
-}
-
-// detail: 주문 상세로 가는 버튼. 주문 상세 화면이 아직 샘플이라 실제 주문에는 보이지 않는다 (연결하면 항상 보이게 한다)
-function OrderComplete({ order, detail }) {
   if (!order) {
     return (
       <div className="cart-page">
@@ -51,7 +31,7 @@ function OrderComplete({ order, detail }) {
     )
   }
 
-  const [first, ...rest] = order.itemNames
+  const [first, ...rest] = order.items.map((i) => i.product.name)
   return (
     <div className="cart-page complete-page">
       <section className="complete-card" aria-labelledby="complete-title">
@@ -69,10 +49,10 @@ function OrderComplete({ order, detail }) {
           <div className="my-info-total"><dt>결제 금액</dt><dd>{won(order.totalAmount)}</dd></div>
         </dl>
 
-        {detail && <p className="muted complete-note">배송 준비가 시작되기 전까지는 주문 상세에서 취소할 수 있어요.</p>}
+        <p className="muted complete-note">배송 준비가 시작되기 전까지는 주문 상세에서 취소할 수 있어요.</p>
         <div className="actions complete-actions">
-          <Link className={`btn${detail ? ' secondary' : ''}`} to="/list/all">쇼핑 계속하기</Link>
-          {detail && <Link className="btn" to={`/orders/${order.orderId}`}>주문 상세 보기</Link>}
+          <Link className="btn secondary" to="/list/all">쇼핑 계속하기</Link>
+          <Link className="btn" to={`/orders/${order.orderId}`}>주문 상세 보기</Link>
         </div>
       </section>
     </div>

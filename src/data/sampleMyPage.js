@@ -66,6 +66,13 @@ export const memberCancelReasons = [
   { code: 'REORDER', label: '다른 상품으로 다시 주문할게요' },
   { code: 'OTHER', label: '기타 (직접 입력)' },
 ]
+// 관리자 취소 사유 (관리자 화면에서 고르고, 회원은 주문 상세에서 본다)
+export const adminCancelReasons = [
+  { code: 'OUT_OF_STOCK', label: '재고 부족' },
+  { code: 'PRODUCT_ERROR', label: '상품 정보 오류 (가격·옵션 표기 등)' },
+  { code: 'CUSTOMER_REQUEST', label: '고객 요청 (고객센터 접수)' },
+  { code: 'OTHER', label: '기타 (직접 입력)' },
+]
 export const cancelReasonLabel = (code) => memberCancelReasons.find((r) => r.code === code)?.label ?? code
 
 // 작성한 리뷰 (주문 상품 ID → 리뷰). F-REV-02~04, 주문 상품마다 한 건.
@@ -76,6 +83,19 @@ export const sampleReviews = {
     content: '원목 결이 사진보다 더 예뻐요. 둘이 쓰기 딱 좋은 크기이고 흔들림도 없습니다.',
   },
 }
+
+// 개발용 샘플 로그인일 때 서버 응답(orderApi) 대신 쓰는 주문 데이터
+const toSample = (o) => ({
+  ...o, sample: true, cancelable: o.status === 'ORDERED',
+  items: o.items.map((i) => ({ ...i, review: sampleReviews[i.orderItemId] ?? null })),
+})
+export const sampleOrder = ({ orderId }) => { const o = findSampleOrder(orderId); return o ? toSample(o) : null }
+export function sampleOrderPage({ status, page = 1, size = 10 }) {
+  const found = sampleOrders.filter((o) => !status || o.status === status)
+  return { items: found.slice((page - 1) * size, page * size).map(toSample), totalPages: Math.ceil(found.length / size), total: found.length }
+}
+export const sampleOrderCounts = () =>
+  Object.fromEntries(Object.keys(orderStatusLabel).map((s) => [s, sampleOrders.filter((o) => o.status === s).length]))
 
 // API 연결 전, 화면에서 취소·리뷰 결과를 이어서 확인하기 위한 샘플 갱신 (새로고침하면 원래대로)
 export function cancelSampleOrder(orderId, cancelReason, reasonDetail) {

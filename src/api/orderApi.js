@@ -1,3 +1,4 @@
+import { adminCancelReasons, memberCancelReasons, orderStatusLabel, paymentMethods } from '../data/sampleMyPage.js'
 import { toLine } from './cartApi.js'
 import { api } from './client.js'
 
@@ -32,17 +33,52 @@ export async function createOrder({ requestId, path, items, shipping, paymentMet
   return order.orderId
 }
 
-/** F-ORD-04 주문 결과. 남의 주문은 403, 없는 주문은 404 */
-export async function fetchOrder({ orderId }, options) {
-  const o = await api.get(`/orders/${orderId}`, options)
-  return {
-    orderId: o.orderId,
-    itemNames: o.items.map((i) => i.productName),
-    paymentMethod: o.payment?.paymentMethod,
-    totalAmount: o.totalAmount,
-    shipping: {
-      recipient: o.shipping.recipientName, phone: o.shipping.recipientPhone, postalCode: o.shipping.postalCode,
-      address: o.shipping.address, detailAddress: o.shipping.detailAddress, request: o.shipping.deliveryRequest,
-    },
-  }
+const toItem = (i) => ({
+  orderItemId: i.orderItemId,
+  product: { id: i.productId, name: i.productName, imageUrl: i.imageUrl }, // 상품이 없어졌으면 id와 사진이 null
+  option: i.optionName, quantity: i.quantity, unitPrice: i.unitPrice, // 이름·옵션·단가는 주문 당시 값
+  review: i.reviewId ? { rating: i.reviewRating } : null,
+})
+const toOrder = (o) => ({
+  orderId: o.orderId, orderedAt: o.createdAt.slice(0, 10), status: o.orderStatus,
+  totalAmount: o.totalAmount, cancelable: o.cancelable, items: o.items.map(toItem),
+})
+
+/** 취소 사유 글자. 관리자가 취소했으면 앞에 "관리자 취소"를 붙인다 */
+function cancelText({ canceledBy, cancelReason, reasonDetail }) {
+  const admin = canceledBy === 'ADMIN'
+  const reason = (admin ? adminCancelReasons : memberCancelReasons).find((r) => r.code === cancelReason)
+  const label = cancelReason === 'OTHER' ? '기타' : reason?.label ?? cancelReason
+  return [admin && '관리자 취소', label, reasonDetail].filter(Boolean).join(' · ') || '알 수 없음'
 }
+
+const toDetail = (o) => ({
+  ...toOrder(o),
+  paymentMethod: `${paymentMethods.find((m) => m.code === o.payment?.paymentMethod)?.label ?? '모의 결제'} (모의 결제)`,
+  paymentStatus: o.payment?.paymentStatus === 'CANCELED' ? '결제 취소' : '결제 완료',
+  shipping: {
+    recipient: o.shipping.recipientName, phone: o.shipping.recipientPhone, postalCode: o.shipping.postalCode,
+    address: o.shipping.address, detailAddress: o.shipping.detailAddress, request: o.shipping.deliveryRequest,
+  },
+  cancelReason: o.cancel ? cancelText(o.cancel) : null,
+})
+
+/** F-MYP-03 내 주문 내역 (최신순). status가 비어 있으면 전체 */
+export async function fetchOrders({ status, page = 1, size = 10 }, options) {
+  const p = await api.get('/orders', { ...options, params: { status, page, size } })
+  return { items: p.items.map(toOrder), totalPages: p.totalPages, total: p.totalElements }
+}
+
+/** 상태별 주문 수 { ORDERED: 1, … }. 개수만 주는 API가 없어서 상태마다 1건씩 조회해 전체 개수를 읽는다 */
+export async function fetchOrderCounts(query, options) {
+  const statuses = Object.keys(orderStatusLabel)
+  const pages = await Promise.all(statuses.map((status) => fetchOrders({ status, size: 1 }, options)))
+  return Object.fromEntries(statuses.map((status, i) => [status, pages[i].total]))
+}
+
+/** F-ORD-04 주문 결과 · F-MYP-04 주문 상세. 남의 주문은 403, 없는 주문은 404 */
+export const fetchOrder = async ({ orderId }, options) => toDetail(await api.get(`/orders/${encodeURIComponent(orderId)}`, options))
+
+/** F-ORD-05 주문 전체 취소. 주문 완료 상태가 아니면 409 */
+export const cancelOrder = async (orderId, { cancelReason, reasonDetail }) =>
+  toDetail(await api.post(`/orders/${orderId}/cancel`, { cancelReason, reasonDetail }))
