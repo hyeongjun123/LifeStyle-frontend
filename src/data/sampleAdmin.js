@@ -1,4 +1,4 @@
-// 관리자 상품·태그 관리(M-01, M-06) 샘플 저장소. API가 붙으면 /api/admin/products, /api/admin/tags 응답으로 바꾼다.
+// 관리자 상품·태그 관리(M-01, M-06) 샘플 저장소. 태그 관리는 개발용 샘플 로그인에서만 쓰고, 상품 관리는 아직 모두 샘플이다.
 // 화면에서 바꾼 값은 메모리에만 남고 새로고침하면 원래대로 돌아간다.
 // 저장한 상품은 쇼핑 화면 샘플(sampleProducts)에도 바로 반영한다. 새 상품은 추가하고, 판매 중지·삭제 상품은 숨긴다.
 import { getSampleDetail, staticDetail } from './sampleProductDetail.js'
@@ -18,7 +18,7 @@ let nextId = 100
 const id = () => nextId++
 const group = (scope, name, tags) => ({ groupId: id(), scope, name, tags: tags.map((t) => ({ tagId: id(), name: t, enabled: true })) })
 // 분류·태그 이름은 DB 더미(tblTagGroup·tblTag)와 같다. 공용 '색감'은 공용 분류 예시(더미 상품에는 안 붙어 있음).
-export const tagGroups = [
+const tagGroups = [
   group('clothes', '스타일', ['캐주얼', '미니멀', '스트릿', '클래식', '아메카지']),
   group('clothes', '계절', ['봄', '여름', '가을', '겨울']),
   group('clothes', '핏', ['오버핏', '레귤러핏', '슬림핏', '와이드핏']),
@@ -124,45 +124,56 @@ export const deleteAdminProduct = (productId) => setSaleStatus(productId, 'DELET
 
 // ── 태그 변경 ──
 const usedBy = (tagId) => adminProducts.filter((p) => p.saleStatus !== 'DELETED' && p.tagIds.includes(tagId))
-export const tagUsage = (tagId) => usedBy(tagId).length
+const tagUsage = (tagId) => usedBy(tagId).length
 const resync = (tagId) => { const list = usedBy(tagId); list.forEach(syncStorefront); return list.length }
 
-export function addTag(groupId, name) {
+function addTag(groupId, name) {
   const g = tagGroups.find((x) => x.groupId === groupId)
   if (g.tags.some((t) => t.name === name)) return { error: '이 분류에 같은 이름의 태그가 있어요.' }
   g.tags.push({ tagId: id(), name, enabled: true })
   return {}
 }
-export function renameTag(tagId, name) {
+function renameTag(tagId, name) {
   const g = tagGroups.find((x) => x.tags.some((t) => t.tagId === tagId))
   if (g.tags.some((t) => t.name === name && t.tagId !== tagId)) return { error: '이 분류에 같은 이름의 태그가 있어요.' }
   g.tags.find((t) => t.tagId === tagId).name = name
   return { affected: resync(tagId) }
 }
-export function setTagEnabled(tagId, enabled) {
+function setTagEnabled(tagId, enabled) {
   tagGroups.flatMap((g) => g.tags).find((t) => t.tagId === tagId).enabled = enabled
   return { affected: resync(tagId) }
 }
 // 상품에 붙어 있으면 지우지 않고 사용 중지를 권한다
-export function deleteTag(tagId) {
+function deleteTag(tagId) {
   if (tagUsage(tagId)) return { error: '상품에 붙어 있는 태그는 지울 수 없어요. 사용 중지해 주세요.' }
   tagGroups.forEach((g) => { g.tags = g.tags.filter((t) => t.tagId !== tagId) })
   return {}
 }
-export function addGroup(scope, name) {
+function addGroup(scope, name) {
   if (tagGroups.some((g) => g.scope === scope && g.name === name)) return { error: '같은 이름의 분류가 있어요.' }
   tagGroups.push({ groupId: id(), scope, name, tags: [] })
   return {}
 }
-export function renameGroup(groupId, name) {
+function renameGroup(groupId, name) {
   const g = tagGroups.find((x) => x.groupId === groupId)
   if (tagGroups.some((x) => x !== g && x.scope === g.scope && x.name === name)) return { error: '같은 이름의 분류가 있어요.' }
   g.name = name
   return {}
 }
-export function deleteGroup(groupId) {
+function deleteGroup(groupId) {
   const g = tagGroups.find((x) => x.groupId === groupId)
   if (g.tags.length) return { error: '태그가 남아 있는 분류는 지울 수 없어요. 태그를 먼저 정리해 주세요.' }
   tagGroups.splice(tagGroups.indexOf(g), 1)
   return {}
 }
+
+/** 태그 관리 화면이 쓰는 모양 (서버의 fetchTagGroups와 같다) */
+export const sampleTagGroups = () => tagGroups.map((g) => ({ ...g, tags: g.tags.map((t) => ({ ...t, used: tagUsage(t.tagId) })) }))
+// 서버처럼 실패하면 오류를 던진다
+const orThrow = (change) => async (...args) => {
+  const result = change(...args)
+  if (result.error) throw Object.assign(new Error(result.error), { status: 409 })
+  return result
+}
+export const sampleTagApi = Object.fromEntries(Object.entries({ addTag, renameTag, setTagEnabled, deleteTag, addGroup, renameGroup, deleteGroup })
+  .map(([name, change]) => [name, orThrow(change)]))
