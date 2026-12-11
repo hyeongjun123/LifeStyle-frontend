@@ -4,7 +4,7 @@ import { cartErrorMessage, findOptionId, refreshCart, useCart } from '../../cart
 import { Empty } from '../../components/common/Empty.jsx'
 import { CheckoutForm } from '../../components/order/CheckoutForm.jsx'
 import { removeSampleItems, unitPrice } from '../../data/sampleCart.js'
-import { placeSampleOrder, sampleAddresses } from '../../data/sampleMyPage.js'
+import { placeSampleOrder, sampleAddressList } from '../../data/sampleMyPage.js'
 import { findSample } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useRequest } from '../../hooks/useRequest.js'
@@ -80,5 +80,5 @@ function SampleCheckout({ direct, cartItemIds }) {
     if (!direct) removeSampleItems(cartItemIds)
   }
   const amount = lines.reduce((sum, i) => sum + unitPrice(i) * i.quantity, 0)
-  return <CheckoutForm order={{ lines, amount, addresses: sampleAddresses }} buyNow={Boolean(direct)} onPay={handlePay} />
+  return <CheckoutForm order={{ lines, amount, addresses: sampleAddressList() }} buyNow={Boolean(direct)} onPay={handlePay} />
 }

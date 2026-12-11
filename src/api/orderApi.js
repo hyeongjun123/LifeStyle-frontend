@@ -1,11 +1,7 @@
 import { adminCancelReasons, memberCancelReasons, orderStatusLabel, paymentMethods } from '../data/sampleMyPage.js'
+import { toAddress } from './addressApi.js'
 import { toLine } from './cartApi.js'
 import { api } from './client.js'
-
-const toAddress = (a) => ({
-  addressId: a.addressId, label: a.addressName, recipient: a.recipientName, phone: a.recipientPhone,
-  postalCode: a.postalCode, address: a.address, detailAddress: a.detailAddress ?? '', isDefault: a.isDefault,
-})
 
 /**
  * F-ORD-01 주문서. 서버가 지금 가격과 판매 상태로 다시 계산한다 (저장하지 않음).
