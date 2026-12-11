@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 
 // 장바구니에 담은 뒤 뜨는 알림 창 (F-CRT-01). 보던 화면에 남을지 장바구니로 갈지 고른다.
-// lines는 담은 상품 [{ name, detail, imageUrl }]. 창 닫기 버튼이나 Esc로 닫는다
+// lines는 담은 상품 [{ name, detail, imageUrl }]. 닫기 버튼이나 Esc로 닫는다
 export function CartAddedDialog({ lines, onClose }) {
   const ref = useRef(null)
   useEffect(() => { ref.current?.showModal() }, [])
@@ -18,7 +18,7 @@ export function CartAddedDialog({ lines, onClose }) {
           </div>
         ))}
         <div className="actions">
-          <button type="button" className="btn secondary" onClick={() => ref.current.close()}>창 닫기</button>
+          <button type="button" className="btn secondary" onClick={() => ref.current.close()}>닫기</button>
           <Link className="btn" to="/cart">장바구니 가기</Link>
         </div>
       </div>
