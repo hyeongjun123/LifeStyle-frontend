@@ -1,11 +1,11 @@
 // 가상 피팅(C-03/C-04) 샘플. 실제로는 서버가 외부 피팅 모델을 비동기로 부른다 (F-FIT-04~07).
 // API: GET /api/fitting/products · POST /api/fittings (multipart: 사진 + optionIds, 종류마다 한 벌씩 최대 5벌) → 202 { requestKey }
 //      GET /api/fittings/{requestKey} (2~3초마다 상태) · GET /api/fittings/{requestKey}/result (한 번만 전달)
-import { canFit, FITTING_MAX_ITEMS } from './fittingSlots.js'
+import { canFit, FITTING_MAX_ITEMS, outfitIds, pickOutfit } from './fittingSlots.js'
 import resultImage from '../assets/images/theme-e-fitting.jpg'
 import { sampleAccountSummary } from './sampleAccount.js'
 import { getSampleDetail } from './sampleProductDetail.js'
-import { sampleProducts } from './sampleProducts.js'
+import { findSampleByNo, sampleProducts } from './sampleProducts.js'
 
 export const FITTING_DAILY_LIMIT = 5
 export const FITTING_TIMEOUT_SEC = 120
@@ -44,6 +44,7 @@ export const fittingErrors = {
   LIMIT: '오늘 가상 피팅 횟수를 모두 썼어요. 자정(한국 시각)에 다시 쓸 수 있어요.',
   TOO_MANY: `옷은 한 번에 ${FITTING_MAX_ITEMS}벌까지만 입어 볼 수 있어요.`,
   BUSY: '이미 진행 중인 가상 체험이 있어요. 끝난 뒤 다시 요청해 주세요.',
+  TOO_LARGE: '사진이 10MB를 넘어요. 더 작은 사진을 골라 주세요.',
 }
 
 // 작업: 대기 → 처리 중 → 완료/실패. 화면 확인용으로 파일 이름에 따라 실패를 흉내 낸다.
@@ -90,3 +91,17 @@ export function fittingResult(requestKey) {
   job.delivered = true
   return Promise.resolve({ imageUrl: resultImage, position: 'right' }) // 예시 사진은 입기 전·후가 나란히 있어 오른쪽(입은 후)만 보여 준다
 }
+
+// 피팅 화면이 쓰는 샘플 작업 묶음 (실제 로그인이면 api/fittingApi.js의 serverFittingWork)
+export const sampleFittingWork = {
+  request: ({ optionIds }) => requestFitting({ optionIds }),
+  status: fittingStatus,
+  result: fittingResult,
+  errorOf: (error) => ({ code: error?.code }),
+  remaining: () => sampleAccountSummary.fittingRemaining,
+}
+
+// 주소의 상품 번호로 샘플 옷을 찾는다. 실제 상품 번호(숫자)는 같은 번호의 샘플로 바꾼다
+const sampleIdOf = (id) => (/^\d+$/.test(id) ? findSampleByNo(id)?.id : id)
+export const sampleOutfit = ({ ids }) => pickOutfit(outfitIds(ids).map((id) => getSampleDetail(sampleIdOf(id))).filter(Boolean))
+export const sampleCatalog = () => fittingProducts()
