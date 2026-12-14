@@ -922,6 +922,10 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .admin-hint { margin: 4px 0 0; font-size: .75rem; color: var(--brass); }
 .admin-row-actions { white-space: nowrap; }
 .admin-row-actions .link + .link { margin-left: 12px; }
+.admin-stock-row > td { background: var(--surface); padding: 16px 20px; }
+.admin-stock { display: grid; gap: 10px; }
+.admin-stock input { width: 110px; }
+.admin-stock .field-hint, .admin-stock .notice { margin: 0; }
 .admin-danger { color: #a33a2a !important; }
 .admin-foot-note { margin: 0; font-size: .82rem; }
 .admin-section { display: grid; gap: 16px; padding: 24px 26px; background: #fff; border: 1px solid var(--line); }

@@ -122,6 +122,37 @@ export function setSaleStatus(productId, status) {
 // 소프트 삭제: 목록에서 '삭제' 상태로만 남긴다 (주문 기록 보존)
 export const deleteAdminProduct = (productId) => setSaleStatus(productId, 'DELETED')
 
+// ── 상품 관리 화면이 쓰는 모양 (adminProductApi와 같다). 개발용 샘플 로그인에서만 쓴다 ──
+export function sampleAdminProducts({ status, category, keyword, page = 1, size = 20 }) {
+  const q = keyword?.trim().toLowerCase()
+  const found = adminProducts.filter((p) => (!status || p.saleStatus === status) && (!category || p.category === category)
+    && (!q || [p.name, p.brand, p.type, ...p.tagIds.map((tagId) => findTag(tagId)?.name ?? '')].some((v) => v.toLowerCase().includes(q))))
+  return {
+    items: found.slice((page - 1) * size, page * size).map((p) => ({
+      productId: p.productId, name: p.name, brand: p.brand, group: categoryLabel[p.category], type: p.type, price: Number(p.price),
+      saleStatus: p.saleStatus, imageUrl: p.images[0]?.url ?? null, stock: totalStock(p), optionCount: p.options.length,
+      soldOutCount: p.options.filter((o) => !Number(o.stock)).length, updatedAt: p.updatedAt,
+    })),
+    totalPages: Math.ceil(found.length / size), total: found.length,
+  }
+}
+export const sampleAdminProductCounts = (query) =>
+  Object.fromEntries(Object.keys(saleStatusLabel).map((status) => [status, sampleAdminProducts({ ...query, status }).total]))
+export const sampleStockOptions = ({ productId }) => findAdminProduct(productId)?.options.map((o) => ({
+  optionId: o.key, name: o.size ?? o.name, price: Number(findAdminProduct(productId).price) + num(o.extraPrice), stock: num(o.stock), status: num(o.stock) ? 'ON_SALE' : 'SOLD_OUT',
+})) ?? null
+// 재고 수정: 보던 재고와 다르면 실패, 재고에 따라 상품 품절이 자동으로 바뀐다
+function changeSampleStock(optionId, stock, expected) {
+  const p = adminProducts.find((x) => x.options.some((o) => o.key === optionId))
+  const o = p.options.find((x) => x.key === optionId)
+  if (num(o.stock) !== expected) return { error: `그사이 재고가 바뀌었어요. 지금 재고는 ${num(o.stock)}개예요.` }
+  o.stock = stock
+  p.updatedAt = today()
+  settleStatus(p)
+  syncStorefront(p)
+  return { stock, status: stock ? 'ON_SALE' : 'SOLD_OUT', productStatus: p.saleStatus }
+}
+
 // ── 태그 변경 ──
 const usedBy = (tagId) => adminProducts.filter((p) => p.saleStatus !== 'DELETED' && p.tagIds.includes(tagId))
 const tagUsage = (tagId) => usedBy(tagId).length
@@ -177,3 +208,6 @@ export const orThrow = (change) => async (...args) => {
 }
 export const sampleTagApi = Object.fromEntries(Object.entries({ addTag, renameTag, setTagEnabled, deleteTag, addGroup, renameGroup, deleteGroup })
   .map(([name, change]) => [name, orThrow(change)]))
+export const sampleProductApi = {
+  changeStock: orThrow(changeSampleStock), setSaleStatus, deleteAdminProduct, // 판매 상태 변경·삭제·등록·수정 API는 아직 없다
+}
