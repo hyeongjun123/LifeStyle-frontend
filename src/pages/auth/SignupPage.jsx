@@ -66,7 +66,9 @@ export default function SignupPage() {
       finish()
     } catch (error) {
       setSubmitting(false)
-      if (error.status === 409) {
+      if (error.code === 'ALREADY_SIGNED_UP') {
+        setFailure('이미 가입된 계정이에요. 다시 로그인해 주세요.')
+      } else if (error.status === 409) {
         setErrors({ nickname: '이미 쓰고 있는 닉네임이에요.' }); document.getElementById('su-nickname')?.focus()
       } else if (error.status === 400 && error.errors?.length) {
         setErrors(error.fieldErrors)
