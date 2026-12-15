@@ -253,6 +253,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .product-card.is-sold-out .product-thumb img { opacity: .55; }
 .sold-out { position: absolute; left: 12px; top: 12px; background: var(--ink); color: #fff; font-size: .78rem; font-weight: 700; padding: 4px 10px; }
 .product-type { font-size: .78rem; letter-spacing: .12em; color: var(--muted); }
+.product-brand { color: var(--ink); font-weight: 700; letter-spacing: .04em; }
 .product-name { font-size: 1.05rem; font-weight: 500; }
 .product-price { color: var(--brass); font-weight: 500; }
 .product-rating { margin: 0; font-size: .85rem; color: var(--muted); }

@@ -3,10 +3,10 @@ import { HeartIcon } from '../common/Icons.jsx'
 import { productPath } from '../../data/sampleProducts.js'
 import { won } from '../../utils/format.js'
 
-// 상품 카드 (F-PRD-01·03). 대표 이미지, 품절, 평균 평점, 태그, 찜 여부를 보여 준다.
+// 상품 카드 (F-PRD-01·03). 대표 이미지, 품절, 브랜드·종류, 평균 평점, 태그, 찜 여부를 보여 준다.
 // 찜 버튼은 onToggleWish가 있을 때만 나온다. 비회원 처리는 부모가 한다.
 export function ProductCard({ product, to = productPath(product), wished = false, onToggleWish }) {
-  const { name, type, price, imageUrl, rating, reviewCount, soldOut, blockedLabel = '품절', tags = [] } = product
+  const { name, brand, type, price, imageUrl, rating, reviewCount, soldOut, blockedLabel = '품절', tags = [] } = product
 
   return (
     <article className={`product-card${soldOut ? ' is-sold-out' : ''}`}>
@@ -15,7 +15,11 @@ export function ProductCard({ product, to = productPath(product), wished = false
           <img src={imageUrl} alt="" loading="lazy" />
           {soldOut && <span className="sold-out">{blockedLabel}</span>}
         </span>
-        <span className="product-type">{type}</span>
+        <span className="product-type">
+          {brand && <strong className="product-brand">{brand}</strong>}
+          {brand && type && <span aria-hidden="true"> · </span>}
+          {type}
+        </span>
         <span className="product-name">{name}</span>
         <span className="product-price">{won(price)}</span>
       </Link>
