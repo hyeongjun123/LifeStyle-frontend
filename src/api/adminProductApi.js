@@ -37,3 +37,17 @@ export async function changeStock(optionId, stock, expected) {
   const r = await api.patch(`/admin/options/${optionId}/stock`, { stock, expectedStock: expected })
   return { stock: r.stock, status: r.optionStatus, productStatus: r.productSaleStatus }
 }
+
+/**
+ * F-ADM-06 판매 상태 변경 (ON_SALE / SOLD_OUT / STOPPED). 판매 중으로 열어도 살 수 있는 옵션이 없으면 SOLD_OUT으로 돌아온다.
+ * 판매 중지하면 AI 검색에서 빠지고, 다시 열면 AI 검색 데이터를 다시 만든다. 없거나 삭제된 상품은 404
+ */
+export async function setSaleStatus(productId, saleStatus) {
+  const r = await api.patch(`/admin/products/${encodeURIComponent(productId)}/status`, { saleStatus })
+  return { saleStatus: r.saleStatus }
+}
+
+/** F-ADM-06 상품 삭제 (소프트 삭제: 주문·리뷰 기록은 남고 쇼핑 화면·AI 검색에서 빠진다). 되돌릴 수 없다 */
+export async function deleteAdminProduct(productId) {
+  await api.delete(`/admin/products/${encodeURIComponent(productId)}`)
+}

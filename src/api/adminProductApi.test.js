@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { changeStock, fetchAdminProducts, fetchStockOptions } from './adminProductApi.js'
+import { changeStock, deleteAdminProduct, fetchAdminProducts, fetchStockOptions, setSaleStatus } from './adminProductApi.js'
 
 afterEach(() => vi.unstubAllGlobals())
 let sent
@@ -27,4 +27,23 @@ it('옵션 재고를 읽고, 고칠 때는 보던 재고를 함께 보낸다', a
   mockServer({ optionId: 3, productId: 7, stock: 0, optionStatus: 'SOLD_OUT', productSaleStatus: 'SOLD_OUT' })
   expect(await changeStock(3, 0, 4)).toEqual({ stock: 0, status: 'SOLD_OUT', productStatus: 'SOLD_OUT' })
   expect(sent).toEqual([['PATCH', '/api/admin/options/3/stock', { stock: 0, expectedStock: 4 }]])
+})
+
+it('판매 상태 변경은 상태만 보내고, 서버가 정한 결과 상태(재고가 없으면 품절)를 돌려준다', async () => {
+  let sent
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, options) => {
+    sent = { url, method: options.method, body: JSON.parse(options.body) }
+    return new Response(JSON.stringify({ productId: 7, saleStatus: 'SOLD_OUT' }), { headers: { 'Content-Type': 'application/json' } })
+  })
+  expect(await setSaleStatus(7, 'ON_SALE')).toEqual({ saleStatus: 'SOLD_OUT' })
+  expect(sent).toEqual({ url: '/api/admin/products/7/status', method: 'PATCH', body: { saleStatus: 'ON_SALE' } })
+})
+
+it('상품 삭제는 DELETE를 보내고 204를 받는다', async () => {
+  let sent
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, options) => { sent = { url, method: options.method }; return new Response(null, { status: 204 }) })
+  await deleteAdminProduct(7)
+  expect(sent).toEqual({ url: '/api/admin/products/7', method: 'DELETE' })
 })

@@ -1,36 +1,41 @@
 import { Fragment, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { changeStock, fetchAdminProductCounts, fetchAdminProducts } from '../../api/adminProductApi.js'
+import { changeStock, deleteAdminProduct, fetchAdminProductCounts, fetchAdminProducts, setSaleStatus } from '../../api/adminProductApi.js'
 import { useCart } from '../../cart/cartStore.js'
+import { ActionNotice } from '../../components/admin/ActionNotice.jsx'
 import { StockPanel } from '../../components/admin/StockPanel.jsx'
 import { Empty } from '../../components/common/Empty.jsx'
 import { LoadState } from '../../components/common/LoadState.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import { Pager } from '../../components/common/Pager.jsx'
 import { categoryLabel, sampleAdminProductCounts, sampleAdminProducts, sampleProductApi, saleStatusLabel } from '../../data/sampleAdmin.js'
+import { useAdminAction } from '../../hooks/useAdminAction.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { won } from '../../utils/format.js'
 import { pageOf } from '../../utils/pageOf.js'
 
 // M-01 상품 관리 목록 (F-ADM-02 목록 · F-ADM-07 재고 · F-ADM-06 판매 상태·삭제). 판매 중지·삭제 상품도 보인다.
-// 서버에는 아직 상품 등록·수정, 판매 상태 변경, 삭제 API가 없어서 그 버튼은 개발용 샘플 로그인에서만 보인다 (work.setSaleStatus 등이 있을 때).
+// API: GET /api/admin/products · PATCH /api/admin/products/{id}/status · DELETE /api/admin/products/{id} · 옵션 재고(StockPanel)
+// 서버에는 아직 상품 등록·수정 API가 없어서 그 버튼은 개발용 샘플 로그인에서만 보인다 (work.canEdit).
 const statuses = Object.keys(saleStatusLabel)
 const categories = Object.keys(categoryLabel)
-const serverApi = { changeStock }
+const serverApi = { changeStock, setSaleStatus, deleteAdminProduct }
+const messages = { PRODUCT_NOT_FOUND: '이미 삭제됐거나 없는 상품이에요. 목록을 새로 불러왔어요.' }
 
 export default function AdminProductsPage() {
   const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const [version, setVersion] = useState(0) // 바꾼 뒤 올리면 목록을 다시 불러온다
-  const [notice, setNotice] = useState(state?.message ?? '')
+  const [notice, setNotice] = useState(state?.message ?? '') // 등록·수정 화면에서 돌아왔을 때 안내
+  const action = useAdminAction(messages)
   const [open, setOpen] = useState(null) // 재고를 펼친 상품 번호
   const work = useCart().source === 'sample' ? sampleProductApi : serverApi
   const status = statuses.includes(params.get('status')) ? params.get('status') : ''
   const category = categories.includes(params.get('category')) ? params.get('category') : ''
   const keyword = params.get('keyword') ?? ''
   const page = pageOf(params)
-  const products = useMemberRequest({ status, category, keyword, page, version }, fetchAdminProducts, sampleAdminProducts)
-  const counts = useMemberRequest({ category, keyword, version }, fetchAdminProductCounts, sampleAdminProductCounts).data // 지금 조건에서 상태별 개수
+  const products = useMemberRequest({ status, category, keyword, page, version, v: action.version }, fetchAdminProducts, sampleAdminProducts)
+  const counts = useMemberRequest({ category, keyword, version, v: action.version }, fetchAdminProductCounts, sampleAdminProductCounts).data // 지금 조건에서 상태별 개수
   const reload = () => setVersion((v) => v + 1)
   const [draft, setDraft] = useState(keyword)
 
@@ -43,26 +48,25 @@ export default function AdminProductsPage() {
   const pageLink = (n) => { const next = new URLSearchParams(params); next.set('page', n); return { search: `?${next}` } }
 
   const changeStatus = (p, next) => {
-    const after = work.setSaleStatus(p.productId, next)
-    reload()
-    setNotice(next === 'ON_SALE' && after.saleStatus === 'SOLD_OUT'
+    setNotice('')
+    action.run(() => work.setSaleStatus(p.productId, next), (after) => (next === 'ON_SALE' && after.saleStatus === 'SOLD_OUT'
       ? `‘${p.name}’은 재고가 없어 판매를 열어도 품절로 표시돼요. 재고를 먼저 채워 주세요.`
-      : `‘${p.name}’을 ${saleStatusLabel[after.saleStatus]} 상태로 바꿨어요.`)
+      : `‘${p.name}’을 ${saleStatusLabel[after.saleStatus]} 상태로 바꿨어요.${next === 'STOPPED' ? ' 상품 목록과 AI 검색에서 빠져요.' : ''}`))
   }
   const remove = (p) => {
-    if (!window.confirm(`‘${p.name}’을 삭제할까요? 쇼핑 화면과 AI 검색에서 빠지고, 주문 기록은 그대로 남아요.`)) return
-    work.deleteAdminProduct(p.productId)
-    reload()
-    setNotice(`‘${p.name}’을 삭제했어요.`)
+    if (!window.confirm(`‘${p.name}’을 삭제할까요? 쇼핑 화면과 AI 검색에서 빠지고, 주문 기록은 그대로 남아요. 되돌릴 수 없어요.`)) return
+    setNotice('')
+    action.run(() => work.deleteAdminProduct(p.productId), `‘${p.name}’을 삭제했어요.`)
   }
 
   return (
     <div className="my-sub admin-page">
-      <MyHead eyebrow="Products" title="상품 관리" desc={work.setSaleStatus ? '상품을 찾고, 판매 상태를 바꾸고, 새 상품을 등록해요.' : '상품을 찾고 옵션별 재고를 고쳐요.'}>
-        {work.setSaleStatus && <Link className="btn" to="/admin/products/new">상품 등록</Link>}
+      <MyHead eyebrow="Products" title="상품 관리" desc={work.canEdit ? '상품을 찾고, 판매 상태를 바꾸고, 새 상품을 등록해요.' : '상품을 찾고, 판매 상태와 옵션별 재고를 바꿔요.'}>
+        {work.canEdit && <Link className="btn" to="/admin/products/new">상품 등록</Link>}
       </MyHead>
 
       {notice && <p className="notice" role="status">{notice}</p>}
+      <ActionNotice notice={action.notice} />
 
       <div className="admin-filters">
         <div className="chip-row" role="group" aria-label="판매 상태">
@@ -118,7 +122,7 @@ export default function AdminProductsPage() {
                         {p.soldOutCount > 0 && p.soldOutCount < p.optionCount && <p className="admin-hint">품절 옵션 {p.soldOutCount}개</p>}
                       </td>
                       <td>
-                        {deleted || !work.setSaleStatus ? <span className={`admin-status is-${p.saleStatus}`}>{saleStatusLabel[p.saleStatus]}</span> : (
+                        {deleted ? <span className={`admin-status is-${p.saleStatus}`}>{saleStatusLabel[p.saleStatus]}</span> : (
                           <select className={`admin-status-select is-${p.saleStatus}`} value={p.saleStatus} aria-label={`${p.name} 판매 상태`}
                             onChange={(e) => changeStatus(p, e.target.value)}>
                             {statuses.slice(0, 3).map((s) => <option key={s} value={s}>{saleStatusLabel[s]}</option>)}
@@ -128,10 +132,8 @@ export default function AdminProductsPage() {
                       <td>{p.updatedAt.replaceAll('-', '. ')}</td>
                       <td className="admin-row-actions">
                         {!deleted && <button type="button" className="link" aria-expanded={opened} onClick={() => setOpen(opened ? null : p.productId)}>재고</button>}
-                        {!deleted && work.setSaleStatus && <>
-                          <Link className="link" to={`/admin/products/${p.productId}/edit`}>수정</Link>
-                          <button type="button" className="link admin-danger" onClick={() => remove(p)}>삭제</button>
-                        </>}
+                        {!deleted && work.canEdit && <Link className="link" to={`/admin/products/${p.productId}/edit`}>수정</Link>}
+                        {!deleted && <button type="button" className="link admin-danger" onClick={() => remove(p)}>삭제</button>}
                       </td>
                     </tr>
                     {opened && (
