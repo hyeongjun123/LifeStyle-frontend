@@ -4,6 +4,7 @@ import {
   createAdminProduct, fetchAdminProductForEdit, fetchProductForm, productFormErrors, updateAdminProduct,
 } from '../../api/adminProductApi.js'
 import { useCart } from '../../cart/cartStore.js'
+import { PlacementImages } from '../../components/admin/PlacementImages.jsx'
 import { ProductImageManager } from '../../components/admin/ProductImageManager.jsx'
 import { FormField } from '../../components/common/FormField.jsx'
 import { LoadState } from '../../components/common/LoadState.jsx'
@@ -16,6 +17,7 @@ import { isAllowedImage } from '../../utils/imageFile.js'
 import { createRowKey } from '../../utils/rowKey.js'
 
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
+// 의류는 색상당 피팅 이미지 1장, 가구는 옵션마다 배치 사진 1장(F-FUR-03). 사진이 있어야 가상 체험에 나온다.
 // 첫 번째 사진이 대표 사진이다(사용자 결정). 샘플에서는 태그를 필수 분류 없이 고르고,
 // 서버에서는 카테고리마다 관리자가 정한 필수 분류에 1개 이상 골라야 한다(서버 규칙).
 // API: 등록 POST /api/admin/products · 수정 PUT /api/admin/products/{id} (지금 정보는 GET /api/products/{id})
@@ -270,7 +272,10 @@ function ProductForm({ productId, original, formData, server }) {
                   <input aria-label={`옵션 ${i + 1} 재고`} type="number" min="0" value={o.stock} onChange={(e) => setOption(i, 'stock', e.target.value)} />
                   {Number(o.stock) === 0 && <span className="admin-hint"> 품절</span>}
                 </td>
-                <td><button type="button" className="link admin-danger" disabled={v.options.length === 1} onClick={() => set('options', v.options.filter((_, j) => j !== i))}>삭제</button></td>
+                <td><button type="button" className="link admin-danger" disabled={v.options.length === 1} onClick={() => {
+                  if (!v.options.some((x, j) => j !== i && x.placementImage?.url === o.placementImage?.url)) handleRelease(o.placementImage)
+                  set('options', v.options.filter((_, j) => j !== i))
+                }}>삭제</button></td>
               </tr>
             ))}
           </tbody>
@@ -296,6 +301,10 @@ function ProductForm({ productId, original, formData, server }) {
             <input ref={fittingRef} type="file" className="sr" tabIndex={-1} accept="image/jpeg,image/png,image/webp"
               onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && isAllowedImage(f)) { handleRelease(v.fittingImage); set('fittingImage', { key: createRowKey(), url: handlePreview(f), file: f }) } }} />
           </div>
+        )}
+        {!clothes && (
+          <PlacementImages options={v.options} onPreview={handlePreview} onRelease={handleRelease}
+            onChange={(i, image) => setOption(i, 'placementImage', image)} />
         )}
       </section>
 

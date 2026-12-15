@@ -60,7 +60,7 @@ const rootsOf = (roots, category) => (category === 'all' ? roots : roots.filter(
 export function cardMaker(roots) {
   const typeNames = new Map(roots.flatMap((c) => [c, ...c.children]).map((c) => [c.categoryId, c.categoryName]))
   return (p) => ({
-    id: p.productId, name: p.productName, type: typeNames.get(p.categoryId) ?? '', price: p.basePrice,
+    id: p.productId, name: p.productName, brand: p.brandName ?? '', type: typeNames.get(p.categoryId) ?? '', price: p.basePrice,
     imageUrl: p.mainImageUrl, rating: p.averageRating, reviewCount: p.reviewCount, soldOut: p.soldOut,
     tags: p.tags ?? [], // 목록 응답에 태그가 추가되면 카드에 나온다
   })

@@ -97,11 +97,11 @@ describe('상품 목록 요청', () => {
 
 describe('메인 응답 변환', () => {
   it('신상품과 인기 상품을 카드 모양으로 바꾸고 종류 이름을 붙인다', async () => {
-    const item = { productId: 7, productName: '코튼 셔츠', categoryId: 5, basePrice: 39000, mainImageUrl: '/m.jpg', averageRating: 4.5, reviewCount: 2, soldOut: false }
+    const item = { productId: 7, productName: '코튼 셔츠', brandName: '모노웍스', categoryId: 5, basePrice: 39000, mainImageUrl: '/m.jpg', averageRating: 4.5, reviewCount: 2, soldOut: false, tags: ['캐주얼'] }
     mockServer({ '/api/main': { categories, newProducts: [item], popularProducts: [] } })
     const main = await productApi.fetchMain({})
     expect(main.newProducts).toEqual([
-      { id: 7, name: '코튼 셔츠', type: '셔츠', price: 39000, imageUrl: '/m.jpg', rating: 4.5, reviewCount: 2, soldOut: false, tags: [] },
+      { id: 7, name: '코튼 셔츠', brand: '모노웍스', type: '셔츠', price: 39000, imageUrl: '/m.jpg', rating: 4.5, reviewCount: 2, soldOut: false, tags: ['캐주얼'] },
     ])
     expect(main.popularProducts).toEqual([])
   })

@@ -170,3 +170,32 @@ it('사진 순서가 그대로면 새 사진만 뒤에 올린다', async () => {
   expect((await updateAdminProduct(41, v, lookups)).failedImages).toBe(0)
   expect(sent.map(([m, u]) => `${m} ${u}`)).toEqual(['PUT /api/admin/products/41', 'POST /api/admin/products/41/images'])
 })
+
+it('가구 배치 사진은 옵션마다 PLACEMENT로 올리고, 빠진 옵션·바뀐 사진의 이전 사진은 먼저 지운다', async () => {
+  const sent = []
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, { method, body }) => {
+    sent.push([method, url, body instanceof FormData ? `${body.get('imageType')} ${body.get('productOptionId')} ${body.get('image').name}` : undefined])
+    const options = [{ optionId: 5, optionName: '기본' }, { optionId: 6, optionName: '라지' }, { optionId: 8, optionName: '미니' }]
+    return new Response(JSON.stringify({ productId: 42, saleStatus: 'ON_SALE', colors: [], options }), { headers: { 'Content-Type': 'application/json' } })
+  })
+  const photos = [{ imageId: 1, url: '/m.jpg' }]
+  const opt = (extra) => ({ widthMm: '1', depthMm: '2', heightMm: '3', extraPrice: 0, stock: 1, originalStock: 1, ...extra })
+  const v = {
+    category: 'furniture', type: '소파', name: '소파', brand: '', price: '1', color: '', colors: [], description: 'x', materials: [{ name: '원목', ratio: '' }], tagIds: [],
+    options: [
+      opt({ optionId: 5, name: '기본', placementImage: { imageId: 30, url: '/p5.jpg' } }), // 그대로
+      opt({ optionId: 6, name: '라지', placementImage: { file: file('large.png'), url: 'blob:1' } }), // 바꿈
+      opt({ name: ' 미니 ', placementImage: { file: file('mini.png'), url: 'blob:2' } }), // 새 옵션
+    ],
+    originalImages: photos, images: photos, originalFitting: null, fittingImage: null,
+    originalPlacements: [{ optionId: 5, imageId: 30 }, { optionId: 6, imageId: 31 }, { optionId: 7, imageId: 32 }], // 7번 옵션은 뺐다
+  }
+  expect((await updateAdminProduct(42, v, lookups)).failedImages).toBe(0)
+  expect(sent.slice(1).map((s) => s.filter(Boolean).join(' '))).toEqual([
+    'DELETE /api/admin/products/42/images/31',
+    'DELETE /api/admin/products/42/images/32',
+    'POST /api/admin/products/42/images PLACEMENT 6 large.png',
+    'POST /api/admin/products/42/images PLACEMENT 8 mini.png',
+  ])
+})

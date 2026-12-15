@@ -6,7 +6,7 @@ import { catalog } from './sampleCatalog.js'
 
 export const imageBase = (id) => `/images/products/${id}`
 export const sampleProducts = catalog.map((p, i) => ({
-  id: p.id, productNo: catalog.length - i, name: p.name, category: p.category, price: p.price, color: p.color, type: p.type,
+  id: p.id, productNo: catalog.length - i, name: p.name, brand: p.brand, category: p.category, price: p.price, color: p.color, type: p.type,
   imageUrl: `${imageBase(p.id)}/main.jpg`, rating: p.rating, reviewCount: p.reviewCount,
   saleStatus: p.status, soldOut: p.status !== 'ON_SALE', hidden: p.status === 'STOPPED' || p.status === 'DELETED',
   tags: p.tags,
