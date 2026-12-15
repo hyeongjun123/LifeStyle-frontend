@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { fetchCategoryGroups, fetchTagGroups, renameTag, setGroupRequired, setTagEnabled } from './adminTagApi.js'
+import { fetchCategoryGroups, fetchTagGroups, renameTag, setGroupRequired, setGroupRequiredAll, setTagEnabled } from './adminTagApi.js'
 
 afterEach(() => vi.unstubAllGlobals())
 const reply = (body) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
@@ -58,5 +58,16 @@ it('필수 여부를 바꿀 때 지정된 다른 분류도 함께 보내고, 지
   expect(sent).toEqual([
     ['PUT', '/api/admin/categories/5/tag-groups', [{ tagGroupId: 1, isRequired: false }, { tagGroupId: 3, isRequired: false }]],
     ['PUT', '/api/admin/categories/5/tag-groups', [{ tagGroupId: 1, isRequired: true }, { tagGroupId: 3, isRequired: false }, { tagGroupId: 4, isRequired: true }]],
+  ])
+})
+
+it('상품군 전체에 같은 필수 여부를 카테고리마다 저장한다', async () => {
+  const sent = []
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, { body }) => { sent.push([url, JSON.parse(body)]); return reply([]) })
+  await setGroupRequiredAll([{ categoryId: 4, groups: [] }, { categoryId: 5, groups: [{ groupId: 1, required: true }] }], 1, false)
+  expect(sent).toEqual([
+    ['/api/admin/categories/4/tag-groups', [{ tagGroupId: 1, isRequired: false }]],
+    ['/api/admin/categories/5/tag-groups', [{ tagGroupId: 1, isRequired: false }]],
   ])
 })

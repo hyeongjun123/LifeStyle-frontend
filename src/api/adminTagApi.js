@@ -46,3 +46,8 @@ export async function setGroupRequired(category, groupId, required) {
     : [...category.groups, { groupId, required }]
   await api.put(`/admin/categories/${category.categoryId}/tag-groups`, groups.map((g) => ({ tagGroupId: g.groupId, isRequired: g.required })))
 }
+
+/** 문서(F-ADM-15)대로 상품군 단위로 정한다: 고른 하위 카테고리 모두에 같은 필수 여부를 저장한다 */
+export async function setGroupRequiredAll(categories, groupId, required) {
+  await Promise.all(categories.map((c) => setGroupRequired(c, groupId, required)))
+}
