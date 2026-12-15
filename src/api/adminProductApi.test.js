@@ -157,7 +157,7 @@ it('상품 수정은 이미 있는 옵션을 번호·보던 재고로 보내고,
 it('사진 순서가 그대로면 새 사진만 뒤에 올린다', async () => {
   const sent = []
   vi.stubGlobal('document', { cookie: '' })
-  vi.stubGlobal('fetch', async (url, { method, body }) => {
+  vi.stubGlobal('fetch', async (url, { method }) => {
     sent.push([method, url])
     return new Response(JSON.stringify({ productId: 41, saleStatus: 'SOLD_OUT', colors: [], options: [] }), { headers: { 'Content-Type': 'application/json' } })
   })
