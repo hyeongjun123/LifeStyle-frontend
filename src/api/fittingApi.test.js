@@ -52,6 +52,7 @@ it('상태는 그대로, 결과는 이미지를 받아 브라우저 안 주소�
 it('서버 오류를 화면의 오류 종류로 바꾼다', () => {
   expect(fittingErrorOf({ status: 429, code: 'AI_USAGE_LIMIT_EXCEEDED' })).toEqual({ code: 'LIMIT' })
   expect(fittingErrorOf({ status: 413, code: 'FILE_TOO_LARGE' })).toEqual({ code: 'TOO_LARGE' })
+  expect(fittingErrorOf({ status: 409, code: 'AI_REQUEST_IN_PROGRESS' })).toEqual({ code: 'BUSY' })
   expect(fittingErrorOf({ status: 400, code: 'INVALID_INPUT', errors: [{ field: 'optionIds', message: '같은 착용 분류는 하나만' }] }))
     .toEqual({ code: 'INVALID', message: '같은 착용 분류는 하나만' })
   expect(fittingErrorOf({ status: 500 })).toEqual({ code: 'MODEL_FAILED' })

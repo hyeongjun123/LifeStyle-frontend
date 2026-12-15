@@ -208,6 +208,7 @@ export const orThrow = (change) => async (...args) => {
 }
 export const sampleTagApi = Object.fromEntries(Object.entries({ addTag, renameTag, setTagEnabled, deleteTag, addGroup, renameGroup, deleteGroup })
   .map(([name, change]) => [name, orThrow(change)]))
+// canEdit: 상품 등록·수정 화면은 서버 API가 아직 없어서 샘플에서만 연다
 export const sampleProductApi = {
-  changeStock: orThrow(changeSampleStock), setSaleStatus, deleteAdminProduct, // 판매 상태 변경·삭제·등록·수정 API는 아직 없다
+  changeStock: orThrow(changeSampleStock), setSaleStatus: orThrow(setSaleStatus), deleteAdminProduct: orThrow(deleteAdminProduct), canEdit: true,
 }

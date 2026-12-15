@@ -68,6 +68,7 @@ export async function fittingResult(requestKey) {
 /** 서버 오류 → 화면의 오류 종류. 400이면 서버 문구를 그대로 보여 준다 */
 export function fittingErrorOf(error) {
   if (error?.code === 'AI_USAGE_LIMIT_EXCEEDED') return { code: 'LIMIT' }
+  if (error?.code === 'AI_REQUEST_IN_PROGRESS') return { code: 'BUSY' } // 다른 창 등에서 이미 처리 중 (409)
   if (error?.code === 'FILE_TOO_LARGE') return { code: 'TOO_LARGE' }
   if (error?.status === 400) return { code: 'INVALID', message: error.errors?.[0]?.message ?? error.message }
   return { code: 'MODEL_FAILED' }
