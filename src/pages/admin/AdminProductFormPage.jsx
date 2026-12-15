@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createAdminProduct, fetchProductForm, productFormErrors } from '../../api/adminProductApi.js'
+import {
+  createAdminProduct, fetchAdminProductForEdit, fetchProductForm, productFormErrors, updateAdminProduct,
+} from '../../api/adminProductApi.js'
 import { useCart } from '../../cart/cartStore.js'
 import { ProductImageManager } from '../../components/admin/ProductImageManager.jsx'
 import { FormField } from '../../components/common/FormField.jsx'
@@ -16,8 +18,9 @@ import { createRowKey } from '../../utils/rowKey.js'
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
 // 첫 번째 사진이 대표 사진이다(사용자 결정). 샘플에서는 태그를 필수 분류 없이 고르고,
 // 서버에서는 카테고리마다 관리자가 정한 필수 분류에 1개 이상 골라야 한다(서버 규칙).
-// API: POST /api/admin/products → POST /api/admin/products/{id}/images (한 장씩)
-// 상품 수정(PUT) API는 아직 없어서 수정은 개발용 샘플 로그인에서만 된다.
+// API: 등록 POST /api/admin/products · 수정 PUT /api/admin/products/{id} (지금 정보는 GET /api/products/{id})
+//      → 사진 POST /api/admin/products/{id}/images (한 장씩) · DELETE .../images/{imageId}
+// 수정할 때 이미 있는 옵션의 색상·사이즈·옵션 이름은 바꿀 수 없다(서버 규칙: 장바구니에 담긴 옵션이 다른 상품이 되지 않게).
 const blankOption = (category) => (category === 'clothes'
   ? { key: createRowKey(), size: '', extraPrice: 0, stock: 0 }
   : { key: createRowKey(), name: '기본', widthMm: '', depthMm: '', heightMm: '', extraPrice: 0, stock: 0 })
@@ -36,7 +39,7 @@ function validate(v, lookups) {
   if (!v.name.trim()) e.name = '상품명을 입력해 주세요.'
   if (!lookups.brands && !v.brand.trim()) e.brand = '브랜드를 입력해 주세요.'
   if (!intOk(v.price, 1)) e.price = '가격을 1원 이상 숫자로 입력해 주세요.'
-  if (!v.color) e.color = '색상을 골라 주세요.'
+  if (!v.color && v.colors?.length !== 0) e.color = '색상을 골라 주세요.' // 색상 없이 등록된 가구를 고칠 때는 비워도 된다
   if (!v.description.trim()) e.description = '설명을 입력해 주세요. AI 검색이 이 내용을 읽어요.'
   const mats = v.materials.filter((m) => m.name.trim())
   if (!mats.length) e.materials = '소재를 하나 이상 입력해 주세요.'
@@ -56,12 +59,34 @@ function validate(v, lookups) {
   return e
 }
 
+// 수정할 상품의 지금 정보 (샘플은 샘플 저장소에서)
+const sampleOriginal = ({ productId }) => {
+  const found = productId ? findAdminProduct(productId) : null
+  return found ? copy(found) : null
+}
+
 export default function AdminProductFormPage() {
   const { productId } = useParams()
-  const navigate = useNavigate()
   const server = useCart().source === 'server'
-  const original = productId && !server ? findAdminProduct(productId) : null
   const form = useMemberRequest({}, fetchProductForm, sampleProductForm) // 브랜드·소재·색상·태그 선택지
+  const loaded = useMemberRequest({ productId }, fetchAdminProductForEdit, sampleOriginal)
+
+  if (productId && loaded.missing) {
+    return (
+      <div className="my-sub"><div className="empty"><h2>상품을 찾을 수 없어요</h2>
+        <p className="muted">삭제됐거나 없는 상품이에요.</p>
+        <Link className="btn secondary" to="/admin/products">상품 목록으로</Link></div></div>
+    )
+  }
+  if (!form.data || (productId && !loaded.data)) {
+    const failed = !form.data ? form : loaded
+    return <div className="my-sub"><LoadState request={failed} loading="화면을 준비하는 중이에요…" title="상품 정보를 불러오지 못했어요" /></div>
+  }
+  return <ProductForm key={productId ?? 'new'} productId={productId} original={productId ? loaded.data : null} formData={form.data} server={server} />
+}
+
+function ProductForm({ productId, original, formData, server }) {
+  const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [v, setV] = useState(() => (original ? copy(original) : blank()))
   const [errors, setErrors] = useState({})
@@ -77,26 +102,10 @@ export default function AdminProductFormPage() {
   const handlePreview = (file) => { const url = URL.createObjectURL(file); previews.current.add(url); return url }
   const handleRelease = (image) => { if (image && previews.current.delete(image.url)) URL.revokeObjectURL(image.url) }
 
-  if (productId && server) {
-    return (
-      <div className="my-sub"><div className="empty"><h2>상품 수정은 준비 중이에요</h2>
-        <p className="muted">서버에 상품 수정 API가 생기면 연결돼요.</p>
-        <Link className="btn secondary" to="/admin/products">상품 목록으로</Link></div></div>
-    )
-  }
-  if (productId && !original) {
-    return (
-      <div className="my-sub"><div className="empty"><h2>상품을 찾을 수 없어요</h2>
-        <Link className="btn secondary" to="/admin/products">상품 목록으로</Link></div></div>
-    )
-  }
-
-  if (!form.data) {
-    return <div className="my-sub"><LoadState request={form} loading="등록 화면을 준비하는 중이에요…" title="등록에 필요한 정보를 불러오지 못했어요" /></div>
-  }
-  const lookups = form.data[v.category]
-  const tagGroups = form.data.tagGroups?.filter((g) => g.scope === v.category || g.scope === 'common') ?? groupsFor(v.category)
-  const required = form.data.subs?.[v.type]?.required ?? []
+  const lookups = formData[v.category]
+  const tagGroups = formData.tagGroups?.filter((g) => g.scope === v.category || g.scope === 'common') ?? groupsFor(v.category)
+  const required = formData.subs?.[v.type]?.required ?? []
+  const locked = server && Boolean(original) // 서버에서 수정할 때 이미 있는 옵션의 색상·사이즈·이름은 잠근다
 
   const set = (k, val) => { setV((x) => ({ ...x, [k]: val })); setErrors((x) => ({ ...x, [k]: undefined })) }
   const field = (k) => ({ id: `ap-${k}`, value: v[k], onChange: (e) => set(k, e.target.value), 'aria-invalid': Boolean(errors[k]) })
@@ -121,9 +130,9 @@ export default function AdminProductFormPage() {
     if (server) {
       setSaving(true)
       try {
-        const done = await createAdminProduct(v, form.data)
-        const notes = [`‘${v.name.trim()}’을 등록했어요.`]
-        if (done.saleStatus === 'SOLD_OUT') notes.push('재고가 모두 0이라 품절로 등록됐어요.')
+        const done = original ? await updateAdminProduct(productId, v, formData) : await createAdminProduct(v, formData)
+        const notes = [`‘${v.name.trim()}’을 ${original ? '수정' : '등록'}했어요.`]
+        if (done.saleStatus === 'SOLD_OUT') notes.push(original ? '살 수 있는 옵션이 없어 품절로 바뀌었어요.' : '재고가 모두 0이라 품절로 등록됐어요.')
         if (done.failedImages) notes.push(`사진 ${done.failedImages}장은 올리지 못했어요.`)
         navigate('/admin/products', { state: { message: notes.join(' ') } })
       } catch (error) {
@@ -178,8 +187,13 @@ export default function AdminProductFormPage() {
           </FormField>
           <FormField id="ap-price" label="판매가 (원)" error={errors.price}><input {...field('price')} type="number" min="1" inputMode="numeric" /></FormField>
         </div>
-        <FormField id="ap-color" label="색상" error={errors.color} hint={clothes ? '같은 색상의 모든 사이즈가 사진과 피팅 이미지를 함께 써요.' : undefined}>
-          <select {...field('color')}><option value="">색상 선택</option>{lookups.colors.map((c) => <option key={c}>{c}</option>)}</select>
+        <FormField id="ap-color" label="색상" error={errors.color}
+          hint={locked ? `등록한 색상(${v.colors.join(', ') || '없음'})은 수정에서 바꿀 수 없어요. 새 옵션은 이 색상으로 추가돼요.`
+            : clothes ? '같은 색상의 모든 사이즈가 사진과 피팅 이미지를 함께 써요.' : undefined}>
+          <select {...field('color')} disabled={locked}>
+            <option value="">색상 선택</option>
+            {[...new Set([...lookups.colors, ...(v.colors ?? [])])].map((c) => <option key={c}>{c}</option>)}
+          </select>
         </FormField>
         <FormField id="ap-description" label="설명" error={errors.description} hint="특징까지 함께 적어 주세요. AI 검색이 이 설명을 읽고 추천해요.">
           <textarea {...field('description')} rows={4} maxLength={2000} />
@@ -241,11 +255,11 @@ export default function AdminProductFormPage() {
             {v.options.map((o, i) => (
               <tr key={o.key}>
                 {clothes ? (
-                  <td><select aria-label={`옵션 ${i + 1} 사이즈`} value={o.size} onChange={(e) => setOption(i, 'size', e.target.value)}>
+                  <td><select aria-label={`옵션 ${i + 1} 사이즈`} value={o.size} disabled={locked && Boolean(o.optionId)} onChange={(e) => setOption(i, 'size', e.target.value)}>
                     <option value="">선택</option>{sizes.map((s) => <option key={s}>{s}</option>)}</select></td>
                 ) : (
                   <>
-                    <td><input aria-label={`옵션 ${i + 1} 이름`} value={o.name} onChange={(e) => setOption(i, 'name', e.target.value)} /></td>
+                    <td><input aria-label={`옵션 ${i + 1} 이름`} value={o.name} disabled={locked && Boolean(o.optionId)} onChange={(e) => setOption(i, 'name', e.target.value)} /></td>
                     {['widthMm', 'depthMm', 'heightMm'].map((k) => (
                       <td key={k}><input aria-label={`옵션 ${i + 1} ${{ widthMm: '가로', depthMm: '깊이', heightMm: '높이' }[k]}`} type="number" min="1" value={o[k]} onChange={(e) => setOption(i, k, e.target.value)} /></td>
                     ))}

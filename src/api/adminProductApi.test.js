@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import {
-  changeStock, createAdminProduct, deleteAdminProduct, fetchAdminProducts, fetchStockOptions, productFormErrors, setSaleStatus,
+  changeStock, createAdminProduct, deleteAdminProduct, fetchAdminProducts, fetchStockOptions, productFormErrors, setSaleStatus, updateAdminProduct,
 } from './adminProductApi.js'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -118,4 +118,55 @@ it('등록 오류를 입력칸별 첫 메시지로 바꾸고, 붙일 곳이 없�
     ],
   })).toEqual({ materials: '혼용률 합계가 100%여야 합니다.', options: '사이즈를 골라 주세요.', tagIds: '필수 분류: 계절', name: '상품명' })
   expect(productFormErrors({ status: 0, message: '서버에 연결할 수 없습니다.', errors: [] })).toEqual({ form: '서버에 연결할 수 없습니다.' })
+})
+
+it('상품 수정은 이미 있는 옵션을 번호·보던 재고로 보내고, 사진은 바뀐 자리부터 다시 올린 뒤 이전 대표를 지운다', async () => {
+  const sent = []
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, init = {}) => {
+    const { method = 'GET', body } = init
+    if (method === 'GET') return new Response(new Blob(['img'], { type: 'image/jpeg' }))
+    sent.push([method, url, body instanceof FormData ? Object.fromEntries([...body.entries()].map(([k, x]) => [k, x instanceof File ? x.name : x])) : body && JSON.parse(body)])
+    if (method === 'PUT') return new Response(JSON.stringify({ productId: 40, saleStatus: 'ON_SALE', colors: [{ productColorId: 7, colorName: '블랙' }], options: [] }), { headers: { 'Content-Type': 'application/json' } })
+    return new Response(method === 'DELETE' ? null : '{}', { status: method === 'DELETE' ? 204 : 201, headers: { 'Content-Type': 'application/json' } })
+  })
+  const before = [{ imageId: 1, url: '/images/a/main.jpg' }, { imageId: 2, url: '/images/a/d1.jpg' }, { imageId: 3, url: '/images/a/d2.jpg' }]
+  const v = {
+    category: 'clothes', type: '셔츠', name: '셔츠', brand: '', price: '59000', color: '블랙', colors: ['블랙'], description: '설명',
+    materials: [{ name: '면', ratio: '100' }], tagIds: [1, 6],
+    options: [{ optionId: 11, color: '블랙', size: 'M', extraPrice: 0, stock: '4', originalStock: 3 }, { size: 'L', extraPrice: '1000', stock: '2' }],
+    originalImages: before, images: [before[2], { file: file('new.png') }],
+    originalFitting: { imageId: 9, url: '/images/a/fit.png' }, fittingImage: null,
+  }
+  expect(await updateAdminProduct(40, v, lookups)).toEqual({ productId: 40, saleStatus: 'ON_SALE', failedImages: 0 })
+  expect(sent[0]).toEqual(['PUT', '/api/admin/products/40', {
+    categoryId: 5, brandId: null, productName: '셔츠', description: '설명', basePrice: 59000, colors: ['블랙'],
+    materials: [{ materialId: 1, ratio: 100 }], tagIds: [1, 6],
+    options: [{ optionId: 11, color: '블랙', priceAdjustment: 0, stock: 4, expectedStock: 3, sizeId: 2 }, { priceAdjustment: 1000, stock: 2, color: '블랙', sizeId: 3 }],
+  }])
+  expect(sent.slice(1)).toEqual([
+    ['DELETE', '/api/admin/products/40/images/2', undefined],
+    ['DELETE', '/api/admin/products/40/images/3', undefined],
+    ['POST', '/api/admin/products/40/images', { image: 'd2.jpg', imageType: 'MAIN' }],
+    ['DELETE', '/api/admin/products/40/images/1', undefined],
+    ['POST', '/api/admin/products/40/images', { image: 'new.png', imageType: 'DETAIL', sortOrder: '1' }],
+    ['DELETE', '/api/admin/products/40/images/9', undefined],
+  ])
+})
+
+it('사진 순서가 그대로면 새 사진만 뒤에 올린다', async () => {
+  const sent = []
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, { method, body }) => {
+    sent.push([method, url])
+    return new Response(JSON.stringify({ productId: 41, saleStatus: 'SOLD_OUT', colors: [], options: [] }), { headers: { 'Content-Type': 'application/json' } })
+  })
+  const before = [{ imageId: 1, url: '/m.jpg' }, { imageId: 2, url: '/d.jpg' }]
+  const v = {
+    category: 'furniture', type: '소파', name: '소파', brand: '', price: '1', color: '', colors: [], description: 'x', materials: [{ name: '원목', ratio: '' }], tagIds: [],
+    options: [{ optionId: 5, name: '기본', widthMm: '1', depthMm: '2', heightMm: '3', extraPrice: 0, stock: 0, originalStock: 0 }],
+    originalImages: before, images: [...before, { file: file('n.png') }], originalFitting: null, fittingImage: null,
+  }
+  expect((await updateAdminProduct(41, v, lookups)).failedImages).toBe(0)
+  expect(sent.map(([m, u]) => `${m} ${u}`)).toEqual(['PUT /api/admin/products/41', 'POST /api/admin/products/41/images'])
 })

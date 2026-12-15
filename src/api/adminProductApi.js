@@ -92,45 +92,159 @@ export async function fetchProductForm(_query, options) {
  * 첫 사진은 대표(MAIN), 나머지는 상세(DETAIL), 의류의 피팅 이미지는 색상(FITTING)에 붙는다.
  * 사진이 실패해도 상품은 이미 저장됐으므로 실패한 장수만 돌려준다 → { productId, saleStatus, failedImages }
  */
-export async function createAdminProduct(v, form) {
+// 등록·수정 화면의 입력(v)을 서버 본문으로 바꾼다. 수정(edit)이면 이미 있는 옵션은 번호와 화면에서 보던 재고를 함께 보내고,
+// 색상·사이즈는 바꿀 수 없어서 원래 값을 그대로 보낸다(서버가 같은 값인지 확인한다). 색상 목록도 지금 그대로 보낸다.
+function productBody(v, form, edit) {
   const clothes = v.category === 'clothes'
   const lookups = form[v.category]
   const sizeIdOf = new Map(lookups.sizes.map((s) => [s.sizeName, s.sizeId]))
   const materialIdOf = new Map(lookups.materials.map((m) => [m.materialName, m.materialId]))
   const brand = lookups.brands.find((b) => String(b.brandId) === v.brand)
-  const created = await api.post('/admin/products', {
+  const spec = (o) => ({ furnitureSpec: { widthMm: Number(o.widthMm), depthMm: Number(o.depthMm), heightMm: Number(o.heightMm) } })
+  return {
     categoryId: form.subs[v.type]?.categoryId ?? null,
     brandId: brand ? brand.brandId : null,
     productName: v.name.trim(),
     description: v.description.trim(),
     basePrice: Number(v.price),
-    colors: v.color ? [v.color] : [],
+    colors: edit ? v.colors : v.color ? [v.color] : [],
     materials: v.materials.filter((m) => m.name.trim()).map((m) => ({
       materialId: materialIdOf.get(m.name) ?? null, ...(clothes ? { ratio: Number(m.ratio) } : {}),
     })),
     tagIds: v.tagIds,
-    options: v.options.map((o) => ({
-      priceAdjustment: Number(o.extraPrice), stock: Number(o.stock),
-      ...(clothes
-        ? { sizeId: sizeIdOf.get(o.size) ?? null }
-        : { optionName: o.name.trim(), furnitureSpec: { widthMm: Number(o.widthMm), depthMm: Number(o.depthMm), heightMm: Number(o.heightMm) } }),
-    })),
-  })
+    options: v.options.map((o) => {
+      const money = { priceAdjustment: Number(o.extraPrice), stock: Number(o.stock) }
+      if (edit && o.optionId) {
+        return {
+          optionId: o.optionId, color: o.color ?? null, ...money, expectedStock: o.originalStock,
+          ...(clothes ? { sizeId: sizeIdOf.get(o.size) ?? null } : spec(o)),
+        }
+      }
+      return {
+        ...money, ...(edit && v.color ? { color: v.color } : {}),
+        ...(clothes ? { sizeId: sizeIdOf.get(o.size) ?? null } : { optionName: o.name.trim(), ...spec(o) }),
+      }
+    }),
+  }
+}
+
+// 사진 한 장 올리기 (multipart). 실패하면 예외
+async function uploadImage(productId, file, fields) {
+  const body = new FormData()
+  body.append('image', file)
+  for (const [k, value] of Object.entries(fields)) if (value != null) body.append(k, value)
+  await api.post(`/admin/products/${productId}/images`, body)
+}
+
+export async function createAdminProduct(v, form) {
+  const clothes = v.category === 'clothes'
+  const created = await api.post('/admin/products', productBody(v, form, false))
 
   const uploads = v.images.map((img, i) => ({ file: img.file, imageType: i === 0 ? 'MAIN' : 'DETAIL', sortOrder: i === 0 ? null : i }))
   if (clothes && v.fittingImage) uploads.push({ file: v.fittingImage.file, imageType: 'FITTING', productColorId: created.colors[0]?.productColorId })
   let failedImages = 0
   for (const { file, ...fields } of uploads) {
-    const body = new FormData()
-    body.append('image', file)
-    for (const [k, value] of Object.entries(fields)) if (value != null) body.append(k, value)
     try {
-      await api.post(`/admin/products/${created.productId}/images`, body)
+      await uploadImage(created.productId, file, fields)
     } catch {
       failedImages += 1
     }
   }
   return { productId: created.productId, saleStatus: created.saleStatus, failedImages }
+}
+
+// ── F-ADM-05 상품 수정 ──
+
+const toFormImage = (i) => ({ key: `img-${i.productImageId}`, url: i.imageUrl, imageId: i.productImageId })
+const numText = (n) => (n == null ? '' : String(Number(n)))
+
+/**
+ * 수정 화면에 채울 지금 정보. 상품 상세 API(GET /api/products/{id})는 판매 중지 상품도 준다(삭제 상품은 404).
+ * 사용 중지된 태그는 상세에 없어서 저장하면 빠진다. originalImages·originalFitting은 저장할 때 사진을 맞추는 기준이다.
+ */
+export async function fetchAdminProductForEdit({ productId }, options) {
+  if (!productId) return null
+  const p = await api.get(`/products/${encodeURIComponent(productId)}`, options)
+  const byOrder = (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+  const photos = [...p.images.filter((i) => i.imageType === 'MAIN'), ...p.images.filter((i) => i.imageType === 'DETAIL').sort(byOrder)].map(toFormImage)
+  const fitting = p.images.find((i) => i.imageType === 'FITTING')
+  return {
+    productId: p.productId,
+    category: p.category.categoryType === 'FURNITURE' ? 'furniture' : 'clothes',
+    type: p.category.categoryName,
+    name: p.productName,
+    brand: p.brand ? String(p.brand.brandId) : '',
+    price: String(p.basePrice),
+    color: p.colors[0]?.colorName ?? '',
+    colors: p.colors.map((c) => c.colorName),
+    description: p.description ?? '',
+    materials: p.materials.length ? p.materials.map((m) => ({ name: m.name, ratio: numText(m.ratio) })) : [{ name: '', ratio: '' }],
+    tagIds: p.tagGroups.flatMap((g) => g.tags.map((t) => t.tagId)),
+    options: p.options.map((o) => ({
+      key: `opt-${o.optionId}`, optionId: o.optionId, color: o.color, size: o.sizeName ?? '', name: o.optionName,
+      widthMm: numText(o.widthMm), depthMm: numText(o.depthMm), heightMm: numText(o.heightMm),
+      extraPrice: o.price - p.basePrice, stock: o.stock, originalStock: o.stock,
+    })),
+    images: photos,
+    fittingImage: fitting ? toFormImage(fitting) : null,
+    originalImages: photos,
+    originalFitting: fitting ? toFormImage(fitting) : null,
+  }
+}
+
+// 이미 올린 사진을 다른 자리(대표↔상세, 순서)로 옮기려면 같은 파일을 다시 올린다
+async function fileOf(img) {
+  if (img.file) return img.file
+  const res = await fetch(img.url)
+  if (!res.ok) throw new Error(`사진을 읽지 못했어요: ${img.url}`)
+  const blob = await res.blob()
+  return new File([blob], img.url.split('/').pop() || 'image.jpg', { type: blob.type })
+}
+
+/**
+ * 사진을 화면 순서(첫 장 = 대표)에 맞춘다. 앞에서부터 그대로인 사진은 두고, 처음 달라진 자리부터는 다시 올린다.
+ * 상세는 10장 제한이 있어 빠진 사진을 먼저 지우고, 대표는 0장이 되지 않게 새 대표를 올린 뒤 이전 대표를 지운다.
+ * → 실패한 장수
+ */
+async function syncImages(productId, v, saved) {
+  const del = (imageId) => api.delete(`/admin/products/${productId}/images/${imageId}`)
+  const before = v.originalImages ?? []
+  let same = 0
+  while (same < v.images.length && same < before.length && v.images[same].imageId === before[same].imageId) same += 1
+  const kept = new Set(v.images.slice(0, same).map((i) => i.imageId))
+  const removed = before.filter((i) => !kept.has(i.imageId)).map((i) => i.imageId)
+  const oldMain = before[0]?.imageId
+  const toUpload = v.images.slice(same)
+  const files = await Promise.all(toUpload.map((img) => fileOf(img).catch(() => null))) // 지우기 전에 미리 받아 둔다
+  let failed = 0
+  const attempt = async (work) => { try { await work() } catch { failed += 1 } }
+
+  for (const imageId of removed) if (imageId !== oldMain) await attempt(() => del(imageId))
+  for (let j = 0; j < toUpload.length; j += 1) {
+    const at = same + j
+    if (!files[j]) { failed += 1; continue }
+    let ok = true
+    await attempt(async () => {
+      try { await uploadImage(productId, files[j], { imageType: at === 0 ? 'MAIN' : 'DETAIL', sortOrder: at === 0 ? null : at }) } catch (e) { ok = false; throw e }
+    })
+    if (ok && at === 0 && removed.includes(oldMain)) await attempt(() => del(oldMain))
+  }
+
+  // 피팅 이미지 (색상당 1장): 바꾸거나 지웠으면 이전 것을 먼저 지운다
+  const oldFit = v.originalFitting
+  if (oldFit && v.fittingImage?.imageId !== oldFit.imageId) await attempt(() => del(oldFit.imageId))
+  if (v.category === 'clothes' && v.fittingImage && !v.fittingImage.imageId) {
+    const color = saved.colors.find((c) => c.colorName === v.color) ?? saved.colors[0]
+    await attempt(() => uploadImage(productId, v.fittingImage.file, { imageType: 'FITTING', productColorId: color?.productColorId }))
+  }
+  return failed
+}
+
+/** PUT /api/admin/products/{id}로 저장하고 사진을 맞춘다 → { productId, saleStatus, failedImages } */
+export async function updateAdminProduct(productId, v, form) {
+  const saved = await api.put(`/admin/products/${encodeURIComponent(productId)}`, productBody(v, form, true))
+  const failedImages = await syncImages(saved.productId, v, saved)
+  return { productId: saved.productId, saleStatus: saved.saleStatus, failedImages }
 }
 
 // 서버 오류의 필드 이름(materials[1].ratio 등) → 등록 화면의 입력칸
