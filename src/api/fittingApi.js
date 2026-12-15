@@ -1,14 +1,12 @@
 import { api } from './client.js'
-import { cardMaker, fetchCategories, fetchProduct } from './productApi.js'
+import { fetchProduct } from './productApi.js'
 import { outfitIds, pickOutfit, slotOf } from '../data/fittingSlots.js'
 
 // 가상 피팅 (C-03/C-04, F-FIT-01~09) 서버 연결
 //   POST /api/fittings (multipart: personImage + optionIds) → 202 { requestKey, status: PENDING }
 //   GET  /api/fittings/{requestKey} → { requestKey, status: PENDING|PROCESSING|COMPLETED|FAILED, imageUrl }
 //   GET  /api/fittings/{requestKey}/result → PNG. 한 번 받으면 서버가 지워서 다시 부르면 410 AI_RESULT_GONE
-// 피팅용 상품 목록 API(/api/fitting/products)는 아직 없어서 의류 목록을 대신 쓴다 (판매 중인 의류는 모두 피팅 이미지가 있다)
-
-const PAGE_SIZE = 100 // 서버 최대
+//   GET  /api/fittings/products → 피팅 이미지가 있는 판매 중·품절 의류 전체 (페이지 없음)
 
 // 상세 응답(productApi.toProduct 모양)에 피팅 화면이 쓰는 값을 더한다
 const toFittingProduct = (p) => ({ ...p, imageUrl: p.images[0] ?? null, soldOut: p.saleStatus === 'SOLD_OUT' })
@@ -16,19 +14,13 @@ const toFittingProduct = (p) => ({ ...p, imageUrl: p.images[0] ?? null, soldOut:
 // 옷 고르기 목록. 거의 바뀌지 않으므로 한 번 불러온 결과를 다시 쓴다 (실패하면 다음에 다시 시도)
 let catalogRequest = null
 async function loadCatalog() {
-  const roots = await fetchCategories()
-  const clothes = roots.find((c) => c.categoryType === 'CLOTHING')
-  if (!clothes) return []
-  const toCard = cardMaker(roots)
-  const items = []
-  for (let page = 1; ; page += 1) {
-    const result = await api.get('/products', { params: { categoryId: clothes.categoryId, page, size: PAGE_SIZE } })
-    items.push(...result.items)
-    if (page >= result.totalPages) break
-  }
+  const items = await api.get('/fittings/products')
   return items
-    .map((p) => ({ ...toCard(p), category: 'clothes', canTry: true }))
-    .filter((p) => slotOf(p.type))
+    .map((p) => ({
+      id: p.productId, name: p.productName, brand: p.brandName, type: p.categoryName, price: p.basePrice,
+      imageUrl: p.mainImageUrl, soldOut: p.saleStatus === 'SOLD_OUT', category: 'clothes', canTry: true,
+    }))
+    .filter((p) => slotOf(p.type)) // 화면에 자리가 없는 종류(신발 등)는 뺀다
 }
 export function fetchFittingCatalog() {
   catalogRequest ??= loadCatalog().catch((error) => { catalogRequest = null; throw error })

@@ -12,7 +12,7 @@ export function ProductImageManager({ images, onChange, onPreview, onRelease, er
     const ok = files.filter((f) => isAllowedImage(f))
     const room = MAX_DETAIL_IMAGES + 1 - images.length
     setNote(ok.length < files.length ? 'JPG·PNG·WEBP, 10MB 이하 사진만 올렸어요.' : ok.length > room ? `사진은 대표 1장 + 상세 ${MAX_DETAIL_IMAGES}장까지예요.` : '')
-    onChange([...images, ...ok.slice(0, room).map((f) => ({ key: createRowKey(), url: onPreview(f), isNew: true }))])
+    onChange([...images, ...ok.slice(0, room).map((f) => ({ key: createRowKey(), url: onPreview(f), isNew: true, file: f }))])
   }
   const move = (i, d) => { const next = [...images]; [next[i], next[i + d]] = [next[i + d], next[i]]; onChange(next) }
   return (

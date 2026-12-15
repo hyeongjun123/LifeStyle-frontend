@@ -209,6 +209,12 @@ export const orThrow = (change) => async (...args) => {
 export const sampleTagApi = Object.fromEntries(Object.entries({ addTag, renameTag, setTagEnabled, deleteTag, addGroup, renameGroup, deleteGroup })
   .map(([name, change]) => [name, orThrow(change)]))
 // canEdit: 상품 등록·수정 화면은 서버 API가 아직 없어서 샘플에서만 연다
+// 등록 화면 선택지(adminProductApi.fetchProductForm)의 샘플 모양. null이면 글자 입력칸·샘플 태그 분류를 그대로 쓴다
+export const sampleProductForm = () => ({
+  clothes: { brands: null, materials: null, colors: colorOptions }, furniture: { brands: null, materials: null, colors: colorOptions },
+  subs: null, tagGroups: null,
+})
+
 export const sampleProductApi = {
-  changeStock: orThrow(changeSampleStock), setSaleStatus: orThrow(setSaleStatus), deleteAdminProduct: orThrow(deleteAdminProduct), canEdit: true,
+  changeStock: orThrow(changeSampleStock), setSaleStatus: orThrow(setSaleStatus), deleteAdminProduct: orThrow(deleteAdminProduct), canCreate: true, canEdit: true,
 }
