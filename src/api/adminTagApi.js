@@ -1,4 +1,5 @@
 import { api } from './client.js'
+import { fetchCategories } from './productApi.js'
 
 // 분류가 속한 상품군 번호 (API 명세에 정해진 값: 의류 1 · 가구 2 · 전체(공용) 3)
 const scopeOf = { 1: 'clothes', 2: 'furniture', 3: 'common' }
@@ -22,3 +23,26 @@ const updateTag = async (tagId, patch) => {
 }
 export const renameTag = (tagId, tagName) => updateTag(tagId, { tagName })
 export const setTagEnabled = (tagId, enabled) => updateTag(tagId, { enabled })
+
+// ── F-ADM-15 필수 분류: 하위 카테고리(티셔츠·소파 등)마다 지정한다 ──
+
+const scopeOfType = { CLOTHING: 'clothes', FURNITURE: 'furniture' }
+
+/** 하위 카테고리마다 지정된 분류와 필수 여부 → [{ categoryId, name, scope, groups: [{ groupId, required }] }] */
+export async function fetchCategoryGroups(_query, options) {
+  const roots = await fetchCategories()
+  const subs = roots.filter((r) => scopeOfType[r.categoryType])
+    .flatMap((r) => r.children.map((c) => ({ categoryId: c.categoryId, name: c.categoryName, scope: scopeOfType[r.categoryType] })))
+  return Promise.all(subs.map(async (c) => {
+    const groups = await api.get(`/admin/categories/${c.categoryId}/tag-groups`, options)
+    return { ...c, groups: groups.map((g) => ({ groupId: g.tagGroupId, required: g.isRequired })) }
+  }))
+}
+
+/** 한 분류의 필수 여부만 바꾼다. 서버는 목록을 통째로 바꾸므로 이미 지정된 다른 분류도 그대로 다시 보낸다 */
+export async function setGroupRequired(category, groupId, required) {
+  const groups = category.groups.some((g) => g.groupId === groupId)
+    ? category.groups.map((g) => (g.groupId === groupId ? { ...g, required } : g))
+    : [...category.groups, { groupId, required }]
+  await api.put(`/admin/categories/${category.categoryId}/tag-groups`, groups.map((g) => ({ tagGroupId: g.groupId, isRequired: g.required })))
+}

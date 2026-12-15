@@ -3,6 +3,7 @@ import { createTag, fetchTagGroups, renameTag, setTagEnabled } from '../../api/a
 import { useCart } from '../../cart/cartStore.js'
 import { ActionNotice } from '../../components/admin/ActionNotice.jsx'
 import { AddForm } from '../../components/admin/AddForm.jsx'
+import { RequiredGroups } from '../../components/admin/RequiredGroups.jsx'
 import { InlineName } from '../../components/admin/InlineName.jsx'
 import { LoadState } from '../../components/common/LoadState.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
@@ -11,7 +12,7 @@ import { useAdminAction } from '../../hooks/useAdminAction.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 
 // M-06 태그 관리 (F-ADM-14). 의류·가구·공용 세 갈래로 나눠 태그를 추가·수정·사용 중지한다.
-// 사용자 결정: 필수 분류 없음, 태그 개수 제한 없음 (F-ADM-15 필수 분류 지정은 쓰지 않음).
+// F-ADM-15 필수 분류는 의류·가구 탭 위에서 하위 카테고리마다 지정한다 (서버에서만. 샘플은 필수 분류 없음). 태그 개수 제한은 없다.
 // 서버에는 태그 삭제와 분류 추가·수정·삭제 API가 없어서, 그 버튼은 개발용 샘플 로그인에서만 보인다 (work.addGroup 등이 있을 때).
 const messages = { DUPLICATE_TAG: '이 분류에 같은 이름의 태그가 있어요.' }
 const serverTagApi = { addTag: createTag, renameTag, setTagEnabled }
@@ -30,7 +31,8 @@ const withImpact = (text) => ({ affected, resync }) => text
 export default function AdminTagsPage() {
   const [scope, setScope] = useState('clothes')
   const { version, notice, clearNotice, run } = useAdminAction(messages)
-  const work = useCart().source === 'sample' ? sampleTagApi : serverTagApi
+  const { source } = useCart()
+  const work = source === 'sample' ? sampleTagApi : serverTagApi
   const request = useMemberRequest({ version }, fetchTagGroups, sampleTagGroups)
 
   const tagGroups = request.data
@@ -51,6 +53,8 @@ export default function AdminTagsPage() {
       <p className="muted admin-scope-desc">{scopeDesc[scope]} 상품을 편집할 때는 그 상품의 갈래와 공용 분류가 함께 나와요.</p>
 
       <ActionNotice notice={notice} />
+
+      {source === 'server' && scope !== 'common' && tagGroups && <RequiredGroups scope={scope} tagGroups={tagGroups} version={version} run={run} />}
 
       {!groups ? <LoadState request={request} loading="태그를 불러오는 중이에요…" title="태그를 불러오지 못했어요" /> : <div className="admin-groups" aria-busy={request.loading}>
         {!groups.length && <p className="muted">{tagScopeLabel[scope]} 갈래에는 아직 분류가 없어요.</p>}

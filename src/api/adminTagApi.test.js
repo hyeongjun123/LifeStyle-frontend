@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { fetchTagGroups, renameTag, setTagEnabled } from './adminTagApi.js'
+import { fetchCategoryGroups, fetchTagGroups, renameTag, setGroupRequired, setTagEnabled } from './adminTagApi.js'
 
 afterEach(() => vi.unstubAllGlobals())
 const reply = (body) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
@@ -26,5 +26,37 @@ it('수정은 바꿀 값만 보낸다', async () => {
   expect(sent).toEqual([
     ['PATCH', '/api/admin/tags/5', { tagName: '편한 옷' }],
     ['PATCH', '/api/admin/tags/5', { enabled: false }],
+  ])
+})
+
+it('하위 카테고리마다 지정된 분류와 필수 여부를 불러온다 (공용 최상위는 뺀다)', async () => {
+  vi.stubGlobal('fetch', async (url) => {
+    if (url === '/api/categories') {
+      return reply([
+        { categoryId: 1, categoryName: '의류', categoryType: 'CLOTHING', children: [{ categoryId: 5, categoryName: '셔츠', categoryType: 'TOP' }] },
+        { categoryId: 2, categoryName: '가구', categoryType: 'FURNITURE', children: [{ categoryId: 10, categoryName: '소파', categoryType: 'FURNITURE' }] },
+        { categoryId: 3, categoryName: '전체', categoryType: 'COMMON', children: [] },
+      ])
+    }
+    if (url === '/api/admin/categories/5/tag-groups') return reply([{ tagGroupId: 1, groupName: '스타일', isRequired: true, tags: [] }, { tagGroupId: 3, groupName: '핏', isRequired: false, tags: [] }])
+    if (url === '/api/admin/categories/10/tag-groups') return reply([])
+    throw new Error(url)
+  })
+  expect(await fetchCategoryGroups()).toEqual([
+    { categoryId: 5, name: '셔츠', scope: 'clothes', groups: [{ groupId: 1, required: true }, { groupId: 3, required: false }] },
+    { categoryId: 10, name: '소파', scope: 'furniture', groups: [] },
+  ])
+})
+
+it('필수 여부를 바꿀 때 지정된 다른 분류도 함께 보내고, 지정되지 않은 분류는 뒤에 더한다', async () => {
+  const sent = []
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, { method, body }) => { sent.push([method, url, JSON.parse(body)]); return reply([]) })
+  const shirt = { categoryId: 5, groups: [{ groupId: 1, required: true }, { groupId: 3, required: false }] }
+  await setGroupRequired(shirt, 1, false)
+  await setGroupRequired(shirt, 4, true)
+  expect(sent).toEqual([
+    ['PUT', '/api/admin/categories/5/tag-groups', [{ tagGroupId: 1, isRequired: false }, { tagGroupId: 3, isRequired: false }]],
+    ['PUT', '/api/admin/categories/5/tag-groups', [{ tagGroupId: 1, isRequired: true }, { tagGroupId: 3, isRequired: false }, { tagGroupId: 4, isRequired: true }]],
   ])
 })
