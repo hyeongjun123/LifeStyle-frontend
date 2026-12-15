@@ -16,10 +16,10 @@ import { pageOf } from '../../utils/pageOf.js'
 
 // M-01 상품 관리 목록 (F-ADM-02 목록 · F-ADM-07 재고 · F-ADM-06 판매 상태·삭제). 판매 중지·삭제 상품도 보인다.
 // API: GET /api/admin/products · PATCH /api/admin/products/{id}/status · DELETE /api/admin/products/{id} · 옵션 재고(StockPanel)
-// 서버에는 아직 상품 등록·수정 API가 없어서 그 버튼은 개발용 샘플 로그인에서만 보인다 (work.canEdit).
+// 상품 등록은 서버에도 있고(work.canCreate), 수정 API는 아직 없어서 수정 버튼은 개발용 샘플 로그인에서만 보인다 (work.canEdit).
 const statuses = Object.keys(saleStatusLabel)
 const categories = Object.keys(categoryLabel)
-const serverApi = { changeStock, setSaleStatus, deleteAdminProduct }
+const serverApi = { changeStock, setSaleStatus, deleteAdminProduct, canCreate: true }
 const messages = { PRODUCT_NOT_FOUND: '이미 삭제됐거나 없는 상품이에요. 목록을 새로 불러왔어요.' }
 
 export default function AdminProductsPage() {
@@ -61,8 +61,8 @@ export default function AdminProductsPage() {
 
   return (
     <div className="my-sub admin-page">
-      <MyHead eyebrow="Products" title="상품 관리" desc={work.canEdit ? '상품을 찾고, 판매 상태를 바꾸고, 새 상품을 등록해요.' : '상품을 찾고, 판매 상태와 옵션별 재고를 바꿔요.'}>
-        {work.canEdit && <Link className="btn" to="/admin/products/new">상품 등록</Link>}
+      <MyHead eyebrow="Products" title="상품 관리" desc="상품을 찾고, 판매 상태와 옵션별 재고를 바꾸고, 새 상품을 등록해요.">
+        {work.canCreate && <Link className="btn" to="/admin/products/new">상품 등록</Link>}
       </MyHead>
 
       {notice && <p className="notice" role="status">{notice}</p>}

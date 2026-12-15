@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { createAdminProduct, fetchProductForm, productFormErrors } from '../../api/adminProductApi.js'
+import { useCart } from '../../cart/cartStore.js'
 import { ProductImageManager } from '../../components/admin/ProductImageManager.jsx'
 import { FormField } from '../../components/common/FormField.jsx'
+import { LoadState } from '../../components/common/LoadState.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import {
-  categoryLabel, colorOptions, findAdminProduct, groupsFor, saveAdminProduct, sizesForType, typeOptions,
+  categoryLabel, findAdminProduct, groupsFor, sampleProductForm, saveAdminProduct, sizesForType, typeOptions,
 } from '../../data/sampleAdmin.js'
+import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { isAllowedImage } from '../../utils/imageFile.js'
 import { createRowKey } from '../../utils/rowKey.js'
 
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
-// 첫 번째 사진이 대표 사진이다(사용자 결정). 태그는 개수 제한·필수 분류 없이 고른다.
-// API: POST /api/admin/products · PUT /api/admin/products/{id} · POST /api/admin/products/{id}/images
+// 첫 번째 사진이 대표 사진이다(사용자 결정). 샘플에서는 태그를 필수 분류 없이 고르고,
+// 서버에서는 카테고리마다 관리자가 정한 필수 분류에 1개 이상 골라야 한다(서버 규칙).
+// API: POST /api/admin/products → POST /api/admin/products/{id}/images (한 장씩)
+// 상품 수정(PUT) API는 아직 없어서 수정은 개발용 샘플 로그인에서만 된다.
 const blankOption = (category) => (category === 'clothes'
   ? { key: createRowKey(), size: '', extraPrice: 0, stock: 0 }
   : { key: createRowKey(), name: '기본', widthMm: '', depthMm: '', heightMm: '', extraPrice: 0, stock: 0 })
@@ -25,10 +31,10 @@ const copy = (p) => ({
 })
 const intOk = (v, min = 0) => v !== '' && Number.isInteger(Number(v)) && Number(v) >= min
 
-function validate(v) {
+function validate(v, lookups) {
   const e = {}
   if (!v.name.trim()) e.name = '상품명을 입력해 주세요.'
-  if (!v.brand.trim()) e.brand = '브랜드를 입력해 주세요.'
+  if (!lookups.brands && !v.brand.trim()) e.brand = '브랜드를 입력해 주세요.'
   if (!intOk(v.price, 1)) e.price = '가격을 1원 이상 숫자로 입력해 주세요.'
   if (!v.color) e.color = '색상을 골라 주세요.'
   if (!v.description.trim()) e.description = '설명을 입력해 주세요. AI 검색이 이 내용을 읽어요.'
@@ -53,7 +59,10 @@ function validate(v) {
 export default function AdminProductFormPage() {
   const { productId } = useParams()
   const navigate = useNavigate()
-  const original = productId ? findAdminProduct(productId) : null
+  const server = useCart().source === 'server'
+  const original = productId && !server ? findAdminProduct(productId) : null
+  const form = useMemberRequest({}, fetchProductForm, sampleProductForm) // 브랜드·소재·색상·태그 선택지
+  const [saving, setSaving] = useState(false)
   const [v, setV] = useState(() => (original ? copy(original) : blank()))
   const [errors, setErrors] = useState({})
   const fittingRef = useRef(null)
@@ -68,12 +77,26 @@ export default function AdminProductFormPage() {
   const handlePreview = (file) => { const url = URL.createObjectURL(file); previews.current.add(url); return url }
   const handleRelease = (image) => { if (image && previews.current.delete(image.url)) URL.revokeObjectURL(image.url) }
 
+  if (productId && server) {
+    return (
+      <div className="my-sub"><div className="empty"><h2>상품 수정은 준비 중이에요</h2>
+        <p className="muted">서버에 상품 수정 API가 생기면 연결돼요.</p>
+        <Link className="btn secondary" to="/admin/products">상품 목록으로</Link></div></div>
+    )
+  }
   if (productId && !original) {
     return (
       <div className="my-sub"><div className="empty"><h2>상품을 찾을 수 없어요</h2>
         <Link className="btn secondary" to="/admin/products">상품 목록으로</Link></div></div>
     )
   }
+
+  if (!form.data) {
+    return <div className="my-sub"><LoadState request={form} loading="등록 화면을 준비하는 중이에요…" title="등록에 필요한 정보를 불러오지 못했어요" /></div>
+  }
+  const lookups = form.data[v.category]
+  const tagGroups = form.data.tagGroups?.filter((g) => g.scope === v.category || g.scope === 'common') ?? groupsFor(v.category)
+  const required = form.data.subs?.[v.type]?.required ?? []
 
   const set = (k, val) => { setV((x) => ({ ...x, [k]: val })); setErrors((x) => ({ ...x, [k]: undefined })) }
   const field = (k) => ({ id: `ap-${k}`, value: v[k], onChange: (e) => set(k, e.target.value), 'aria-invalid': Boolean(errors[k]) })
@@ -83,12 +106,32 @@ export default function AdminProductFormPage() {
   const toggleTag = (tagId) => set('tagIds', v.tagIds.includes(tagId) ? v.tagIds.filter((t) => t !== tagId) : [...v.tagIds, tagId])
   const sizes = sizesForType(v.type)
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    const found = validate(v)
+  const showErrors = (found) => {
     setErrors(found)
-    const first = Object.keys(found)[0]
-    if (first) { document.getElementById(`ap-${first}`)?.scrollIntoView({ block: 'center' }); document.getElementById(`ap-${first}`)?.focus?.(); return }
+    const first = document.getElementById(`ap-${Object.keys(found)[0]}`)
+    first?.scrollIntoView({ block: 'center' })
+    first?.focus?.()
+  }
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (saving) return
+    const found = validate(v, lookups)
+    if (Object.keys(found).length) { showErrors(found); return }
+    setErrors({})
+    if (server) {
+      setSaving(true)
+      try {
+        const done = await createAdminProduct(v, form.data)
+        const notes = [`‘${v.name.trim()}’을 등록했어요.`]
+        if (done.saleStatus === 'SOLD_OUT') notes.push('재고가 모두 0이라 품절로 등록됐어요.')
+        if (done.failedImages) notes.push(`사진 ${done.failedImages}장은 올리지 못했어요.`)
+        navigate('/admin/products', { state: { message: notes.join(' ') } })
+      } catch (error) {
+        setSaving(false)
+        showErrors(productFormErrors(error))
+      }
+      return
+    }
     const saved = saveAdminProduct({
       ...v, price: Number(v.price),
       materials: v.materials.filter((m) => m.name.trim()),
@@ -125,11 +168,18 @@ export default function AdminProductFormPage() {
         </div>
         <FormField id="ap-name" label="상품명" error={errors.name}><input {...field('name')} maxLength={60} /></FormField>
         <div className="form-row">
-          <FormField id="ap-brand" label="브랜드" error={errors.brand}><input {...field('brand')} /></FormField>
+          <FormField id="ap-brand" label="브랜드" error={errors.brand}>
+            {lookups.brands ? (
+              <select {...field('brand')} value={lookups.brands.some((b) => String(b.brandId) === v.brand) ? v.brand : ''}>
+                <option value="">브랜드 없음</option>
+                {lookups.brands.map((b) => <option key={b.brandId} value={b.brandId}>{b.brandName}</option>)}
+              </select>
+            ) : <input {...field('brand')} />}
+          </FormField>
           <FormField id="ap-price" label="판매가 (원)" error={errors.price}><input {...field('price')} type="number" min="1" inputMode="numeric" /></FormField>
         </div>
         <FormField id="ap-color" label="색상" error={errors.color} hint={clothes ? '같은 색상의 모든 사이즈가 사진과 피팅 이미지를 함께 써요.' : undefined}>
-          <select {...field('color')}><option value="">색상 선택</option>{colorOptions.map((c) => <option key={c}>{c}</option>)}</select>
+          <select {...field('color')}><option value="">색상 선택</option>{lookups.colors.map((c) => <option key={c}>{c}</option>)}</select>
         </FormField>
         <FormField id="ap-description" label="설명" error={errors.description} hint="특징까지 함께 적어 주세요. AI 검색이 이 설명을 읽고 추천해요.">
           <textarea {...field('description')} rows={4} maxLength={2000} />
@@ -141,7 +191,12 @@ export default function AdminProductFormPage() {
         <div id="ap-materials" tabIndex={-1} className="admin-rows">
           {v.materials.map((m, i) => (
             <div key={i} className="admin-row">
-              <input aria-label={`소재 ${i + 1} 이름`} placeholder="예) 울" value={m.name} onChange={(e) => setMaterial(i, 'name', e.target.value)} />
+              {lookups.materials ? (
+                <select aria-label={`소재 ${i + 1} 이름`} value={m.name} onChange={(e) => setMaterial(i, 'name', e.target.value)}>
+                  <option value="">소재 선택</option>
+                  {lookups.materials.map((x) => <option key={x.materialId}>{x.materialName}</option>)}
+                </select>
+              ) : <input aria-label={`소재 ${i + 1} 이름`} placeholder="예) 울" value={m.name} onChange={(e) => setMaterial(i, 'name', e.target.value)} />}
               {clothes && <label className="admin-unit"><input aria-label={`소재 ${i + 1} 혼용률`} type="number" min="1" max="100" value={m.ratio} onChange={(e) => setMaterial(i, 'ratio', e.target.value)} />%</label>}
               <button type="button" className="link admin-danger" disabled={v.materials.length === 1} onClick={() => set('materials', v.materials.filter((_, j) => j !== i))}>삭제</button>
             </div>
@@ -152,11 +207,11 @@ export default function AdminProductFormPage() {
       </section>
 
       <section className="admin-section" aria-labelledby="ap-tags">
-        <h2 id="ap-tags">태그 <span className="muted">· {categoryLabel[v.category]}·공용 분류에서 원하는 만큼</span></h2>
-        <div className="admin-tag-groups">
-          {groupsFor(v.category).map((g) => (
+        <h2 id="ap-tags">태그 <span className="muted">· {required.length ? '필수 분류마다 1개 이상, 나머지는 원하는 만큼' : `${categoryLabel[v.category]}·공용 분류에서 원하는 만큼`}</span></h2>
+        <div id="ap-tagIds" tabIndex={-1} className="admin-tag-groups">
+          {tagGroups.map((g) => (
             <fieldset key={g.groupId} className="filter-group">
-              <legend>{g.name}{g.scope === 'common' && <span className="muted"> · 공용</span>}</legend>
+              <legend>{g.name}{g.scope === 'common' && <span className="muted"> · 공용</span>}{required.includes(g.groupId) && <span className="muted"> · 필수</span>}</legend>
               <div className="filter-chips">
                 {g.tags.filter((t) => t.enabled || v.tagIds.includes(t.tagId)).map((t) => (
                   <label key={t.tagId} className="filter-chip">
@@ -169,6 +224,7 @@ export default function AdminProductFormPage() {
             </fieldset>
           ))}
         </div>
+        {errors.tagIds && <p className="field-error">{errors.tagIds}</p>}
         <p className="field-hint">태그는 상품 카드에 #태그로 보여요. 분류와 태그는 <Link className="link" to="/admin/tags">태그 관리</Link>에서 바꿔요.</p>
       </section>
 
@@ -224,14 +280,15 @@ export default function AdminProductFormPage() {
               </div>
             </div>
             <input ref={fittingRef} type="file" className="sr" tabIndex={-1} accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && isAllowedImage(f)) { handleRelease(v.fittingImage); set('fittingImage', { key: createRowKey(), url: handlePreview(f) }) } }} />
+              onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f && isAllowedImage(f)) { handleRelease(v.fittingImage); set('fittingImage', { key: createRowKey(), url: handlePreview(f), file: f }) } }} />
           </div>
         )}
       </section>
 
+      {errors.form && <p className="field-error" role="alert">{errors.form}</p>}
       <div className="admin-submit">
         <Link className="btn secondary" to="/admin/products">취소</Link>
-        <button type="submit" className="btn">{original ? '수정 저장' : '상품 등록'}</button>
+        <button type="submit" className="btn" disabled={saving}>{saving ? '등록하는 중…' : original ? '수정 저장' : '상품 등록'}</button>
       </div>
     </form>
   )

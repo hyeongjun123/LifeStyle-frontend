@@ -57,3 +57,18 @@ it('서버 오류를 화면의 오류 종류로 바꾼다', () => {
     .toEqual({ code: 'INVALID', message: '같은 착용 분류는 하나만' })
   expect(fittingErrorOf({ status: 500 })).toEqual({ code: 'MODEL_FAILED' })
 })
+
+it('옷 고르기 목록은 피팅 상품 API에서 받아 카드 모양으로 바꾼다', async () => {
+  const { fetchFittingCatalog } = await import('./fittingApi.js')
+  vi.stubGlobal('fetch', async (url) => {
+    expect(url).toBe('/api/fittings/products')
+    return json([
+      { productId: 7, brandName: '모노웍스', productName: '옥스퍼드 셔츠', basePrice: 59000, categoryType: 'TOP', categoryName: '셔츠', saleStatus: 'SOLD_OUT', mainImageUrl: '/images/a.jpg' },
+      { productId: 9, brandName: null, productName: '로퍼', basePrice: 99000, categoryType: 'SHOES', categoryName: '구두', saleStatus: 'ON_SALE', mainImageUrl: null },
+    ])
+  })
+  expect(await fetchFittingCatalog()).toEqual([{
+    id: 7, name: '옥스퍼드 셔츠', brand: '모노웍스', type: '셔츠', price: 59000,
+    imageUrl: '/images/a.jpg', soldOut: true, category: 'clothes', canTry: true,
+  }])
+})
