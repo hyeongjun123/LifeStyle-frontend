@@ -18,9 +18,10 @@ import LoginPage from './pages/auth/LoginPage.jsx'
 import SignupPage from './pages/auth/SignupPage.jsx'
 import CartPage from './pages/cart/CartPage.jsx'
 import NotFoundPage from './pages/common/NotFoundPage.jsx'
-import PlaceholderPage from './pages/common/PlaceholderPage.jsx'
 import FittingPage from './pages/fitting/FittingPage.jsx'
 import FittingSelectPage from './pages/fitting/FittingSelectPage.jsx'
+import PlacementPage from './pages/placement/PlacementPage.jsx'
+import PlacementSelectPage from './pages/placement/PlacementSelectPage.jsx'
 import HomePage from './pages/home/HomePage.jsx'
 import AddressesPage from './pages/my/AddressesPage.jsx'
 import MyPage from './pages/my/MyPage.jsx'
@@ -38,8 +39,6 @@ import { RequireAdmin } from './routes/RequireAdmin.jsx'
 import { RequireMember } from './routes/RequireMember.jsx'
 
 // 화면 ID는 「화면 순서도」, 기능 ID는 「기능명세서」 기준.
-// PlaceholderPage는 하나씩 실제 화면으로 바꿔 나간다.
-const P = (screen, title, ...features) => <PlaceholderPage screen={screen} title={title} features={features} />
 
 export default function App() {
   return (
@@ -59,8 +58,8 @@ export default function App() {
             <Route path="fitting" element={<FittingSelectPage />} />
             <Route path="fitting/:productId" element={<FittingPage />} />
           </Route>
-          <Route path="placement" element={P('F-03', '가구 배치 상품 선택 · 추가 기능', 'F-FUR-03')} />
-          <Route path="placement/:productId" element={P('F-03 / F-04', '가상 가구 배치 · 추가 기능', 'F-FUR-01', 'F-FUR-02', 'F-FUR-04', 'F-FUR-05', 'F-FUR-07', 'F-FUR-08', 'F-FUR-09', 'F-FUR-10')} />
+          <Route path="placement" element={<PlacementSelectPage />} />
+          <Route path="placement/:productId" element={<PlacementPage />} />
           <Route path="cart" element={<CartPage />} />
           <Route path="checkout" element={<CheckoutPage />} />
           <Route path="orders/:orderId/complete" element={<OrderCompletePage />} />
