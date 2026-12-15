@@ -67,9 +67,9 @@ async function readBody(res) {
  * 공통 요청 함수.
  * @param {string} method GET | POST | PUT | PATCH | DELETE
  * @param {string} path '/products'처럼 /api 뒤 경로
- * @param {{ params?: object, body?: object|FormData, signal?: AbortSignal }} [options]
+ * @param {{ params?: object, body?: object|FormData, signal?: AbortSignal, blob?: boolean }} [options] blob: 성공 본문을 Blob(이미지 등)으로 받는다
  */
-export async function request(method, path, { params, body, signal } = {}) {
+export async function request(method, path, { params, body, signal, blob } = {}) {
   const headers = { Accept: 'application/json' }
   const upper = method.toUpperCase()
 
@@ -99,6 +99,8 @@ export async function request(method, path, { params, body, signal } = {}) {
     if (cause?.name === 'AbortError') throw cause
     throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: '서버에 연결할 수 없습니다.', errors: [] })
   }
+
+  if (blob && res.ok) return res.blob()
 
   let data = null
   try {

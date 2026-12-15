@@ -1,16 +1,15 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Empty } from '../common/Empty.jsx'
 import { FittingBuyBox } from './FittingBuyBox.jsx'
 import { FittingProgress } from './FittingProgress.jsx'
+import { FittingQuota } from './FittingQuota.jsx'
 import { OutfitDetails } from './OutfitDetails.jsx'
 import { OutfitItem } from './OutfitItem.jsx'
 import { SlotDialog } from './SlotDialog.jsx'
-import { FITTING_MAX_ITEMS, fittingSlots, outfitText, parseOutfit, slotOf } from '../../data/fittingSlots.js'
-import { sampleAccountSummary } from '../../data/sampleAccount.js'
-import {
-  checkPhoto, FITTING_DAILY_LIMIT, fittingErrors, fittingResult, getPhoto, requestFitting, setPhoto,
-} from '../../data/sampleFitting.js'
+import { FITTING_MAX_ITEMS, fittingSlots, outfitText, pickOutfit, slotOf } from '../../data/fittingSlots.js'
+import { checkPhoto, fittingErrors, getPhoto, setPhoto } from '../../data/sampleFitting.js'
+import { useFittingWork } from '../../hooks/useFittingWork.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
@@ -23,6 +22,7 @@ const guide = [
 export function FittingWorkspace({ outfit }) {
   usePageTitle('가상 피팅')
   const navigate = useNavigate()
+  const work = useFittingWork()
   // 옷 고르기에서 쓰던 종류 필터로 돌아간다 (상품 상세 등에서 바로 들어왔으면 전체)
   const fittingType = useLocation().state?.fittingType
   const pickerTo = fittingType ? `/fitting?type=${encodeURIComponent(fittingType)}` : '/fitting'
@@ -35,6 +35,10 @@ export function FittingWorkspace({ outfit }) {
   const [result, setResult] = useState(null)
   const fileRef = useRef(null)
   const detailsRef = useRef(null)
+  // 서버에서 받은 결과 이미지는 브라우저 안 주소라 화면을 떠나면 풀어 준다
+  useEffect(() => () => { if (result?.local) URL.revokeObjectURL(result.imageUrl) }, [result])
+
+  const failWith = ({ code, message }) => { setError(message ?? fittingErrors[code] ?? fittingErrors.MODEL_FAILED); setStage('failed') }
 
   if (outfit.length === 0) {
     return (
@@ -62,23 +66,23 @@ export function FittingWorkspace({ outfit }) {
     setStage('running')
     try {
       // 같은 색상이면 어떤 사이즈든 같은 피팅 이미지를 쓰므로 옷마다 첫 옵션을 보낸다
-      const { requestKey: key } = await requestFitting({ optionIds: outfit.map((p) => p.options[0].optionId) })
+      const { requestKey: key } = await work.request({ optionIds: outfit.map((p) => p.options[0].optionId), file: photo.file })
       setRequestKey(key)
     } catch (err) {
-      setError(fittingErrors[err.code] ?? fittingErrors.MODEL_FAILED)
-      setStage('failed')
+      failWith(work.errorOf(err))
     }
   }
   const handleFinish = async ({ status, errorCode }) => {
-    if (status === 'FAILED') { setError(fittingErrors[errorCode] ?? fittingErrors.MODEL_FAILED); setStage('failed'); return }
+    if (status === 'FAILED') { failWith({ code: errorCode }); return }
     try {
-      setResult(await fittingResult(requestKey))
+      setResult(await work.result(requestKey))
       setStage('done')
     } catch {
       setError('결과를 이미 받았거나 지워졌어요. 다시 요청해 주세요.'); setStage('failed')
     }
   }
-  const remaining = sampleAccountSummary.fittingRemaining
+  const remaining = work.remaining() // 서버는 아직 남은 횟수를 알려 주지 않는다 (null)
+  const limitReached = remaining !== null && remaining <= 0
   const step = stage === 'done' ? 3 : 2
   const worn = outfit.length === 1 ? outfit[0].name : `${outfit.length}벌 함께`
   const editable = stage !== 'running'
@@ -86,7 +90,7 @@ export function FittingWorkspace({ outfit }) {
   // 옷이 바뀌면 주소가 바뀌고 화면이 사진 올리기 단계로 돌아간다. 고른 사진은 남는다.
   const change = (products) => navigate(`/fitting/${outfitText(products)}`, { replace: true, preventScrollReset: true, state: { fittingType } })
   const remove = (p) => change(outfit.filter((x) => x.id !== p.id))
-  const handleWear = (p) => change(parseOutfit(outfitText([...outfit, p])))
+  const handleWear = (p) => change(pickOutfit([...outfit, p]))
 
   return (
     <div className="cart-page fit-page">
@@ -95,7 +99,7 @@ export function FittingWorkspace({ outfit }) {
           <p className="eyebrow">Virtual Fitting</p>
           <h1>{stage === 'done' ? '입어 본 모습' : '가상 피팅'}</h1>
         </div>
-        <p className="fit-quota">오늘 남은 가상 피팅 <strong>{remaining}</strong>/{FITTING_DAILY_LIMIT}회</p>
+        <FittingQuota remaining={remaining} />
       </header>
 
       <ol className="fit-flow" aria-label="이용 순서">
@@ -164,7 +168,7 @@ export function FittingWorkspace({ outfit }) {
                 </div>
               </div>
 
-              {stage === 'running' && requestKey && <FittingProgress requestKey={requestKey} onDone={handleFinish} />}
+              {stage === 'running' && requestKey && <FittingProgress requestKey={requestKey} readStatus={work.status} onDone={handleFinish} />}
               {stage === 'failed' && (
                 <div className="notice notice-error fit-error" role="alert">
                   <p>{error}</p>
@@ -172,10 +176,10 @@ export function FittingWorkspace({ outfit }) {
               )}
 
               <div className="fit-actions">
-                <button type="button" className="btn fit-start" disabled={stage === 'running' || remaining <= 0} onClick={handleStart}>
+                <button type="button" className="btn fit-start" disabled={stage === 'running' || limitReached} onClick={handleStart}>
                   {stage === 'running' ? '만드는 중…' : stage === 'failed' ? '다시 시도' : '가상 피팅 시작'}
                 </button>
-                <p className="muted">{remaining <= 0 ? fittingErrors.LIMIT : '성공했을 때만 횟수 1회를 써요. 처리 중에는 다른 가상 체험을 요청할 수 없어요.'}</p>
+                <p className="muted">{limitReached ? fittingErrors.LIMIT : '성공했을 때만 횟수 1회를 써요. 처리 중에는 다른 가상 체험을 요청할 수 없어요.'}</p>
               </div>
             </>
           )}

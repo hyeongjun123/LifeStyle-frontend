@@ -143,8 +143,8 @@ export function ProductDetail({ product, offline }) {
             <button type="button" className="pd-wish" aria-pressed={wished} onClick={() => toggleWish(product)}>
               <HeartIcon size={20} filled={wished} /> {wished ? '찜한 상품' : '찜하기'}
             </button>
-            {product.canTry && product.sampleId && (
-              <Link className="pd-try" to={clothes ? `/fitting/${product.sampleId}` : `/placement/${product.sampleId}`}>
+            {product.canTry && (clothes || product.sampleId) && (
+              <Link className="pd-try" to={clothes ? `/fitting/${product.id}` : `/placement/${product.sampleId}`}>
                 {clothes ? '가상 피팅으로 입어 보기 →' : '내 방에 놓아 보기 →'}
               </Link>
             )}

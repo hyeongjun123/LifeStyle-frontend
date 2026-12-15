@@ -18,12 +18,13 @@ export const canFit = (product) => Boolean(product && product.category === 'clot
 
 // 주소에는 'a048,a030'처럼 상품 id를 쉼표로 잇는다. 그래서 새로고침이나 뒤로 가기에도 고른 옷이 남는다.
 // 입어 볼 수 없는 상품은 빼고, 같은 자리에 두 벌이 있으면 뒤에 고른 것만 남긴다.
-export function parseOutfit(text) {
+export const outfitIds = (text) => (text ?? '').split(',').filter(Boolean)
+export function pickOutfit(products) {
   const bySlot = new Map()
-  for (const id of (text ?? '').split(',').filter(Boolean)) {
-    const product = getSampleDetail(id)
+  for (const product of products) {
     if (canFit(product)) bySlot.set(slotOf(product.type).key, product)
   }
   return fittingSlots.map((s) => bySlot.get(s.key)).filter(Boolean).slice(0, FITTING_MAX_ITEMS)
 }
+export const parseOutfit = (text) => pickOutfit(outfitIds(text).map(getSampleDetail))
 export const outfitText = (products) => products.map((p) => p.id).join(',')
