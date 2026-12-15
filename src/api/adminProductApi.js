@@ -89,7 +89,7 @@ export async function fetchProductForm(_query, options) {
 
 /**
  * 등록 화면의 입력(v)을 서버 모양으로 바꿔 등록하고, 이어서 사진을 한 장씩 올린다.
- * 첫 사진은 대표(MAIN), 나머지는 상세(DETAIL), 의류의 피팅 이미지는 색상(FITTING)에 붙는다.
+ * 첫 사진은 대표(MAIN), 나머지는 상세(DETAIL), 의류의 피팅 이미지는 색상(FITTING), 가구의 배치 사진은 옵션(PLACEMENT)에 붙는다.
  * 사진이 실패해도 상품은 이미 저장됐으므로 실패한 장수만 돌려준다 → { productId, saleStatus, failedImages }
  */
 // 등록·수정 화면의 입력(v)을 서버 본문으로 바꾼다. 수정(edit)이면 이미 있는 옵션은 번호와 화면에서 보던 재고를 함께 보내고,
@@ -136,16 +136,30 @@ async function uploadImage(productId, file, fields) {
   await api.post(`/admin/products/${productId}/images`, body)
 }
 
+// 새로 고른 가구 배치 사진 → [{ image, optionId }]. 새 옵션은 저장 응답에서 같은 이름의 옵션 번호를 찾는다(상품 안에서 이름이 겹치지 않는다)
+function newPlacements(v, savedOptions) {
+  if (v.category !== 'furniture') return []
+  return v.options
+    .filter((o) => o.placementImage && !o.placementImage.imageId)
+    .map((o) => ({ image: o.placementImage, optionId: o.optionId ?? savedOptions.find((s) => s.optionName === o.name.trim())?.optionId }))
+}
+const placementUpload = (productId, { image, optionId }) => async () => {
+  if (!optionId) throw new Error('옵션 번호를 찾지 못했어요')
+  await uploadImage(productId, await fileOf(image), { imageType: 'PLACEMENT', productOptionId: optionId })
+}
+
 export async function createAdminProduct(v, form) {
   const clothes = v.category === 'clothes'
   const created = await api.post('/admin/products', productBody(v, form, false))
+  const upload = (fields) => () => uploadImage(created.productId, fields.file, { ...fields, file: undefined })
 
-  const uploads = v.images.map((img, i) => ({ file: img.file, imageType: i === 0 ? 'MAIN' : 'DETAIL', sortOrder: i === 0 ? null : i }))
-  if (clothes && v.fittingImage) uploads.push({ file: v.fittingImage.file, imageType: 'FITTING', productColorId: created.colors[0]?.productColorId })
+  const uploads = v.images.map((img, i) => upload({ file: img.file, imageType: i === 0 ? 'MAIN' : 'DETAIL', sortOrder: i === 0 ? null : i }))
+  if (clothes && v.fittingImage) uploads.push(upload({ file: v.fittingImage.file, imageType: 'FITTING', productColorId: created.colors[0]?.productColorId }))
+  for (const p of newPlacements(v, created.options ?? [])) uploads.push(placementUpload(created.productId, p))
   let failedImages = 0
-  for (const { file, ...fields } of uploads) {
+  for (const work of uploads) {
     try {
-      await uploadImage(created.productId, file, fields)
+      await work()
     } catch {
       failedImages += 1
     }
@@ -168,6 +182,10 @@ export async function fetchAdminProductForEdit({ productId }, options) {
   const byOrder = (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
   const photos = [...p.images.filter((i) => i.imageType === 'MAIN'), ...p.images.filter((i) => i.imageType === 'DETAIL').sort(byOrder)].map(toFormImage)
   const fitting = p.images.find((i) => i.imageType === 'FITTING')
+  const placementOf = (optionId) => {
+    const found = p.images.find((i) => i.imageType === 'PLACEMENT' && i.productOptionId === optionId)
+    return found ? toFormImage(found) : null
+  }
   return {
     productId: p.productId,
     category: p.category.categoryType === 'FURNITURE' ? 'furniture' : 'clothes',
@@ -183,12 +201,14 @@ export async function fetchAdminProductForEdit({ productId }, options) {
     options: p.options.map((o) => ({
       key: `opt-${o.optionId}`, optionId: o.optionId, color: o.color, size: o.sizeName ?? '', name: o.optionName,
       widthMm: numText(o.widthMm), depthMm: numText(o.depthMm), heightMm: numText(o.heightMm),
-      extraPrice: o.price - p.basePrice, stock: o.stock, originalStock: o.stock,
+      extraPrice: o.price - p.basePrice, stock: o.stock, originalStock: o.stock, placementImage: placementOf(o.optionId),
     })),
     images: photos,
     fittingImage: fitting ? toFormImage(fitting) : null,
     originalImages: photos,
     originalFitting: fitting ? toFormImage(fitting) : null,
+    // 옵션별 배치 사진의 처음 상태 (옵션을 빼거나 사진을 바꾸면 이전 사진을 지운다)
+    originalPlacements: p.images.filter((i) => i.imageType === 'PLACEMENT').map((i) => ({ optionId: i.productOptionId, imageId: i.productImageId })),
   }
 }
 
@@ -237,6 +257,13 @@ async function syncImages(productId, v, saved) {
     const color = saved.colors.find((c) => c.colorName === v.color) ?? saved.colors[0]
     await attempt(() => uploadImage(productId, v.fittingImage.file, { imageType: 'FITTING', productColorId: color?.productColorId }))
   }
+
+  // 가구 배치 사진 (옵션당 1장): 옵션을 뺐거나 사진을 바꾸거나 지웠으면 이전 것을 먼저 지우고 새 사진을 올린다
+  const nowImageOf = new Map(v.options.filter((o) => o.optionId).map((o) => [o.optionId, o.placementImage?.imageId]))
+  for (const old of v.originalPlacements ?? []) {
+    if (nowImageOf.get(old.optionId) !== old.imageId) await attempt(() => del(old.imageId))
+  }
+  for (const p of newPlacements(v, saved.options ?? [])) await attempt(placementUpload(productId, p))
   return failed
 }
 

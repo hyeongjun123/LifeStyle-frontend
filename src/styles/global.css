@@ -1016,6 +1016,12 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .admin-fitting-row { display: flex; gap: 16px; align-items: center; }
 .admin-fitting-row img, .admin-fitting-row .admin-noimg { width: 72px; height: 90px; object-fit: cover; }
 .admin-fitting-row > div { display: grid; gap: 8px; justify-items: start; }
+.admin-placement { display: grid; gap: 4px; }
+.admin-placement-list { display: grid; gap: 14px; margin: 0 0 6px; padding: 0; list-style: none; }
+.admin-placement-list .admin-fitting-row img, .admin-placement-list .admin-noimg { width: 90px; height: 90px; object-fit: contain; background: #fbf9f4; }
+.admin-placement-name { margin: 0; font-weight: 700; font-size: .92rem; }
+.admin-placement-actions { display: flex; align-items: center; gap: 12px; }
+.admin-placement .field-hint { margin: 0; }
 .admin-submit { display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; padding: 14px 0; background: var(--paper); border-top: 1px solid var(--line); }
 .admin-submit .btn { min-width: 140px; }
 .admin-scope-tabs { margin-top: 0; }
