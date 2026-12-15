@@ -3,6 +3,7 @@ import { fetchCategories } from './productApi.js'
 
 // 분류가 속한 상품군 번호 (API 명세에 정해진 값: 의류 1 · 가구 2 · 전체(공용) 3)
 const scopeOf = { 1: 'clothes', 2: 'furniture', 3: 'common' }
+const categoryIdOf = { clothes: 1, furniture: 2, common: 3 }
 
 /** F-ADM-14 태그를 분류별로 묶은 목록. used는 태그가 붙은 상품 수(삭제 상품 제외) */
 export async function fetchTagGroups(_query, options) {
@@ -23,6 +24,11 @@ const updateTag = async (tagId, patch) => {
 }
 export const renameTag = (tagId, tagName) => updateTag(tagId, { tagName })
 export const setTagEnabled = (tagId, enabled) => updateTag(tagId, { enabled })
+
+// ── 분류 추가·이름 수정 (POST·PATCH /api/admin/tag-groups). 분류 이름은 의류·가구·공용 전체에서 하나만 → 겹치면 409 DUPLICATE_TAG_GROUP ──
+
+export const createTagGroup = (scope, groupName) => api.post('/admin/tag-groups', { categoryId: categoryIdOf[scope], groupName })
+export const renameTagGroup = (tagGroupId, groupName) => api.patch(`/admin/tag-groups/${tagGroupId}`, { groupName })
 
 // ── F-ADM-15 필수 분류: 하위 카테고리(티셔츠·소파 등)마다 지정한다 ──
 

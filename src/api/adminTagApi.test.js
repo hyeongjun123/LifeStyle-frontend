@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { fetchCategoryGroups, fetchTagGroups, renameTag, setGroupRequired, setGroupRequiredAll, setTagEnabled } from './adminTagApi.js'
+import {
+  createTagGroup, fetchCategoryGroups, fetchTagGroups, renameTag, renameTagGroup, setGroupRequired, setGroupRequiredAll, setTagEnabled,
+} from './adminTagApi.js'
 
 afterEach(() => vi.unstubAllGlobals())
 const reply = (body) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
@@ -26,6 +28,23 @@ it('수정은 바꿀 값만 보낸다', async () => {
   expect(sent).toEqual([
     ['PATCH', '/api/admin/tags/5', { tagName: '편한 옷' }],
     ['PATCH', '/api/admin/tags/5', { enabled: false }],
+  ])
+})
+
+it('분류 추가는 갈래를 상품군 번호로 바꿔 보내고, 이름 수정은 이름만 보낸다', async () => {
+  const sent = []
+  vi.stubGlobal('document', { cookie: '' })
+  vi.stubGlobal('fetch', async (url, { method, body }) => {
+    sent.push([method, url, JSON.parse(body)])
+    return reply({ tagGroupId: 20, categoryId: 3, categoryName: '전체', groupName: '디자인 특징', tags: [] })
+  })
+  await createTagGroup('common', '디자인 특징')
+  await createTagGroup('furniture', '형태')
+  await renameTagGroup(20, '디테일')
+  expect(sent).toEqual([
+    ['POST', '/api/admin/tag-groups', { categoryId: 3, groupName: '디자인 특징' }],
+    ['POST', '/api/admin/tag-groups', { categoryId: 2, groupName: '형태' }],
+    ['PATCH', '/api/admin/tag-groups/20', { groupName: '디테일' }],
   ])
 })
 
