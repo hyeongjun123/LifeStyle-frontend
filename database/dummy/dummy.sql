@@ -18,7 +18,7 @@ INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder
 INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('티셔츠', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'TOP', 1);
 INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('셔츠', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'TOP', 2);
 INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('니트', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'TOP', 3);
-INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('아우터', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'TOP', 4);
+INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('아우터', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'OUTERWEAR', 4);
 INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('팬츠', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'BOTTOM', 5);
 INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('데님', (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL), 'BOTTOM', 6);
 INSERT INTO tblCategory (categoryName, parentCategoryId, categoryType, sortOrder) VALUES ('소파', (SELECT categoryId FROM tblCategory WHERE categoryName = '가구' AND parentCategoryId IS NULL), 'FURNITURE', 1);

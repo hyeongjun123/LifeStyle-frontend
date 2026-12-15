@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { fetchOrderCounts } from '../../api/orderApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { openCart, useCart } from '../../cart/cartStore.js'
@@ -97,10 +97,13 @@ function Header() {
   return (
     <header className="header">
       <div className="wrap bar">
+        {/* NavLink는 지금 화면의 메뉴에 aria-current="page"를 붙인다 (화면 낭독기가 "현재 페이지"로 읽는다).
+            가구 배치는 추가 기능이라 빠지면 그 줄만 지운다 */}
         <nav className="main-nav" aria-label="주요 메뉴">
-          <Link to="/list/clothes">의류</Link>
-          <Link to="/list/furniture">가구</Link>
-          <Link to="/fitting">가상 체험</Link>
+          <NavLink to="/list/clothes">의류</NavLink>
+          <NavLink to="/list/furniture">가구</NavLink>
+          <NavLink to="/fitting">가상 피팅</NavLink>
+          <NavLink to="/placement">가구 배치</NavLink>
         </nav>
         <Link className="brand" to="/">FORM &amp; ROOM</Link>
         <div className="header-tools">
