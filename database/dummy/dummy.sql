@@ -77,6 +77,8 @@ INSERT INTO tblTagGroup (categoryId, groupName) VALUES ((SELECT categoryId FROM 
 INSERT INTO tblTagGroup (categoryId, groupName) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '가구' AND parentCategoryId IS NULL), '인테리어 스타일');
 INSERT INTO tblTagGroup (categoryId, groupName) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '가구' AND parentCategoryId IS NULL), '공간');
 INSERT INTO tblTagGroup (categoryId, groupName) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '가구' AND parentCategoryId IS NULL), '분위기');
+-- 공용 분류: 의류·가구 상품 모두에서 고를 수 있다 (더미 상품에는 아직 안 붙임)
+INSERT INTO tblTagGroup (categoryId, groupName) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '전체' AND parentCategoryId IS NULL), '색감');
 INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '스타일'), '캐주얼', 'Y');
 INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '스타일'), '미니멀', 'Y');
 INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '스타일'), '스트릿', 'Y');
@@ -109,6 +111,9 @@ INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FRO
 INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '분위기'), '깔끔한', 'Y');
 INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '분위기'), '따뜻한', 'Y');
 INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '분위기'), '고급스러운', 'Y');
+INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '색감'), '웜톤', 'Y');
+INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '색감'), '쿨톤', 'Y');
+INSERT INTO tblTag (tagGroupId, tagName, enabled) VALUES ((SELECT tagGroupId FROM tblTagGroup WHERE groupName = '색감'), '모노톤', 'Y');
 INSERT INTO tblCategoryTagGroup (categoryId, tagGroupId, isRequired) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '티셔츠' AND parentCategoryId = (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL)), (SELECT tagGroupId FROM tblTagGroup WHERE groupName = '스타일'), 'Y');
 INSERT INTO tblCategoryTagGroup (categoryId, tagGroupId, isRequired) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '티셔츠' AND parentCategoryId = (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL)), (SELECT tagGroupId FROM tblTagGroup WHERE groupName = '계절'), 'Y');
 INSERT INTO tblCategoryTagGroup (categoryId, tagGroupId, isRequired) VALUES ((SELECT categoryId FROM tblCategory WHERE categoryName = '티셔츠' AND parentCategoryId = (SELECT categoryId FROM tblCategory WHERE categoryName = '의류' AND parentCategoryId IS NULL)), (SELECT tagGroupId FROM tblTagGroup WHERE groupName = '핏'), 'N');

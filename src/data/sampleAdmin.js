@@ -181,13 +181,14 @@ function deleteTag(tagId) {
   return {}
 }
 function addGroup(scope, name) {
-  if (tagGroups.some((g) => g.scope === scope && g.name === name)) return { error: '같은 이름의 분류가 있어요.' }
+  // 서버(DB UNIQUE)처럼 분류 이름은 의류·가구·공용 전체에서 하나
+  if (tagGroups.some((g) => g.name === name)) return { error: '같은 이름의 분류가 있어요.' }
   tagGroups.push({ groupId: id(), scope, name, tags: [] })
   return {}
 }
 function renameGroup(groupId, name) {
   const g = tagGroups.find((x) => x.groupId === groupId)
-  if (tagGroups.some((x) => x !== g && x.scope === g.scope && x.name === name)) return { error: '같은 이름의 분류가 있어요.' }
+  if (tagGroups.some((x) => x !== g && x.name === name)) return { error: '같은 이름의 분류가 있어요.' }
   g.name = name
   return {}
 }

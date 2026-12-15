@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createTag, fetchCategoryGroups, fetchTagGroups, renameTag, setGroupRequiredAll, setTagEnabled } from '../../api/adminTagApi.js'
+import { createTag, createTagGroup, fetchCategoryGroups, fetchTagGroups, renameTag, renameTagGroup, setGroupRequiredAll, setTagEnabled } from '../../api/adminTagApi.js'
 import { useCart } from '../../cart/cartStore.js'
 import { ActionNotice } from '../../components/admin/ActionNotice.jsx'
 import { AddForm } from '../../components/admin/AddForm.jsx'
@@ -13,11 +13,15 @@ import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 // M-06 태그 관리 (F-ADM-14). 의류·가구·공용 세 갈래로 나눠 태그를 추가·수정·사용 중지한다.
 // F-ADM-15 필수 분류는 분류 카드의 '필수' 체크로 상품군 단위로 정한다(문서대로). 서버는 하위 카테고리마다 저장하므로
 // 그 상품군의 종류 전부에 같은 값을 보낸다. 종류마다 다르면 반쯤 찬 체크로 보인다. 샘플은 필수 분류 없음. 태그 개수 제한은 없다.
-// 서버에는 태그 삭제와 분류 추가·수정·삭제 API가 없어서, 그 버튼은 개발용 샘플 로그인에서만 보인다 (work.addGroup 등이 있을 때).
-const messages = { DUPLICATE_TAG: '이 분류에 같은 이름의 태그가 있어요.' }
-const serverTagApi = { addTag: createTag, renameTag, setTagEnabled }
+// 분류는 추가·이름 수정까지 된다. 태그 삭제와 분류 삭제는 서버에 없어서(사용 중지로 대신) 개발용 샘플 로그인에서만 보인다.
+const messages = {
+  DUPLICATE_TAG: '이 분류에 같은 이름의 태그가 있어요.',
+  DUPLICATE_TAG_GROUP: '같은 이름의 분류가 이미 있어요. 분류 이름은 의류·가구·공용 전체에서 겹칠 수 없어요.',
+}
+const serverTagApi = { addTag: createTag, renameTag, setTagEnabled, addGroup: createTagGroup, renameGroup: renameTagGroup }
 const scopes = ['clothes', 'furniture', 'common']
 const noSample = () => null // 샘플 로그인에는 필수 분류가 없다
+const groupExample = { clothes: '두께감, 신축성', furniture: '형태, 마감', common: '디자인 특징' }
 const scopeDesc = {
   clothes: '스타일·계절·핏·상황처럼 옷에만 붙는 분류예요.',
   furniture: '인테리어 스타일·공간·분위기처럼 가구에만 붙는 분류예요.',
@@ -114,7 +118,7 @@ export default function AdminTagsPage() {
         ) })}
         {work.addGroup && <section className="admin-group admin-group-new" aria-label="분류 추가">
           <h2>새 분류</h2>
-          <p className="muted">{tagScopeLabel[scope]} 갈래에 분류를 더해요. 예) 두께감, 신축성</p>
+          <p className="muted">{tagScopeLabel[scope]} 갈래에 분류를 더해요. 예) {groupExample[scope]} · 이름은 다른 갈래의 분류와도 겹칠 수 없어요.</p>
           <AddForm placeholder="새 분류 이름" label={`${tagScopeLabel[scope]} 분류 추가`} onAdd={(n) => run(() => work.addGroup(scope, n), `‘${n}’ 분류를 추가했어요.`)} />
         </section>}
       </div>}
