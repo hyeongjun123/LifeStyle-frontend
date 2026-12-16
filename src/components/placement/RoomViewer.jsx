@@ -1,4 +1,5 @@
-import { Component, lazy, Suspense, useState } from 'react'
+import { Component, lazy, Suspense, useMemo, useState } from 'react'
+import { furnitureColors, furnitureShape } from '../../utils/furnitureShape.js'
 import { clampToRoom, overflowAxes, startPosition, wallGaps } from '../../utils/placementLayout.js'
 
 const RoomScene = lazy(() => import('./RoomScene.jsx'))
@@ -26,6 +27,9 @@ export function RoomViewer({ room, option, product }) {
   const [moved, setMoved] = useState(null) // 아직 옮기지 않았으면 null → 안쪽 벽 가운데
   const [rotation, setRotation] = useState(0)
   const [viewKey, setViewKey] = useState(0)
+  const { type, name } = product
+  const shape = useMemo(() => furnitureShape({ type, name, width: size.width, depth: size.depth, height: size.height }), [type, name, size.width, size.depth, size.height])
+  const colors = useMemo(() => furnitureColors({ type, name, label: option.label }), [type, name, option.label])
 
   if (!size.width || !size.depth || !size.height) return <p className="muted">이 옵션은 규격 정보가 없어 3D로 놓아 볼 수 없어요. 다른 옵션을 골라 주세요.</p>
   if (!hasWebGL()) return <p className="field-error" role="alert">이 브라우저에서는 3D 화면을 볼 수 없어요. 최신 Chrome이나 Edge에서 다시 열어 주세요. 규격 비교 결과는 그대로 쓸 수 있어요.</p>
@@ -43,7 +47,7 @@ export function RoomViewer({ room, option, product }) {
       <div className="pl-3d-stage">
         <SceneBoundary>
           <Suspense fallback={<p className="muted pl-3d-wait" role="status">3D 화면을 준비하는 중이에요…</p>}>
-            <RoomScene room={room} option={option} imageUrl={option.imageUrl ?? product.imageUrl} position={position} rotation={rotation}
+            <RoomScene room={room} option={option} shape={shape} colors={colors} imageUrl={option.imageUrl ?? product.imageUrl} position={position} rotation={rotation}
               over={over.length > 0} viewKey={viewKey} onMove={move} label={`${product.name} ${option.label}을(를) 방에 놓은 3D 화면. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
           </Suspense>
         </SceneBoundary>
@@ -70,7 +74,9 @@ export function RoomViewer({ room, option, product }) {
       </div>
       <p className="pl-result-note">
         가구를 끌면 옮겨지고, 빈 곳을 끌면 보는 방향이 바뀌어요.
-        {!option.modelUrl && ' 이 가구는 아직 3D 모델이 없어서 실제 크기의 상자에 사진을 붙여 보여 드려요.'}
+        {!option.modelUrl && (shape
+          ? ` 크기는 실제 규격과 같고, 모양과 색은 비슷하게 만든 모형이에요. 자세한 디자인은 상품 사진을 확인해 주세요.${type === '침대' ? ' 매트리스와 이불은 상품에 포함되지 않을 수 있어요.' : ''}`
+          : ' 이 가구는 아직 3D 모델이 없어서 실제 크기의 상자에 사진을 붙여 보여 드려요.')}
       </p>
     </div>
   )

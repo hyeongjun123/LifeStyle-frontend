@@ -3,6 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls, useGLTF, useTexture } from '@react-three/drei'
 import { Box3, MathUtils, Plane, SRGBColorSpace, Vector3 } from 'three'
 import { coverTexture } from '../../utils/placementLayout.js'
+import { FurnitureShape } from './FurnitureShape.jsx'
 
 // 방과 가구를 3D로 그린다. three가 커서 배치 화면에서 필요할 때만 불러온다(RoomViewer의 lazy).
 // 화면 밖의 값은 mm, 3D 안에서는 1 단위 = 1m로 쓴다.
@@ -11,14 +12,14 @@ const m = (mm) => mm / 1000
 const FOV = 40
 const floorPlane = new Plane(new Vector3(0, 1, 0), 0)
 
-export default function RoomScene({ room, option, imageUrl, position, rotation, over, viewKey, onMove, label }) {
+export default function RoomScene({ room, option, shape, colors, imageUrl, position, rotation, over, viewKey, onMove, label }) {
   return (
     <Canvas flat shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: FOV }} role="img" aria-label={label}>
       <color attach="background" args={['#e9e3d6']} />
       <ambientLight intensity={2.2} />
       <Sun room={room} />
       <Room room={room} />
-      <Furniture option={option} imageUrl={imageUrl} position={position} rotation={rotation} over={over} onMove={onMove} />
+      <Furniture option={option} shape={shape} colors={colors} imageUrl={imageUrl} position={position} rotation={rotation} over={over} onMove={onMove} />
       <OrbitControls makeDefault enablePan={false} enableZoom={false} enableDamping={false}
         minAzimuthAngle={-Math.PI / 6} maxAzimuthAngle={Math.PI / 6} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 2.1} />
       <StartView room={room} viewKey={viewKey} />
@@ -82,7 +83,7 @@ function Room({ room }) {
 }
 
 // 바닥 위에서 끌어 옮긴다. 잡은 지점과 가구 중심의 차이를 기억해서, 잡는 순간 가구가 튀지 않게 한다
-function Furniture({ option, imageUrl, position, rotation, over, onMove }) {
+function Furniture({ option, shape, colors, imageUrl, position, rotation, over, onMove }) {
   const grab = useRef(null)
   const get = useThree((s) => s.get)
   const setCursor = (cursor) => { get().gl.domElement.style.cursor = cursor }
@@ -111,15 +112,16 @@ function Furniture({ option, imageUrl, position, rotation, over, onMove }) {
     setCursor('grab')
   }
 
-  const box = <PhotoBox size={size} imageUrl={imageUrl} />
+  // 3D 모델 → 종류별 기본 모양 → 사진 상자 순서로 쓴다
+  const basic = shape ? <FurnitureShape parts={shape} colors={colors} /> : <PhotoBox size={size} imageUrl={imageUrl} />
   return (
     <group position={[m(position.x), 0, m(position.z)]} rotation-y={-MathUtils.degToRad(rotation)}
       onPointerDown={start} onPointerMove={drag} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
       onPointerOver={() => { if (!grab.current) setCursor('grab') }}
       onPointerOut={() => { if (!grab.current) setCursor('') }}>
       {option.modelUrl
-        ? <Fallback key={option.modelUrl} fallback={box}><Suspense fallback={box}><Model url={option.modelUrl} size={size} /></Suspense></Fallback>
-        : box}
+        ? <Fallback key={option.modelUrl} fallback={basic}><Suspense fallback={basic}><Model url={option.modelUrl} size={size} /></Suspense></Fallback>
+        : basic}
       {over && (
         <mesh position-y={size[1] / 2} raycast={() => null}>
           <boxGeometry args={size.map((n) => n * 1.01)} />
@@ -146,7 +148,7 @@ function Model({ url, size }) {
   return <group scale={fitted.scale}><primitive object={fitted.object} position={fitted.offset} /></group>
 }
 
-// 3D 모델이 없는 가구: 실제 규격의 상자 앞면에 사진을 붙인다
+// 3D 모델도 없고 모양을 모르는 종류의 가구: 실제 규격의 상자 앞면에 사진을 붙인다
 function PhotoBox({ size, imageUrl }) {
   const [w, h, d] = size
   return (
