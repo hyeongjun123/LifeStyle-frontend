@@ -19,6 +19,9 @@ export function checkoutFailure(error, lines) {
   if (error.status === 0 || error.status >= 500) {
     return { errors: {}, failure: '결제 결과를 확인하지 못했어요. 다시 눌러도 주문은 한 번만 만들어져요.' }
   }
+  if (error.code === 'PRICE_CHANGED') {
+    return { errors: {}, failure: `${error.errors?.[0]?.message ?? '상품 가격이 바뀌었습니다.'} 금액을 확인하고 다시 결제해 주세요.` }
+  }
   const errors = {}
   const others = []
   for (const { field, message } of error.errors ?? []) {
