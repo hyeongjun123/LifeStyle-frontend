@@ -897,7 +897,6 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-after-links { display: flex; gap: 8px; }
 
 /* ── 가구 배치 (F-03 / F-04) ── */
-.pl-soon { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); font-size: .72rem; font-weight: 400; color: var(--muted); }
 .pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .pl-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; }
 .pl-product { position: sticky; top: 96px; display: grid; gap: 6px; }
@@ -944,7 +943,19 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pl-result-note { font-size: .82rem; color: var(--muted); }
 .pl-next { display: grid; gap: 10px; padding: 20px 24px; border: 1px dashed var(--control-line); }
 .pl-next h2, .pl-next p { margin: 0; }
-.pl-next .btn { justify-self: start; }
+.pl-3d { display: grid; gap: 12px; }
+.pl-3d-stage { position: relative; aspect-ratio: 16 / 10; border: 1px solid var(--line); background: #e9e3d6; }
+.pl-3d-wait { display: grid; place-items: center; height: 100%; }
+.pl-3d-status { padding: 10px 14px; border-left: 4px solid #2f6b45; background: #fbf9f4; font-size: .92rem; }
+.pl-3d-status.is-over { border-left-color: #a33a2a; color: #a33a2a; font-weight: 700; }
+.pl-3d-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.pl-3d-tools > div { display: flex; align-items: center; gap: 8px; }
+.pl-3d-btn { min-width: 40px; height: 40px; border: 1px solid var(--control-line); background: #fff; font: inherit; cursor: pointer; }
+.pl-3d-btn.is-text { padding: 0 14px; font-size: .88rem; }
+.pl-3d-turn label { font-size: .9rem; font-weight: 700; }
+.pl-3d-turn input { width: 160px; accent-color: var(--ink); }
+.pl-3d-turn output { min-width: 40px; font-size: .9rem; }
+.pl-3d-tools .link + .link { margin-left: 8px; }
 .pl-buy .fit-buy-foot small { color: var(--muted); }
 .pl-buy-actions { display: flex; gap: 8px; }
 

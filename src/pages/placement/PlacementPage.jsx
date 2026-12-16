@@ -5,6 +5,7 @@ import { addToCart, cartErrorMessage, useCart } from '../../cart/cartStore.js'
 import { CartAddedDialog } from '../../components/cart/CartAddedDialog.jsx'
 import { LoadState } from '../../components/common/LoadState.jsx'
 import { PlacementFlow } from '../../components/placement/PlacementFlow.jsx'
+import { RoomViewer } from '../../components/placement/RoomViewer.jsx'
 import { SizeCheckResult } from '../../components/placement/SizeCheckResult.jsx'
 import { checkPhoto } from '../../data/sampleFitting.js'
 import { SPACE_MAX_MM, samplePlacementProduct, sampleSizeCheck } from '../../data/samplePlacement.js'
@@ -12,9 +13,10 @@ import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
-// F-03/F-04 가상 가구 배치. 지금은 A단계까지 연결했다:
+// F-03/F-04 가상 가구 배치:
 //   F-FUR-03 옵션 고르기 · F-FUR-01 방 사진 미리보기 · F-FUR-02 방 크기 입력 · F-FUR-04 규격 비교 · F-FUR-09 구매 연결
-// 방 사진은 브라우저에만 두고 아직 서버로 보내지 않는다. 3D 배치(요청·상태·결과)는 서버 API가 나오면 붙인다.
+// 규격을 비교하면 입력한 크기의 방을 3D로 열어 가구를 놓아 본다(RoomViewer).
+// 방 사진은 브라우저에만 두고 아직 서버로 보내지 않는다. 사진으로 방을 입체로 만드는 것(요청·상태·결과)은 서버 API가 나오면 붙인다.
 // API: GET /api/placements/products · POST /api/placements/size-check
 export default function PlacementPage() {
   const { productId } = useParams()
@@ -64,12 +66,15 @@ function PlacementWorkspace({ product }) {
   const [checking, setChecking] = useState(false)
   const [check, setCheck] = useState(null) // { result, furniture, margin, optionId, space }
 
+  const [room, setRoom] = useState(null) // 3D 방 크기(mm, 숫자). 옵션을 바꿔도 방은 그대로 둔다
+
   const changeOption = (id) => { setOptionId(id); setCheck(null) }
   const changeSpace = (key, value) => {
     setSpace((prev) => ({ ...prev, [key]: value }))
     setErrors((prev) => ({ ...prev, [key]: undefined }))
     setFormError('')
-    setCheck(null) // 값이 바뀌면 이전 결과는 맞지 않는다
+    setCheck(null) // 값이 바뀌면 이전 결과와 3D 방은 맞지 않는다
+    setRoom(null)
   }
 
   const handleCheck = async (e) => {
@@ -86,6 +91,7 @@ function PlacementWorkspace({ product }) {
     try {
       const result = await (source === 'sample' ? sampleSizeCheck : checkPlacementSize)({ optionId, space: sent })
       setCheck({ ...result, optionId, space: sent })
+      setRoom({ width: Number(sent.width), depth: Number(sent.depth), height: Number(sent.height) })
     } catch (error) {
       const { fields, form } = sizeCheckErrors(error)
       setErrors(fields)
@@ -101,12 +107,12 @@ function PlacementWorkspace({ product }) {
         <div>
           <p className="eyebrow">Furniture Placement</p>
           <h1>내 방에 놓아 보기</h1>
-          <p className="muted">방 크기를 넣으면 고른 가구가 들어가는지 먼저 알려 드려요.</p>
+          <p className="muted">방 크기를 넣으면 들어가는지 비교하고, 3D 방에 실제 크기로 놓아 볼 수 있어요.</p>
         </div>
         <Link className="link" to="/placement">← 다른 가구 고르기</Link>
       </header>
 
-      <PlacementFlow step={2} />
+      <PlacementFlow step={room ? 3 : 2} />
 
       <div className="pl-layout">
         <PlacementProduct product={product} optionId={optionId} onChange={changeOption} />
@@ -139,8 +145,9 @@ function PlacementWorkspace({ product }) {
 
           <section className="pl-next" aria-labelledby="pl-next-title">
             <h2 id="pl-next-title">3D로 배치해 보기</h2>
-            <p className="muted">방 사진 위에 가구를 실제 크기로 놓아 보는 기능은 준비 중이에요. 열리면 이 화면에서 바로 이어서 할 수 있어요.</p>
-            <button type="button" className="btn secondary" disabled>3D 배치 준비 중</button>
+            {room
+              ? <RoomViewer room={room} option={option} product={product} />
+              : <p className="muted">위에서 방 크기를 넣고 ‘들어가는지 비교하기’를 누르면, 그 크기의 방에 가구를 놓아 볼 수 있어요.</p>}
           </section>
         </div>
       </div>
@@ -214,7 +221,7 @@ function RoomPhoto() {
             <li>밝고 흔들리지 않은 사진</li>
           </ul>
           <p id="pl-photo-help" className={error ? 'field-error' : 'muted'} role={error ? 'alert' : undefined}>
-            {error || '사진은 아직 서버로 보내지 않아요. 3D 배치가 열리면 이 사진으로 이어서 할 수 있어요.'}
+            {error || '사진은 서버로 보내지 않고 이 화면에서만 보여요. 지금 3D 방은 사진이 아니라 입력한 크기로 그려요.'}
           </p>
           {photo && <button type="button" className="link" onClick={() => fileRef.current?.click()}>다른 사진으로 바꾸기</button>}
         </div>
