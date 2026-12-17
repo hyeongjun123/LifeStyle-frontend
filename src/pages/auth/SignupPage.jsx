@@ -4,6 +4,7 @@ import { signup } from '../../api/authApi.js'
 import { isBackendOff } from '../../api/client.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { FormField } from '../../components/common/FormField.jsx'
+import { termsOfService } from '../../data/terms.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { validateProfile } from '../../utils/profileRules.js'
 
@@ -14,8 +15,7 @@ import { validateProfile } from '../../utils/profileRules.js'
 const blank = { email: '', name: '', nickname: '', phone: '', birthDate: '' }
 const today = new Date().toLocaleDateString('sv-SE') // 생년월일 최대값
 const agreementsInfo = [
-  { key: 'termsAgreed', label: '이용약관 동의', required: true,
-    text: '서비스 이용 조건과 회원·회사의 권리와 의무를 정한 약관입니다. (약관 전문은 준비 중)' },
+  { key: 'termsAgreed', label: '이용약관 동의', required: true, articles: termsOfService },
   { key: 'privacyAgreed', label: '개인정보 수집·이용 동의', required: true,
     text: '수집 항목: 이메일, 이름, 닉네임, 휴대전화, 생년월일, 소셜 계정 식별값. 목적: 회원 관리, 주문·배송. 보관: 탈퇴 시까지(주문 기록은 비식별 보존).' },
   { key: 'marketingAgreed', label: '이벤트·신상품 소식 받기', required: false,
@@ -134,7 +134,7 @@ export default function SignupPage() {
                     <button type="button" className="link agree-view" aria-expanded={open === a.key}
                       onClick={() => setOpen(open === a.key ? '' : a.key)}>{open === a.key ? '닫기' : '보기'}</button>
                   </div>
-                  {open === a.key && <p className="agree-text">{a.text}</p>}
+                  {open === a.key && (a.articles ? <AgreementArticles label={a.label} articles={a.articles} /> : <p className="agree-text">{a.text}</p>)}
                 </li>
               ))}
             </ul>
@@ -144,6 +144,20 @@ export default function SignupPage() {
           <button type="submit" className="btn signup-submit" disabled={submitting}>{submitting ? '가입하는 중…' : '가입 완료'}</button>
         </form>
       </section>
+    </div>
+  )
+}
+
+// 전문은 길어서 칸 안에서 스크롤한다. 키보드로도 스크롤할 수 있게 초점을 받는다
+function AgreementArticles({ label, articles }) {
+  return (
+    <div className="agree-text agree-articles" role="region" aria-label={`${label} 전문`} tabIndex={0}>
+      {articles.map(({ title, items }) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          <ol>{items.map((item) => <li key={item}>{item}</li>)}</ol>
+        </section>
+      ))}
     </div>
   )
 }
