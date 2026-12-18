@@ -1,10 +1,13 @@
 import { api } from './client.js'
+import { parsePlacementResult } from '../utils/placementPhoto.js'
 
-// 가구 배치 (F-03/F-04, F-FUR-01~10) 서버 연결. 지금은 A단계(가구 고르기 · 방 크기 · 규격 비교)만 쓴다
+// 가구 배치 (F-03/F-04, F-FUR-01~10) 서버 연결. 형식은 팀 문서 '가구배치_3D_프론트.md' 3장을 따른다
 //   GET  /api/placements/products → 배치 이미지가 있는 가구 옵션 목록 (옵션 한 줄씩, 페이지 없음)
 //   POST /api/placements/size-check { optionId, spaceWidth, spaceDepth, spaceHeight } (mm, 저장 안 함)
 //        → { result: FIT|OVER|UNKNOWN, furnitureWidth·Depth·Height, widthMargin·depthMargin·heightMargin }
-// 배치 요청·상태·결과(3D)는 서버 API가 나오면 붙인다
+//   POST /api/placements (multipart: roomImage, optionId, spaceWidth·Depth·Height, floorPoints 8개) → 202 { requestKey, status: PENDING }
+//   GET  /api/placements/{requestKey} → { requestKey, status: PENDING|PROCESSING|COMPLETED|FAILED, resultUrl, message }
+//   GET  /api/placements/{requestKey}/result → 깊이 지도·바닥 정보(JSON). 한 번만 받을 수 있고 다시 부르면 410 AI_RESULT_GONE
 
 const num = (v) => (v == null ? null : Number(v))
 
@@ -58,6 +61,57 @@ export const toSizeCheck = (r) => ({
   furniture: { width: num(r.furnitureWidth), depth: num(r.furnitureDepth), height: num(r.furnitureHeight) },
   margin: { width: num(r.widthMargin), depth: num(r.depthMargin), height: num(r.heightMargin) },
 })
+
+/** 사진으로 방 만들기 요청. points: 바닥 네 점 [{ x, y }] (사진 비율 0~1, 뒤 왼쪽 → 뒤 오른쪽 → 앞 오른쪽 → 앞 왼쪽) */
+export async function requestPlacement({ file, optionId, space, points }) {
+  const form = new FormData()
+  form.append('roomImage', file)
+  form.append('optionId', optionId)
+  form.append('spaceWidth', Number(space.width))
+  form.append('spaceDepth', Number(space.depth))
+  form.append('spaceHeight', Number(space.height))
+  for (const p of points) {
+    form.append('floorPoints', p.x)
+    form.append('floorPoints', p.y)
+  }
+  const { requestKey } = await api.post('/placements', form)
+  return { requestKey }
+}
+
+export async function placementStatus(requestKey) {
+  const { status, message } = await api.get(`/placements/${encodeURIComponent(requestKey)}`)
+  return { status, message: message ?? null }
+}
+
+/** 결과는 한 번만 받는다. 받자마자 풀어서 화면 상태에 둔다 */
+export async function placementResult(requestKey) {
+  return parsePlacementResult(await api.get(`/placements/${encodeURIComponent(requestKey)}/result`))
+}
+
+/**
+ * 배치 요청·결과 오류 → 화면이 할 일
+ * kind: floor(바닥 다시 찍기) · photo(사진 다시 고르기) · space(크기 고치기) · busy · limit · gone · failed
+ */
+export function placementErrorOf(error) {
+  if (error?.code === 'AI_USAGE_LIMIT_EXCEEDED') return { kind: 'limit' }
+  if (error?.code === 'AI_REQUEST_IN_PROGRESS') return { kind: 'busy' }
+  if (error?.code === 'AI_RESULT_GONE' || error?.status === 410) return { kind: 'gone' }
+  if (error?.code === 'FILE_TOO_LARGE') return { kind: 'photo', message: '사진이 10MB를 넘어요. 더 작은 사진을 골라 주세요.' }
+  if (error?.status === 400) {
+    const first = (field) => error.errors?.find((e) => e.field === field)?.message
+    if (first('floorPoints')) return { kind: 'floor', message: first('floorPoints') }
+    if (first('roomImage')) return { kind: 'photo', message: first('roomImage') }
+    const { fields, form } = sizeCheckErrors(error)
+    if (Object.keys(fields).length) return { kind: 'space', fields }
+    return { kind: 'failed', message: form }
+  }
+  return { kind: 'failed' }
+}
+
+/** 배치 화면이 쓰는 서버 작업 묶음 (샘플 로그인이면 data/samplePlacementWork.js) */
+export const serverPlacementWork = {
+  request: requestPlacement, status: placementStatus, result: placementResult, errorOf: placementErrorOf,
+}
 
 // 서버 필드 이름 → 화면 입력칸
 const spaceField = { spaceWidth: 'width', spaceDepth: 'depth', spaceHeight: 'height' }

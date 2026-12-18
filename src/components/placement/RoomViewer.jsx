@@ -1,9 +1,11 @@
 import { Component, lazy, Suspense, useState } from 'react'
 import { furnitureShape } from '../../utils/furnitureShape.js'
+import { toRoomPoint } from '../../utils/placementPhoto.js'
 import { clampToRoom, freeSpot, hasSize, overflowAxes, overlappingPairs, placeableOption, startPosition, wallGaps } from '../../utils/placementLayout.js'
 import { FurniturePicker } from './FurniturePicker.jsx'
 
 const RoomScene = lazy(() => import('./RoomScene.jsx'))
+const PhotoRoomScene = lazy(() => import('./PhotoRoomScene.jsx'))
 const mm = (n) => `${n.toLocaleString('ko-KR')}mm`
 const STEP = 100 // 버튼 한 번에 옮기는 거리(mm)
 const MAX_ITEMS = 8 // 한 방에 놓는 가구 수. 많으면 3D가 느려진다
@@ -28,20 +30,29 @@ function hasWebGL() {
 // 옵션을 바꾸면 위치와 방향은 두고 가구만 바뀐다. room: { width, depth, height } (mm)
 // 놓은 상태(layout)는 페이지가 들고 있어서, 방 크기를 고쳐 다시 비교해도 놓은 가구가 남는다.
 // layout의 모양은 utils/placementLayout.js의 emptyLayout에 적어 두었다.
+// photo(사진으로 만든 방 결과)를 주면 그 방에 놓는다. 방 크기는 요청할 때 보낸 공간 크기이고, 이 가구는 서버가 정한 자리에서 시작한다.
 
-export function RoomViewer({ room, option, product, layout, onLayoutChange }) {
+const zeroView = { yaw: 0, pitch: 0 }
+const PHOTO_STAGE_MAX_HEIGHT = 640
+// 사진 비율을 지켜야 3D와 사진이 겹친다. 세로로 긴 사진은 높이를 줄이면서 폭도 같이 줄인다
+const photoStage = ({ width, height }) => ({ aspectRatio: `${width} / ${height}`, width: `min(100%, ${Math.round((PHOTO_STAGE_MAX_HEIGHT * width) / height)}px)` })
+
+export function RoomViewer({ room: sizeRoom, photo = null, option, product, layout, onLayoutChange }) {
+  const room = photo ? photo.result.space : sizeRoom
   const { main, extras, selectedKey } = layout
   const setLayout = (change) => onLayoutChange((l) => ({ ...l, ...change(l) }))
   const setSelectedKey = (key) => setLayout(() => ({ selectedKey: key }))
   const [picking, setPicking] = useState(false)
   const [viewKey, setViewKey] = useState(0)
+  const [view, setView] = useState(zeroView) // 사진 방의 시점 회전(도)
 
   if (!hasSize(option)) return <p className="muted">이 옵션은 규격 정보가 없어 3D로 놓아 볼 수 없어요. 다른 옵션을 골라 주세요.</p>
   if (!hasWebGL()) return <p className="field-error" role="alert">이 브라우저에서는 3D 화면을 볼 수 없어요. 최신 Chrome이나 Edge에서 다시 열어 주세요. 규격 비교 결과는 그대로 쓸 수 있어요.</p>
 
   // 놓인 가구 전부: 위치는 언제나 벽 안쪽으로 맞춘다 (방 크기·옵션·방향이 바뀌어도)
   const items = [
-    { key: 'main', product, option, moved: main.moved, start: startPosition(sizeOf(option), room), rotation: main.rotation },
+    { key: 'main', product, option: photo && !option.modelUrl && photo.result.modelUrl ? { ...option, modelUrl: photo.result.modelUrl } : option,
+      moved: main.moved, start: photo ? toRoomPoint(photo.result.furniturePosition ?? spaceCenter(photo.result), photo.result) : startPosition(sizeOf(option), room), rotation: main.rotation },
     ...extras.map((e) => ({ ...e, option: e.product.options.find((o) => o.optionId === e.optionId) })),
   ].map((item) => {
     const size = sizeOf(item.option)
@@ -90,11 +101,14 @@ export function RoomViewer({ room, option, product, layout, onLayoutChange }) {
 
   return (
     <div className="pl-3d">
-      <div className="pl-3d-stage">
+      <div className={`pl-3d-stage${photo ? ' is-photo' : ''}`} style={photo ? photoStage(photo.result.image) : undefined}>
         <SceneBoundary>
           <Suspense fallback={<p className="muted pl-3d-wait" role="status">3D 화면을 준비하는 중이에요…</p>}>
-            <RoomScene room={room} items={sceneItems} viewKey={viewKey} onMove={move} onSelect={setSelectedKey}
-              label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
+            {photo
+              ? <PhotoRoomScene photo={photo} items={sceneItems} view={view} onView={setView} onMove={move} onSelect={setSelectedKey}
+                  label={`내 방 사진에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
+              : <RoomScene room={room} items={sceneItems} viewKey={viewKey} onMove={move} onSelect={setSelectedKey}
+                  label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
           </Suspense>
         </SceneBoundary>
       </div>
@@ -117,9 +131,10 @@ export function RoomViewer({ room, option, product, layout, onLayoutChange }) {
           <button type="button" className="pl-3d-btn is-text" onClick={() => update(selected.key, { rotation: turn(selected.rotation + 90) })}>90° 돌리기</button>
         </div>
         <div>
-          <button type="button" className="link" onClick={() => setViewKey((n) => n + 1)}>처음 시점으로</button>
+          <button type="button" className="link" onClick={() => { setViewKey((n) => n + 1); setView(zeroView) }}>처음 시점으로</button>
           <button type="button" className="link" onClick={() => update(selected.key, { moved: null, rotation: 0 })}>처음 자리로</button>
         </div>
+        {photo && <ViewSliders view={view} limits={photo.result.view} onChange={setView} />}
       </div>
 
       <section className="pl-items" aria-labelledby="pl-items-title">
@@ -157,12 +172,31 @@ export function RoomViewer({ room, option, product, layout, onLayoutChange }) {
 
       <p className="pl-result-note">
         가구를 누르면 고를 수 있고, 끌면 옮겨져요. 빈 곳을 끌면 보는 방향이 바뀌어요.
+        {photo && ' 사진 한 장으로 만든 입체라 처음 각도 근처에서만 자연스럽고, 화면 속 크기는 참고용이에요. 들어가는지는 위의 규격 비교 결과로 확인해 주세요.'}
         {items.every((item) => item.option.modelUrl)
           ? ''
           : ` 크기는 실제 규격과 같고, 모양과 색은 비슷하게 만든 모형이에요. 자세한 디자인은 상품 사진을 확인해 주세요.${items.some((item) => item.product.type === '침대') ? ' 매트리스와 이불은 상품에 포함되지 않을 수 있어요.' : ''}${items.some((item) => !hasModel(item)) ? ' 모양을 만들 수 없는 가구는 실제 크기의 상자에 사진을 붙여 보여 드려요.' : ''}`}
       </p>
 
       {picking && <FurniturePicker onPick={add} onClose={() => setPicking(false)} />}
+    </div>
+  )
+}
+
+const spaceCenter = ({ floor, space }) => floor.origin.map((v, i) => v + floor.widthAxis[i] * (space.width / 2) + floor.depthAxis[i] * (space.depth / 2))
+
+// 사진 방의 보는 방향. 끌기 대신 키보드로도 바꿀 수 있게 한다. 범위는 서버가 정한 값(좌우·위아래 ±도)
+function ViewSliders({ view, limits, onChange }) {
+  const sliders = [['yaw', '좌우', limits.maxYawDeg], ['pitch', '위아래', limits.maxPitchDeg]]
+  return (
+    <div role="group" aria-label="보는 방향" className="pl-3d-view">
+      {sliders.map(([key, label, max]) => (
+        <span key={key} className="pl-3d-turn">
+          <label htmlFor={`pl-view-${key}`}>시점 {label}</label>
+          <input id={`pl-view-${key}`} type="range" min={-max} max={max} step="1" value={Math.round(view[key])}
+            aria-valuetext={`${Math.round(view[key])}도`} onChange={(e) => onChange({ ...view, [key]: Number(e.target.value) })} />
+        </span>
+      ))}
     </div>
   )
 }
