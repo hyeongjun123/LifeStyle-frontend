@@ -961,6 +961,24 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pl-3d-turn input { width: 160px; accent-color: var(--ink); }
 .pl-3d-turn output { min-width: 40px; font-size: .9rem; }
 .pl-3d-tools .link + .link { margin-left: 8px; }
+.pl-3d-status-more { display: block; margin-top: 4px; font-weight: 400; }
+.pl-items { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pl-items-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pl-items-head h3 { margin: 0; font-size: 1rem; }
+.pl-items ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-item { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border: 1px solid var(--line); background: #fff; }
+.pl-item.is-selected { border-color: #2f6b45; box-shadow: inset 3px 0 0 #2f6b45; }
+.pl-item-warn { font-style: normal; color: #a33a2a; font-weight: 700; }
+.pl-item-pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.pl-item-pick input { width: 18px; height: 18px; accent-color: #2f6b45; }
+.pl-item-pick span { display: grid; min-width: 0; }
+.pl-item-pick strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-item-pick small { color: var(--muted); font-size: .8rem; }
+.pl-item select { flex: none; min-width: 150px; max-width: 220px; padding: 0 8px; height: 34px; border: 1px solid var(--control-line); background: #fff; font: inherit; font-size: .85rem; }
+.pl-item .link { font-size: .85rem; white-space: nowrap; }
+.pl-picker .chip-row { margin-top: 4px; }
+.pl-picker .fit-dialog-grid { list-style: none; padding: 0; }
+.pl-picker-item { width: 100%; cursor: pointer; font: inherit; }
 .pl-buy .fit-buy-foot small { color: var(--muted); }
 .pl-buy-actions { display: flex; gap: 8px; }
 

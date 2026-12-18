@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { clampToRoom, coverTexture, footprint, overflowAxes, startPosition, wallGaps } from './placementLayout.js'
+import { clampToRoom, coverTexture, footprint, freeSpot, overflowAxes, overlappingPairs, overlaps, startPosition, wallGaps } from './placementLayout.js'
 
 const room = { width: 3000, depth: 4000, height: 2400 }
 const sofa = { width: 2000, depth: 900, height: 800 }
@@ -39,4 +39,38 @@ it('크기가 딱 맞으면 넘는 것으로 보지 않는다', () => {
 it('사진은 비율을 지키고 넘치는 쪽만 자른다', () => {
   expect(coverTexture(1, 2)).toEqual({ repeat: [1, 0.5], offset: [0, 0.25] })
   expect(coverTexture(2, 1)).toEqual({ repeat: [0.5, 1], offset: [0.25, 0] })
+})
+
+const table = { width: 1000, depth: 600, height: 450 }
+const at = (x, z, size = table, rotation = 0) => ({ position: { x, z }, size, rotation })
+
+it('가구끼리 겹치는지 알려 주고, 맞닿기만 하면 겹치지 않는다', () => {
+  expect(overlaps(at(0, 0), at(900, 0))).toBe(true)
+  expect(overlaps(at(0, 0), at(1000, 0))).toBe(false)
+  expect(overlaps(at(0, 0), at(0, 600))).toBe(false)
+})
+
+it('돌린 가구는 돌린 모양으로 겹침을 판단한다', () => {
+  // 세운 막대 두 개: 그대로면 떨어져 있고, 하나를 90도 돌리면 가로질러 겹친다
+  const bar = { width: 2000, depth: 100, height: 100 }
+  expect(overlaps(at(0, 0, bar), at(0, 600, bar))).toBe(false)
+  expect(overlaps(at(0, 0, bar), at(0, 600, bar, 90))).toBe(true)
+  // 45도로 돌린 정사각형은 모서리끼리 가까워도 사각형 상자 기준보다 덜 겹친다
+  const square = { width: 1000, depth: 1000, height: 100 }
+  expect(overlaps(at(0, 0, square, 45), at(1150, 1150, square, 45))).toBe(false)
+  expect(overlaps(at(0, 0, square, 45), at(1150, 0, square, 45))).toBe(true)
+})
+
+it('겹치는 가구 쌍만 골라낸다', () => {
+  expect(overlappingPairs([at(0, 0), at(500, 0), at(3000, 0)])).toEqual([[0, 1]])
+})
+
+it('새 가구는 다른 가구와 겹치지 않는 안쪽 빈자리에 둔다', () => {
+  const sofaAt = at(0, -1550, sofa)
+  const spot = freeSpot(table, room, [sofaAt])
+  expect(overlaps({ position: spot, size: table, rotation: 0 }, sofaAt)).toBe(false)
+  expect(Math.abs(spot.x) + 300 <= room.width / 2).toBe(true)
+  expect(freeSpot(table, room, [])).toEqual({ x: 0, z: -1700 })
+  // 방보다 크면 가운데
+  expect(freeSpot({ width: 5000, depth: 600 }, room, [])).toEqual({ x: 0, z: 0 })
 })

@@ -2,6 +2,7 @@ import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from
 import { Canvas, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, useGLTF, useTexture } from '@react-three/drei'
 import { Box3, MathUtils, Plane, SRGBColorSpace, Vector3 } from 'three'
+import { furnitureColors, furnitureShape } from '../../utils/furnitureShape.js'
 import { coverTexture } from '../../utils/placementLayout.js'
 import { FurnitureShape } from './FurnitureShape.jsx'
 import { floorTexture, wallTexture } from './roomTextures.js'
@@ -13,7 +14,8 @@ const m = (mm) => mm / 1000
 const FOV = 40
 const floorPlane = new Plane(new Vector3(0, 1, 0), 0)
 
-export default function RoomScene({ room, option, shape, colors, imageUrl, position, rotation, over, viewKey, onMove, label }) {
+// items: [{ key, product, option, position, rotation, over, selected }]. 가구를 누르면 onSelect(key), 끌면 onMove(key, { x, z })
+export default function RoomScene({ room, items, viewKey, onMove, onSelect, label }) {
   return (
     <Canvas flat shadows="percentage" frameloop="demand" dpr={[1, 2]} camera={{ fov: FOV }} role="img" aria-label={label}>
       <color attach="background" args={['#e9e3d6']} />
@@ -24,7 +26,7 @@ export default function RoomScene({ room, option, shape, colors, imageUrl, posit
       <Room room={room} />
       {/* 가구가 바닥에 닿는 곳의 옅은 그림자. 해 그림자만으로는 가구가 떠 보인다 */}
       <ContactShadows position-y={0.002} scale={[m(room.width), m(room.depth)]} resolution={512} far={1.2} blur={2.4} opacity={0.55} color="#3b2a1a" />
-      <Furniture option={option} shape={shape} colors={colors} imageUrl={imageUrl} position={position} rotation={rotation} over={over} onMove={onMove} />
+      {items.map((item) => <Furniture key={item.key} item={item} onMove={(p) => onMove(item.key, p)} onSelect={() => onSelect(item.key)} />)}
       <OrbitControls makeDefault enablePan={false} enableZoom={false} enableDamping={false}
         minAzimuthAngle={-Math.PI / 6} maxAzimuthAngle={Math.PI / 6} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 2.1} />
       <StartView room={room} viewKey={viewKey} />
@@ -101,8 +103,16 @@ function Room({ room }) {
   )
 }
 
-// 바닥 위에서 끌어 옮긴다. 잡은 지점과 가구 중심의 차이를 기억해서, 잡는 순간 가구가 튀지 않게 한다
-function Furniture({ option, shape, colors, imageUrl, position, rotation, over, onMove }) {
+// 바닥 위에서 끌어 옮긴다. 잡은 지점과 가구 중심의 차이를 기억해서, 잡는 순간 가구가 튀지 않게 한다.
+// 누르면 그 가구를 고른다. 고른 가구는 바닥에 초록 테두리를 깐다
+function Furniture({ item, onMove, onSelect }) {
+  const { product, option, position, rotation, over, selected } = item
+  const { type, name } = product
+  const [width, depth, height] = [option.widthMm, option.depthMm, option.heightMm]
+  // 모양은 끌 때마다 다시 만들지 않게 규격이 바뀔 때만 만든다 (부품 모양이 바뀌면 3D 도형을 새로 만든다)
+  const shape = useMemo(() => furnitureShape({ type, name, width, depth, height }), [type, name, width, depth, height])
+  const colors = useMemo(() => furnitureColors({ type, name, label: option.label }), [type, name, option.label])
+  const imageUrl = option.imageUrl ?? product.imageUrl
   const grab = useRef(null)
   const get = useThree((s) => s.get)
   const setCursor = (cursor) => { get().gl.domElement.style.cursor = cursor }
@@ -114,6 +124,7 @@ function Furniture({ option, shape, colors, imageUrl, position, rotation, over, 
     const point = onFloor(e)
     if (!point) return
     e.stopPropagation()
+    onSelect()
     e.target.setPointerCapture(e.pointerId)
     grab.current = { x: position.x - point.x * 1000, z: position.z - point.z * 1000 }
     allowTurning(false) // 가구를 끄는 동안 시점은 돌리지 않는다
@@ -141,6 +152,12 @@ function Furniture({ option, shape, colors, imageUrl, position, rotation, over, 
       {option.modelUrl
         ? <Fallback key={option.modelUrl} fallback={basic}><Suspense fallback={basic}><Model url={option.modelUrl} size={size} /></Suspense></Fallback>
         : basic}
+      {selected && (
+        <mesh rotation-x={-Math.PI / 2} position-y={0.004} raycast={() => null}>
+          <planeGeometry args={[size[0] + 0.08, size[2] + 0.08]} />
+          <meshBasicMaterial color="#2f6b45" transparent opacity={0.3} depthWrite={false} />
+        </mesh>
+      )}
       {over && (
         <mesh position-y={size[1] / 2} raycast={() => null}>
           <boxGeometry args={size.map((n) => n * 1.01)} />

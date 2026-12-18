@@ -55,3 +55,58 @@ export function coverTexture(imageAspect, faceAspect) {
   const y = imageAspect > faceAspect ? 1 : imageAspect / faceAspect
   return { repeat: [x, y], offset: [(1 - x) / 2, (1 - y) / 2] }
 }
+
+// ── 여러 가구 ──
+// 가구 한 개 = { position: { x, z }, size: { width, depth }, rotation } (mm, 도)
+// 3D에서는 y축으로 -rotation만큼 돌린다. 그래서 위에서 볼 때 가로 방향은 (cos, sin), 깊이 방향은 (-sin, cos)이다.
+function plan({ position, size, rotation }) {
+  const rad = (rotation * Math.PI) / 180
+  const [cos, sin] = [Math.cos(rad), Math.sin(rad)]
+  return { x: position.x, z: position.z, hw: size.width / 2, hd: size.depth / 2, axes: [[cos, sin], [-sin, cos]] }
+}
+
+/** 두 가구가 바닥에서 겹치는지 (돌린 사각형끼리 분리축으로 판단). 맞닿기만 하면 겹치지 않는다 */
+export function overlaps(a, b) {
+  const [p, q] = [plan(a), plan(b)]
+  const [dx, dz] = [q.x - p.x, q.z - p.z]
+  const reach = (r, [lx, lz]) => r.hw * Math.abs(r.axes[0][0] * lx + r.axes[0][1] * lz) + r.hd * Math.abs(r.axes[1][0] * lx + r.axes[1][1] * lz)
+  return [...p.axes, ...q.axes].every((axis) => Math.abs(dx * axis[0] + dz * axis[1]) < reach(p, axis) + reach(q, axis) - EPS)
+}
+
+/** 겹치는 가구 쌍의 순서 [[0, 2], …] */
+export function overlappingPairs(items) {
+  const pairs = []
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (overlaps(items[i], items[j])) pairs.push([i, j])
+  return pairs
+}
+
+const FREE_STEP = 100
+
+/** 새 가구를 놓을 빈자리: 안쪽 벽부터 앞으로, 가운데부터 양옆으로 찾는다. 빈자리가 없으면 방 가운데 */
+export function freeSpot(size, room, others) {
+  const foot = footprint(size, 0)
+  const [limitX, limitZ] = [(room.width - foot.width) / 2, (room.depth - foot.depth) / 2]
+  if (limitX < 0 || limitZ < 0) return { x: 0, z: 0 }
+  for (let z = -limitZ; z <= limitZ + EPS; z += FREE_STEP) {
+    for (let step = 0; step * FREE_STEP <= limitX + EPS; step++) {
+      for (const x of step ? [step * FREE_STEP, -step * FREE_STEP] : [0]) {
+        const spot = clampToRoom({ x, z }, size, 0, room)
+        if (!others.some((o) => overlaps({ position: spot, size, rotation: 0 }, o))) return spot
+      }
+    }
+  }
+  return { x: 0, z: 0 }
+}
+
+/** 옵션에 가로·깊이·높이 규격이 모두 있는지 */
+export const hasSize = (option) => Boolean(option?.widthMm && option.depthMm && option.heightMm)
+
+/** 방에 더 놓을 때 쓸 옵션: 규격이 있는 판매 중 옵션 먼저, 없으면 규격이 있는 품절 옵션, 둘 다 없으면 null */
+export const placeableOption = (product) => product.options.find((o) => hasSize(o) && !o.soldOut) ?? product.options.find(hasSize) ?? null
+
+/**
+ * 3D 방에 놓은 가구들의 처음 상태 (배치 화면이 들고 있어서, 방 크기를 고쳐 다시 비교해도 남는다).
+ * { main: { moved, rotation }, extras: [{ key, product, optionId, start, moved, rotation }], selectedKey }
+ * moved가 null이면 처음 자리: 이 화면의 가구는 안쪽 벽 가운데, 더 놓은 가구는 놓을 때 찾은 빈자리(start)
+ */
+export const emptyLayout = { main: { moved: null, rotation: 0 }, extras: [], selectedKey: 'main' }

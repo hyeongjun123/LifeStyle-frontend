@@ -1,12 +1,15 @@
-import { Component, lazy, Suspense, useMemo, useState } from 'react'
-import { furnitureColors, furnitureShape } from '../../utils/furnitureShape.js'
-import { clampToRoom, overflowAxes, startPosition, wallGaps } from '../../utils/placementLayout.js'
+import { Component, lazy, Suspense, useState } from 'react'
+import { furnitureShape } from '../../utils/furnitureShape.js'
+import { clampToRoom, freeSpot, hasSize, overflowAxes, overlappingPairs, placeableOption, startPosition, wallGaps } from '../../utils/placementLayout.js'
+import { FurniturePicker } from './FurniturePicker.jsx'
 
 const RoomScene = lazy(() => import('./RoomScene.jsx'))
 const mm = (n) => `${n.toLocaleString('ko-KR')}mm`
 const STEP = 100 // 버튼 한 번에 옮기는 거리(mm)
+const MAX_ITEMS = 8 // 한 방에 놓는 가구 수. 많으면 3D가 느려진다
 const moves = [['왼쪽으로', -STEP, 0, '←'], ['안쪽으로', 0, -STEP, '↑'], ['앞으로', 0, STEP, '↓'], ['오른쪽으로', STEP, 0, '→']]
 const turn = (deg) => ((deg % 360) + 360) % 360
+const sizeOf = (o) => ({ width: o.widthMm, depth: o.depthMm, height: o.heightMm })
 
 // three는 WebGL2가 있어야 그릴 수 있다. 한 번만 확인하고, 확인에 쓴 자리는 바로 돌려준다
 let webgl = null
@@ -19,65 +22,147 @@ function hasWebGL() {
   return webgl
 }
 
-// 입력한 크기의 방에 고른 가구를 실제 크기로 놓아 본다 (F-FUR-03 옵션 교체, F-FUR-08).
-// 끌기·돌리기는 버튼으로도 되게 해서 키보드로 쓸 수 있다. 옵션을 바꾸면 위치와 방향은 두고 가구만 바뀐다.
-// room: { width, depth, height } (mm)
-export function RoomViewer({ room, option, product }) {
-  const size = { width: option.widthMm, depth: option.depthMm, height: option.heightMm }
-  const [moved, setMoved] = useState(null) // 아직 옮기지 않았으면 null → 안쪽 벽 가운데
-  const [rotation, setRotation] = useState(0)
-  const [viewKey, setViewKey] = useState(0)
-  const { type, name } = product
-  const shape = useMemo(() => furnitureShape({ type, name, width: size.width, depth: size.depth, height: size.height }), [type, name, size.width, size.depth, size.height])
-  const colors = useMemo(() => furnitureColors({ type, name, label: option.label }), [type, name, option.label])
+// 입력한 크기의 방에 가구를 실제 크기로 놓아 본다 (F-FUR-03 옵션 교체, F-FUR-08).
+// 이 화면의 가구(main)가 먼저 놓이고, '가구 더 놓기'로 최대 8개까지 함께 놓아 볼 수 있다.
+// 옮기기·돌리기는 고른 가구 하나에 적용한다. 가구를 누르거나 아래 목록에서 고른다. 버튼으로도 되게 해서 키보드로 쓸 수 있다.
+// 옵션을 바꾸면 위치와 방향은 두고 가구만 바뀐다. room: { width, depth, height } (mm)
+// 놓은 상태(layout)는 페이지가 들고 있어서, 방 크기를 고쳐 다시 비교해도 놓은 가구가 남는다.
+// layout의 모양은 utils/placementLayout.js의 emptyLayout에 적어 두었다.
 
-  if (!size.width || !size.depth || !size.height) return <p className="muted">이 옵션은 규격 정보가 없어 3D로 놓아 볼 수 없어요. 다른 옵션을 골라 주세요.</p>
+export function RoomViewer({ room, option, product, layout, onLayoutChange }) {
+  const { main, extras, selectedKey } = layout
+  const setLayout = (change) => onLayoutChange((l) => ({ ...l, ...change(l) }))
+  const setSelectedKey = (key) => setLayout(() => ({ selectedKey: key }))
+  const [picking, setPicking] = useState(false)
+  const [viewKey, setViewKey] = useState(0)
+
+  if (!hasSize(option)) return <p className="muted">이 옵션은 규격 정보가 없어 3D로 놓아 볼 수 없어요. 다른 옵션을 골라 주세요.</p>
   if (!hasWebGL()) return <p className="field-error" role="alert">이 브라우저에서는 3D 화면을 볼 수 없어요. 최신 Chrome이나 Edge에서 다시 열어 주세요. 규격 비교 결과는 그대로 쓸 수 있어요.</p>
 
-  const position = clampToRoom(moved ?? startPosition(size, room), size, rotation, room)
-  const over = overflowAxes(size, rotation, room)
-  const gaps = wallGaps(position, size, rotation, room)
-  const move = (next) => setMoved(clampToRoom(next, size, rotation, room))
+  // 놓인 가구 전부: 위치는 언제나 벽 안쪽으로 맞춘다 (방 크기·옵션·방향이 바뀌어도)
+  const items = [
+    { key: 'main', product, option, moved: main.moved, start: startPosition(sizeOf(option), room), rotation: main.rotation },
+    ...extras.map((e) => ({ ...e, option: e.product.options.find((o) => o.optionId === e.optionId) })),
+  ].map((item) => {
+    const size = sizeOf(item.option)
+    return { ...item, size, position: clampToRoom(item.moved ?? item.start, size, item.rotation, room) }
+  })
+  const pairs = overlappingPairs(items)
+  const overlapping = new Set(pairs.flat())
+  const warnings = items.map((item, i) => [
+    overflowAxes(item.size, item.rotation, room).length > 0 && '방보다 커요',
+    overlapping.has(i) && '다른 가구와 겹쳐요',
+  ].filter(Boolean))
+  const sceneItems = items.map((item, i) => ({ ...item, selected: item.key === selectedKey, over: warnings[i].length > 0 }))
+  const selected = items.find((i) => i.key === selectedKey) ?? items[0]
+  const selectedIndex = items.indexOf(selected)
+
+  // 고른 가구 하나만 바꾼다
+  const update = (key, change) => {
+    if (key === 'main') setLayout((l) => ({ main: { ...l.main, ...change } }))
+    else setLayout((l) => ({ extras: l.extras.map((e) => (e.key === key ? { ...e, ...change } : e)) }))
+  }
+  const move = (key, next) => {
+    const item = items.find((i) => i.key === key)
+    update(key, { moved: clampToRoom(next, item.size, item.rotation, room) })
+  }
+  const add = (picked) => {
+    const pickedOption = placeableOption(picked)
+    const start = freeSpot(sizeOf(pickedOption), room, items)
+    const key = `extra-${Date.now()}`
+    setLayout((l) => ({ extras: [...l.extras, { key, product: picked, optionId: pickedOption.optionId, start, moved: null, rotation: 0 }], selectedKey: key }))
+    setPicking(false)
+  }
+  const remove = (key) => {
+    setLayout((l) => ({ extras: l.extras.filter((e) => e.key !== key), selectedKey: l.selectedKey === key ? 'main' : l.selectedKey }))
+  }
+
+  const over = overflowAxes(selected.size, selected.rotation, room)
+  const gaps = wallGaps(selected.position, selected.size, selected.rotation, room)
+  const crossing = pairs.filter((pair) => pair.includes(selectedIndex)).map(([a, b]) => items[a === selectedIndex ? b : a].product.name)
+  const otherCrossing = pairs.some((pair) => !pair.includes(selectedIndex))
   const status = over.length
-    ? `지금 방향으로는 ${over.join('·')} 크기가 방보다 커요.`
-    : `벽까지 거리: 왼쪽 ${mm(gaps.left)} · 오른쪽 ${mm(gaps.right)} · 안쪽 ${mm(gaps.back)} · 앞쪽 ${mm(gaps.front)}`
+    ? `‘${selected.product.name}’ 가구는 지금 방향으로 ${over.join('·')} 크기가 방보다 커요.`
+    : crossing.length
+      ? `‘${selected.product.name}’ 가구가 다른 가구와 겹쳐요: ${crossing.map((n) => `‘${n}’`).join(', ')}`
+      : `‘${selected.product.name}’ 벽까지 거리: 왼쪽 ${mm(gaps.left)} · 오른쪽 ${mm(gaps.right)} · 안쪽 ${mm(gaps.back)} · 앞쪽 ${mm(gaps.front)}`
+  const hasModel = (item) => item.option.modelUrl || furnitureShape({ type: item.product.type, name: item.product.name, ...item.size })
 
   return (
     <div className="pl-3d">
       <div className="pl-3d-stage">
         <SceneBoundary>
           <Suspense fallback={<p className="muted pl-3d-wait" role="status">3D 화면을 준비하는 중이에요…</p>}>
-            <RoomScene room={room} option={option} shape={shape} colors={colors} imageUrl={option.imageUrl ?? product.imageUrl} position={position} rotation={rotation}
-              over={over.length > 0} viewKey={viewKey} onMove={move} label={`${product.name} ${option.label}을(를) 방에 놓은 3D 화면. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
+            <RoomScene room={room} items={sceneItems} viewKey={viewKey} onMove={move} onSelect={setSelectedKey}
+              label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
           </Suspense>
         </SceneBoundary>
       </div>
-      <p className={`pl-3d-status${over.length ? ' is-over' : ''}`} role="status">{status}</p>
+      <p className={`pl-3d-status${over.length || crossing.length ? ' is-over' : ''}`} role="status">
+        {status}
+        {otherCrossing && <span className="pl-3d-status-more">빨갛게 보이는 다른 가구끼리도 겹쳐 있어요.</span>}
+      </p>
       <div className="pl-3d-tools">
-        <div role="group" aria-label={`가구 옮기기 (한 번에 ${STEP}mm)`}>
+        <div role="group" aria-label={`${selected.product.name} 옮기기 (한 번에 ${STEP}mm)`}>
           {moves.map(([label, dx, dz, icon]) => (
             <button key={label} type="button" className="pl-3d-btn" aria-label={label} title={label}
-              onClick={() => move({ x: position.x + dx, z: position.z + dz })}>{icon}</button>
+              onClick={() => move(selected.key, { x: selected.position.x + dx, z: selected.position.z + dz })}>{icon}</button>
           ))}
         </div>
-        <div role="group" aria-label="가구 돌리기" className="pl-3d-turn">
+        <div role="group" aria-label={`${selected.product.name} 돌리기`} className="pl-3d-turn">
           <label htmlFor="pl-3d-angle">방향</label>
-          <input id="pl-3d-angle" type="range" min="0" max="345" step="15" value={rotation}
-            aria-valuetext={`${rotation}도`} onChange={(e) => setRotation(Number(e.target.value))} />
-          <output htmlFor="pl-3d-angle">{rotation}°</output>
-          <button type="button" className="pl-3d-btn is-text" onClick={() => setRotation(turn(rotation + 90))}>90° 돌리기</button>
+          <input id="pl-3d-angle" type="range" min="0" max="345" step="15" value={selected.rotation}
+            aria-valuetext={`${selected.rotation}도`} onChange={(e) => update(selected.key, { rotation: Number(e.target.value) })} />
+          <output htmlFor="pl-3d-angle">{selected.rotation}°</output>
+          <button type="button" className="pl-3d-btn is-text" onClick={() => update(selected.key, { rotation: turn(selected.rotation + 90) })}>90° 돌리기</button>
         </div>
         <div>
           <button type="button" className="link" onClick={() => setViewKey((n) => n + 1)}>처음 시점으로</button>
-          <button type="button" className="link" onClick={() => { setMoved(null); setRotation(0) }}>가구 처음 자리로</button>
+          <button type="button" className="link" onClick={() => update(selected.key, { moved: null, rotation: 0 })}>처음 자리로</button>
         </div>
       </div>
+
+      <section className="pl-items" aria-labelledby="pl-items-title">
+        <div className="pl-items-head">
+          <h3 id="pl-items-title">놓인 가구 {items.length}/{MAX_ITEMS}</h3>
+          <button type="button" className="btn secondary" disabled={items.length >= MAX_ITEMS} onClick={() => setPicking(true)}>+ 가구 더 놓기</button>
+        </div>
+        <ul>
+          {items.map((item, i) => (
+            <li key={item.key} className={`pl-item${item.key === selected.key ? ' is-selected' : ''}${sceneItems[i].over ? ' is-over' : ''}`}>
+              <label className="pl-item-pick">
+                <input type="radio" name="pl-selected" checked={item.key === selected.key} onChange={() => setSelectedKey(item.key)} />
+                <span>
+                  <strong>{item.product.name}</strong>
+                  <small>{item.key === 'main' ? `${item.option.label} · 이 화면의 가구` : item.option.label} · {mm(item.size.width)} × {mm(item.size.depth)}
+                    {warnings[i].length > 0 && <em className="pl-item-warn"> · {warnings[i].join(', ')}</em>}</small>
+                </span>
+              </label>
+              {item.key !== 'main' && (
+                <>
+                  {item.product.options.filter(hasSize).length > 1 && (
+                    <select aria-label={`${item.product.name} 옵션`} value={String(item.optionId)}
+                      onChange={(e) => update(item.key, { optionId: item.product.options.find((o) => String(o.optionId) === e.target.value).optionId })}>
+                      {item.product.options.filter(hasSize).map((o) => <option key={o.optionId} value={String(o.optionId)}>{o.label}{o.soldOut ? ' (품절)' : ''}</option>)}
+                    </select>
+                  )}
+                  <a className="link" href={item.product.detailPath} target="_blank" rel="noreferrer">상품 보기</a>
+                  <button type="button" className="link" onClick={() => remove(item.key)} aria-label={`${item.product.name} 빼기`}>빼기</button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <p className="pl-result-note">
-        가구를 끌면 옮겨지고, 빈 곳을 끌면 보는 방향이 바뀌어요.
-        {!option.modelUrl && (shape
-          ? ` 크기는 실제 규격과 같고, 모양과 색은 비슷하게 만든 모형이에요. 자세한 디자인은 상품 사진을 확인해 주세요.${type === '침대' ? ' 매트리스와 이불은 상품에 포함되지 않을 수 있어요.' : ''}`
-          : ' 이 가구는 아직 3D 모델이 없어서 실제 크기의 상자에 사진을 붙여 보여 드려요.')}
+        가구를 누르면 고를 수 있고, 끌면 옮겨져요. 빈 곳을 끌면 보는 방향이 바뀌어요.
+        {items.every((item) => item.option.modelUrl)
+          ? ''
+          : ` 크기는 실제 규격과 같고, 모양과 색은 비슷하게 만든 모형이에요. 자세한 디자인은 상품 사진을 확인해 주세요.${items.some((item) => item.product.type === '침대') ? ' 매트리스와 이불은 상품에 포함되지 않을 수 있어요.' : ''}${items.some((item) => !hasModel(item)) ? ' 모양을 만들 수 없는 가구는 실제 크기의 상자에 사진을 붙여 보여 드려요.' : ''}`}
       </p>
+
+      {picking && <FurniturePicker onPick={add} onClose={() => setPicking(false)} />}
     </div>
   )
 }

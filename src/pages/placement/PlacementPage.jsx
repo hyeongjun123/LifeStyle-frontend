@@ -10,6 +10,7 @@ import { SizeCheckResult } from '../../components/placement/SizeCheckResult.jsx'
 import { checkPhoto } from '../../data/sampleFitting.js'
 import { SPACE_MAX_MM, samplePlacementProduct, sampleSizeCheck } from '../../data/samplePlacement.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
+import { emptyLayout } from '../../utils/placementLayout.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
@@ -67,6 +68,7 @@ function PlacementWorkspace({ product }) {
   const [check, setCheck] = useState(null) // { result, furniture, margin, optionId, space }
 
   const [room, setRoom] = useState(null) // 3D 방 크기(mm, 숫자). 옵션을 바꿔도 방은 그대로 둔다
+  const [layout, setLayout] = useState(emptyLayout) // 3D 방에 놓은 가구들. 방 크기를 고쳐도 그대로 둔다
 
   const changeOption = (id) => { setOptionId(id); setCheck(null) }
   const changeSpace = (key, value) => {
@@ -146,7 +148,7 @@ function PlacementWorkspace({ product }) {
           <section className="pl-next" aria-labelledby="pl-next-title">
             <h2 id="pl-next-title">3D로 배치해 보기</h2>
             {room
-              ? <RoomViewer room={room} option={option} product={product} />
+              ? <RoomViewer room={room} option={option} product={product} layout={layout} onLayoutChange={setLayout} />
               : <p className="muted">위에서 방 크기를 넣고 ‘들어가는지 비교하기’를 누르면, 그 크기의 방에 가구를 놓아 볼 수 있어요.</p>}
           </section>
         </div>
