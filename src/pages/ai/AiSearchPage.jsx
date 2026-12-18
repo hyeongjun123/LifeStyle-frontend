@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AiCard } from '../../components/ai/AiCard.jsx'
 import { AiOptionDialog } from '../../components/ai/AiOptionDialog.jsx'
-import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../../data/sampleAi.js'
+import { useAiRemaining } from '../../hooks/useAiRemaining.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useWish } from '../../hooks/useWish.js'
 
@@ -46,6 +46,9 @@ export default function AiSearchPage() {
   const [picking, setPicking] = useState(null)
   const inputRef = useRef(null)
 
+  const remaining = useAiRemaining()?.search ?? null // 모르면(실제 회원) null: 한도를 넘으면 검색할 때 429로 알려 준다
+  const usedUp = remaining !== null && remaining <= 0
+  const limited = remaining !== null // 샘플 로그인만 샘플 횟수를 센다
   const key = `${q}#${attempt}`
   const cached = q ? cachedSearch(q) : null
   const outcome = cached ? { result: cached } : done?.key === key ? done : null
@@ -55,11 +58,11 @@ export default function AiSearchPage() {
     if (!q || cachedSearch(q)) return
     let alive = true
     const timers = [setTimeout(() => alive && setStep(1), 550), setTimeout(() => alive && setStep(2), 1100)]
-    searchAi(q)
+    searchAi(q, { limited })
       .then((result) => alive && setDone({ key, result }))
       .catch((error) => alive && setDone({ key, error }))
     return () => { alive = false; timers.forEach(clearTimeout); setStep(0) }
-  }, [q, key])
+  }, [q, key, limited])
 
   const handleSearch = (text) => {
     const next = text.trim()
@@ -71,7 +74,6 @@ export default function AiSearchPage() {
   }
   const setSort = (value) => setParams(value === 'recommended' ? {} : { sort: value }, { replace: true, state })
 
-  const remaining = sampleAccountSummary.aiRemaining
   const result = outcome?.result
   const error = outcome?.error
   const items = result ? [...result.items].sort(sorters[sort]) : []
@@ -94,7 +96,7 @@ export default function AiSearchPage() {
             <p id="ai-query-help" className={inputError ? 'field-error' : 'muted'}>
               {inputError || `${draft.length}/${MAX_LENGTH}자 · Enter로 검색, Shift+Enter로 줄바꿈`}
             </p>
-            <button type="submit" className="btn" disabled={loading || remaining <= 0}>{loading ? '찾는 중…' : 'AI 검색'}</button>
+            <button type="submit" className="btn" disabled={loading || usedUp}>{loading ? '찾는 중…' : 'AI 검색'}</button>
           </div>
         </form>
 
@@ -104,12 +106,12 @@ export default function AiSearchPage() {
           ))}
         </div>
         <p className="ai-quota">
-          오늘 남은 AI 검색 <strong>{remaining}</strong>/{AI_DAILY_LIMIT}회 · 매일 자정(한국 시각)에 다시 채워져요. 같은 문장을 다시 보면 횟수가 줄지 않아요.
+          {remaining === null ? <>AI 검색은 하루 <strong>{AI_DAILY_LIMIT}</strong>회까지</> : <>오늘 남은 AI 검색 <strong>{remaining}</strong>/{AI_DAILY_LIMIT}회</>} · 매일 자정(한국 시각)에 다시 채워져요. 같은 문장을 다시 보면 횟수가 줄지 않아요.
         </p>
       </header>
 
       <section className="ai-results" aria-live="polite" aria-busy={loading}>
-        {!q && remaining <= 0 && (
+        {!q && usedUp && (
           <div className="ai-state">
             <h2>오늘 AI 검색을 모두 사용했어요</h2>
             <p className="muted">자정(한국 시각)에 다시 쓸 수 있어요. 일반 검색과 쇼핑은 계속 이용할 수 있어요.</p>

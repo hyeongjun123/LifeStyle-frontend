@@ -8,7 +8,7 @@ import { useCart } from '../../cart/cartStore.js'
 import { LoadState } from '../../components/common/LoadState.jsx'
 import { WithdrawDialog } from '../../components/my/WithdrawDialog.jsx'
 import { OrderRow } from '../../components/order/OrderRow.jsx'
-import { sampleAccountSummary } from '../../data/sampleAccount.js'
+import { AiQuotaSummary } from '../../components/common/AiQuotaSummary.jsx'
 import { totalQuantity } from '../../data/sampleCart.js'
 import {
   activeOrderStatuses, formatAddress, orderStatusFlow, orderStatusLabel, sampleAddressList, sampleMyInfo, sampleOrderCounts, sampleOrderPage,
@@ -18,7 +18,7 @@ import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
 import { useWishState } from '../../wish/wishStore.js'
 
-// U-02 마이페이지 (F-MYP-01·03·05·06). 남은 AI 이용 횟수만 아직 샘플 데이터.
+// U-02 마이페이지 (F-MYP-01·03·05·06). 남은 AI 이용 횟수는 API가 없어서 하루 한도만 보여 준다.
 
 export default function MyPage() {
   usePageTitle('마이페이지')
@@ -29,7 +29,6 @@ export default function MyPage() {
   const recent = useMemberRequest({ size: 3 }, fetchOrders, sampleOrderPage)
   const counts = useMemberRequest({}, fetchOrderCounts, sampleOrderCounts).data
   const addresses = useMemberRequest({}, fetchAddresses, sampleAddressList)
-  const summary = sampleAccountSummary
   const wish = useWishState()
   const cartCount = totalQuantity(useCart().items)
   const defaultAddress = addresses.data?.find((a) => a.isDefault)
@@ -46,7 +45,7 @@ export default function MyPage() {
           <h1>{profile?.nickname || me.nickname || '회원'} 님</h1>
           {profile && <p className="muted">{profile.provider && `${providerLabel[profile.provider] ?? profile.provider} 계정으로 가입 · `}{formatDate(profile.joinedAt)}</p>}
         </div>
-        <p className="my-ai">AI 검색·피팅 오늘 <b>{summary.aiRemaining}회</b> 남음</p>
+        <p className="my-ai"><AiQuotaSummary /></p>
       </header>
 
       <section aria-labelledby="my-status-title" className="my-section">

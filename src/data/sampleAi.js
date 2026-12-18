@@ -169,16 +169,17 @@ export class AiError extends Error {
 }
 
 const pending = new Map() // 진행 중인 같은 문장 요청은 하나로 묶는다 (중복 호출 방지)
-export function searchAi(query) {
+// limited: 샘플 횟수를 세고 막을지. 실제 회원은 횟수를 서버가 세므로 false (서버 API가 붙기 전까지 이 샘플 엔진을 같이 쓴다)
+export function searchAi(query, { limited = true } = {}) {
   const q = query.trim()
   if (sessions.has(q)) return Promise.resolve(sessions.get(q))
   if (pending.has(q)) return pending.get(q)
   const request = new Promise((resolve, reject) => {
-    if (sampleAccountSummary.aiRemaining <= 0) { reject(new AiError('AI_LIMIT', '오늘 AI 검색 횟수를 모두 썼어요.')); return }
+    if (limited && sampleAccountSummary.aiRemaining <= 0) { reject(new AiError('AI_LIMIT', '오늘 AI 검색 횟수를 모두 썼어요.')); return }
     setTimeout(() => {
       // 화면 확인용: 문장에 '오류 테스트'를 넣으면 AI 응답 실패를 흉내 낸다 (실패는 횟수에서 빼지 않는다)
       if (q.includes('오류 테스트')) { reject(new AiError('AI_TIMEOUT', 'AI 응답이 늦어져 요청을 멈췄어요.')); return }
-      sampleAccountSummary.aiRemaining -= 1
+      if (limited) sampleAccountSummary.aiRemaining -= 1
       const conditions = analyze(q)
       const result = {
         searchId: `s-${sessions.size + 1}`, query: q, conditions,
