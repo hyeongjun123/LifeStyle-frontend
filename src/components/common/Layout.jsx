@@ -150,7 +150,7 @@ function Footer() {
           </nav>
         </div>
         <div className="footer-info">
-          <p>이용약관 · <span className="policy">개인정보처리방침</span> · 고객센터 0000-0000 (평일 10:00–17:00)</p>
+          <p><Link to="/terms">이용약관</Link> · <Link className="policy" to="/privacy">개인정보처리방침</Link> · 고객센터 0000-0000 (평일 10:00–17:00)</p>
           <p>상호 (주)폼앤룸 · 대표 ○○○ · 사업자등록번호 000-00-00000 · 통신판매업 신고 제0000-서울○○-0000호 · 주소 ○○시 ○○구 ○○로 00</p>
           <p className="copyright">© FORM &amp; ROOM. 학습용 프로젝트이며 결제와 배송은 모의로 처리됩니다. 위 사업자 정보는 자리 표시입니다.</p>
         </div>

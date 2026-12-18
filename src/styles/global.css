@@ -1176,6 +1176,20 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .footer-info p { margin: 0; }
 .footer-info .policy { color: var(--ink); font-weight: 700; }
 .footer-info .copyright { margin-top: 8px; }
+.footer-info a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── 이용약관 ── */
+.policy-page { max-width: 820px; }
+.policy-toc { margin: 0 0 32px; padding: 18px 22px; background: #fff; border: 1px solid var(--line); }
+.policy-toc ol { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 32px; }
+.policy-toc li { break-inside: avoid; padding: 3px 0; font-size: .92rem; }
+.policy-toc a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.policy-body { display: grid; gap: 28px; }
+.policy-body section { scroll-margin-top: 24px; }
+.policy-body section:focus { outline: none; }
+.policy-body h2 { margin: 0 0 8px; font-size: 1.15rem; letter-spacing: 0; }
+.policy-body ol { margin: 0; padding-left: 22px; line-height: 1.8; color: #3f3b35; }
+.policy-body li + li { margin-top: 4px; }
 
 
 .catalog-head {

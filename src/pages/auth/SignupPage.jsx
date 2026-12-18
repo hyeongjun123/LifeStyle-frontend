@@ -17,7 +17,8 @@ const today = new Date().toLocaleDateString('sv-SE') // 생년월일 최대값
 const agreementsInfo = [
   { key: 'termsAgreed', label: '이용약관 동의', required: true, articles: termsOfService },
   { key: 'privacyAgreed', label: '개인정보 수집·이용 동의', required: true,
-    text: '수집 항목: 이메일, 이름, 닉네임, 휴대전화, 생년월일, 소셜 계정 식별값. 목적: 회원 관리, 주문·배송. 보관: 탈퇴 시까지(주문 기록은 비식별 보존).' },
+    text: '수집 항목: 이메일, 이름, 닉네임, 휴대전화, 생년월일, 소셜 계정 식별값. 목적: 회원 관리, 주문·배송. 보관: 탈퇴 시까지(주문 기록은 비식별 보존).',
+    fullText: '/privacy' },
   { key: 'marketingAgreed', label: '이벤트·신상품 소식 받기', required: false,
     text: '신상품과 이벤트 소식을 보내 드려요. 동의하지 않아도 가입할 수 있고, 마이페이지에서 언제든 바꿀 수 있어요.' },
 ]
@@ -134,7 +135,12 @@ export default function SignupPage() {
                     <button type="button" className="link agree-view" aria-expanded={open === a.key}
                       onClick={() => setOpen(open === a.key ? '' : a.key)}>{open === a.key ? '닫기' : '보기'}</button>
                   </div>
-                  {open === a.key && (a.articles ? <AgreementArticles label={a.label} articles={a.articles} /> : <p className="agree-text">{a.text}</p>)}
+                  {open === a.key && (a.articles ? <AgreementArticles label={a.label} articles={a.articles} /> : (
+                    <p className="agree-text">{a.text}
+                      {/* 입력하던 가입 정보가 사라지지 않게 전문은 새 탭에서 연다 */}
+                      {a.fullText && <> <a className="link" href={a.fullText} target="_blank" rel="noreferrer">개인정보처리방침 전문 보기<span className="sr"> (새 탭)</span></a></>}
+                    </p>
+                  ))}
                 </li>
               ))}
             </ul>
