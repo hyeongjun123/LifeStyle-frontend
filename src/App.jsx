@@ -22,6 +22,7 @@ import FittingPage from './pages/fitting/FittingPage.jsx'
 import FittingSelectPage from './pages/fitting/FittingSelectPage.jsx'
 import PlacementPage from './pages/placement/PlacementPage.jsx'
 import PlacementSelectPage from './pages/placement/PlacementSelectPage.jsx'
+import TermsPage from './pages/policy/TermsPage.jsx'
 import HomePage from './pages/home/HomePage.jsx'
 import AddressesPage from './pages/my/AddressesPage.jsx'
 import MyPage from './pages/my/MyPage.jsx'
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="products/:productId" element={<ProductDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<SignupPage />} />
+        <Route path="terms" element={<TermsPage />} />
 
         {/* 회원 전용 */}
         <Route element={<RequireMember />}>
