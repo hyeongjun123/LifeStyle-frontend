@@ -5721,6 +5721,18 @@ INSERT INTO tblProductImage (productId, productOptionId, productColorId, imagePa
 -- 삭제된 옵션 예시: 상품 수정에서 빠진 옵션은 enabled = 'N'
 INSERT INTO tblProductOption (productId, productColorId, sizeId, optionName, priceAdjustment, stock, optionStatus, enabled) VALUES ((SELECT productId FROM tblProduct WHERE productName = '체리우드 네스팅 테이블'), NULL, NULL, '구형 / 400', 0, 0, 'STOPPED', 'N');
 
+-- 가구 배치용 사진: 대표 사진을 옵션마다 함께 쓴다 (가구는 모두 색상이 하나라 옵션끼리 색이 같다). 삭제된 옵션·규격 없는 옵션은 뺀다
+INSERT INTO tblProductImage (productId, productOptionId, productColorId, imagePath, imageType, sortOrder, createdAt)
+SELECT i.productId, o.productOptionId, NULL, i.imagePath, 'PLACEMENT', 1, i.createdAt
+FROM tblProductImage i
+JOIN tblProduct p ON p.productId = i.productId
+JOIN tblCategory c ON c.categoryId = p.categoryId
+JOIN tblProductOption o ON o.productId = p.productId AND o.enabled = 'Y'
+JOIN tblFurnitureSpec s ON s.productOptionId = o.productOptionId
+WHERE c.categoryType = 'FURNITURE' AND i.imageType = 'MAIN'
+  AND NOT EXISTS (SELECT 1 FROM tblProductImage x WHERE x.productOptionId = o.productOptionId AND x.imageType = 'PLACEMENT')
+ORDER BY o.productOptionId;
+
 -- ============================================================
 -- 7. 찜·장바구니
 -- ============================================================

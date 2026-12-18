@@ -721,6 +721,11 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .agree-box .opt { color: var(--muted); }
 .agree-view { font-size: .8rem; font-weight: 400; color: var(--muted); }
 .agree-text { margin: 0 0 8px 28px; padding: 10px 12px; background: var(--surface); font-size: .82rem; line-height: 1.6; color: #4a4640; }
+.agree-articles { max-height: 280px; overflow-y: auto; }
+.agree-articles section + section { margin-top: 14px; }
+.agree-articles h2 { margin: 0 0 4px; font-size: .85rem; font-weight: 700; letter-spacing: 0; }
+.agree-articles ol { margin: 0; padding-left: 20px; }
+.agree-articles li + li { margin-top: 3px; }
 .agree-box .field-error { margin: 0 16px 12px; }
 .signup-submit { min-height: 52px; font-size: 1rem; margin-top: 4px; }
 
@@ -897,7 +902,6 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-after-links { display: flex; gap: 8px; }
 
 /* ── 가구 배치 (F-03 / F-04) ── */
-.pl-soon { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); font-size: .72rem; font-weight: 400; color: var(--muted); }
 .pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .pl-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; }
 .pl-product { position: sticky; top: 96px; display: grid; gap: 6px; }
@@ -944,7 +948,37 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pl-result-note { font-size: .82rem; color: var(--muted); }
 .pl-next { display: grid; gap: 10px; padding: 20px 24px; border: 1px dashed var(--control-line); }
 .pl-next h2, .pl-next p { margin: 0; }
-.pl-next .btn { justify-self: start; }
+.pl-3d { display: grid; gap: 12px; }
+.pl-3d-stage { position: relative; aspect-ratio: 16 / 10; border: 1px solid var(--line); background: #e9e3d6; }
+.pl-3d-wait { display: grid; place-items: center; height: 100%; }
+.pl-3d-status { padding: 10px 14px; border-left: 4px solid #2f6b45; background: #fbf9f4; font-size: .92rem; }
+.pl-3d-status.is-over { border-left-color: #a33a2a; color: #a33a2a; font-weight: 700; }
+.pl-3d-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.pl-3d-tools > div { display: flex; align-items: center; gap: 8px; }
+.pl-3d-btn { min-width: 40px; height: 40px; border: 1px solid var(--control-line); background: #fff; font: inherit; cursor: pointer; }
+.pl-3d-btn.is-text { padding: 0 14px; font-size: .88rem; }
+.pl-3d-turn label { font-size: .9rem; font-weight: 700; }
+.pl-3d-turn input { width: 160px; accent-color: var(--ink); }
+.pl-3d-turn output { min-width: 40px; font-size: .9rem; }
+.pl-3d-tools .link + .link { margin-left: 8px; }
+.pl-3d-status-more { display: block; margin-top: 4px; font-weight: 400; }
+.pl-items { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pl-items-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pl-items-head h3 { margin: 0; font-size: 1rem; }
+.pl-items ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-item { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border: 1px solid var(--line); background: #fff; }
+.pl-item.is-selected { border-color: #2f6b45; box-shadow: inset 3px 0 0 #2f6b45; }
+.pl-item-warn { font-style: normal; color: #a33a2a; font-weight: 700; }
+.pl-item-pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.pl-item-pick input { width: 18px; height: 18px; accent-color: #2f6b45; }
+.pl-item-pick span { display: grid; min-width: 0; }
+.pl-item-pick strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-item-pick small { color: var(--muted); font-size: .8rem; }
+.pl-item select { flex: none; min-width: 150px; max-width: 220px; padding: 0 8px; height: 34px; border: 1px solid var(--control-line); background: #fff; font: inherit; font-size: .85rem; }
+.pl-item .link { font-size: .85rem; white-space: nowrap; }
+.pl-picker .chip-row { margin-top: 4px; }
+.pl-picker .fit-dialog-grid { list-style: none; padding: 0; }
+.pl-picker-item { width: 100%; cursor: pointer; font: inherit; }
 .pl-buy .fit-buy-foot small { color: var(--muted); }
 .pl-buy-actions { display: flex; gap: 8px; }
 

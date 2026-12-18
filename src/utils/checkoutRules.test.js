@@ -29,6 +29,10 @@ describe('결제 실패 안내', () => {
     const { failure } = checkoutFailure({ status: 409, errors: [{ field: 'items[1].quantity', message: '남은 재고는 1개입니다.' }] }, lines)
     expect(failure).toBe('‘데님’ 남은 재고는 1개입니다.')
   })
+  it('가격이 바뀌었으면 바뀐 금액과 다시 결제하라는 안내를 보여 준다', () => {
+    const error = { status: 409, code: 'PRICE_CHANGED', errors: [{ field: 'expectedTotalAmount', message: '결제 금액이 1,000원에서 2,000원으로 바뀌었습니다.' }] }
+    expect(checkoutFailure(error, lines)).toEqual({ errors: {}, failure: '결제 금액이 1,000원에서 2,000원으로 바뀌었습니다. 금액을 확인하고 다시 결제해 주세요.' })
+  })
   it('결과를 알 수 없는 오류는 다시 눌러도 된다고 알려 준다', () => {
     expect(checkoutFailure({ status: 0, message: 'x' }, lines).failure).toContain('한 번만')
   })

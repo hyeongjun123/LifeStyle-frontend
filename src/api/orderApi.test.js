@@ -27,16 +27,17 @@ it('주문서는 옵션 번호와 수량만 보내고, 서버가 계산한 금�
   })
 })
 
-it('결제는 주문서에서 받은 요청 ID와 배송지를 서버 이름으로 바꿔 보낸다', async () => {
+it('결제는 주문서에서 받은 요청 ID·본 금액과 배송지를 서버 이름으로 바꿔 보낸다', async () => {
   mockServer({ orderId: 144 })
   const orderId = await createOrder({
-    requestId: 'r1', path: 'CART', items: [{ optionId: 264, quantity: 2 }], paymentMethod: 'CARD', saveAddress: true, setDefault: false,
+    requestId: 'r1', path: 'CART', items: [{ optionId: 264, quantity: 2 }], amount: 60000, paymentMethod: 'CARD', saveAddress: true, setDefault: false,
     shipping: { recipient: '김', phone: '01012345678', postalCode: '06236', address: '테헤란로 1', detailAddress: '', request: '문 앞' },
   })
   expect(orderId).toBe(144)
   expect(sent.body).toEqual({
     requestId: 'r1', path: 'CART', items: [{ optionId: 264, quantity: 2 }], recipientName: '김', recipientPhone: '01012345678', postalCode: '06236',
     address: '테헤란로 1', detailAddress: '', deliveryRequest: '문 앞', paymentMethod: 'CARD', saveAddress: true, setDefault: false,
+    expectedTotalAmount: 60000,
   })
 })
 

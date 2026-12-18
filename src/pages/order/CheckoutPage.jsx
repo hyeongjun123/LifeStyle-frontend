@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { createOrder, previewOrder } from '../../api/orderApi.js'
 import { cartErrorMessage, findOptionId, refreshCart, useCart } from '../../cart/cartStore.js'
@@ -46,7 +47,9 @@ const noSample = () => null
 
 function ServerCheckout({ path, items }) {
   const navigate = useNavigate()
-  const { data: order, error, offline, loading, retry } = useRequest({ path, items }, loadPreview, noSample)
+  const { data, error, offline, loading, retry } = useRequest({ path, items }, loadPreview, noSample)
+  const [updated, setUpdated] = useState(null) // 가격이 바뀌어 다시 받은 주문서
+  const order = updated ?? data
 
   if (loading) return <Loading />
   if (error?.code === 'CART_ITEM_NOT_FOUND') return <NothingToOrder desc="이미 주문했거나 장바구니에서 뺀 상품이에요." />
@@ -58,7 +61,14 @@ function ServerCheckout({ path, items }) {
     )
   }
   const handlePay = async (form) => {
-    const orderId = await createOrder({ ...form, requestId: order.requestId, path, items: order.items })
+    let orderId
+    try {
+      orderId = await createOrder({ ...form, requestId: order.requestId, path, items: order.items, amount: order.amount })
+    } catch (failed) {
+      // 주문서를 연 뒤 가격이 바뀌었으면 새 금액을 받아 온다. 입력한 배송지와 결제 수단은 그대로 둔다
+      if (failed.code === 'PRICE_CHANGED') await loadPreview({ path, items: order.items }).then(setUpdated, () => {})
+      throw failed // 안내 문구는 CheckoutForm이 보여 준다
+    }
     navigate(`/orders/${orderId}/complete`, { replace: true })
     refreshCart() // 산 상품은 서버가 장바구니에서 뺀다 (바로 구매는 그대로)
   }

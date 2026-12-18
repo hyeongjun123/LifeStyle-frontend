@@ -7,7 +7,7 @@ import { useScrollPosition } from '../../hooks/useScrollPosition.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import { WishNotice } from './WishNotice.jsx'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
-import { sampleAccountSummary } from '../../data/sampleAccount.js'
+import { AiQuotaSummary } from './AiQuotaSummary.jsx'
 import { totalQuantity } from '../../data/sampleCart.js'
 import { activeOrderStatuses, sampleOrderCounts } from '../../data/sampleMyPage.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
@@ -23,7 +23,7 @@ function ActiveOrderCount() {
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
 // 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
 // 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
-function AccountMenu({ me, isMember, logout, summary }) {
+function AccountMenu({ me, isMember, logout }) {
   const location = useLocation()
   const wish = useWishState()
   const [open, setOpen] = useState(false)
@@ -50,7 +50,7 @@ function AccountMenu({ me, isMember, logout, summary }) {
             <>
               <div className="account-panel-head">
                 <strong>{me.nickname || '회원'} 님</strong>
-                <span>AI 검색·피팅 오늘 <b>{summary.aiRemaining}회</b> 남음</span>
+                <span><AiQuotaSummary /></span>
               </div>
               <ul>
                 <li><Link to="/my" onClick={handleClose}>마이페이지</Link></li>
@@ -82,7 +82,6 @@ function Header() {
   const { me, isMember, isAdmin, logout } = useAuth()
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
-  const summary = sampleAccountSummary // API 연결 전 샘플 값
   const cartCount = totalQuantity(useCart().items) // 장바구니 배지: 담긴 상품의 총수량
   const [searchOpen, setSearchOpen] = useState(false)
 
@@ -119,7 +118,7 @@ function Header() {
             <BagIcon />
             {isMember && cartCount > 0 && <span className="cart-badge" aria-hidden="true">{cartCount > 99 ? '99+' : cartCount}</span>}
           </Link>
-          <AccountMenu me={me} isMember={isMember} logout={logout} summary={summary} />
+          <AccountMenu me={me} isMember={isMember} logout={logout} />
         </div>
       </div>
       {searchOpen && (

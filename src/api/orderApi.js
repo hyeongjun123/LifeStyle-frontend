@@ -18,13 +18,16 @@ export async function previewOrder({ path, items }, options) {
   }
 }
 
-/** F-ORD-03 모의 결제. 성공하면 주문 번호. 같은 requestId로 다시 보내면 이미 만든 주문의 번호를 준다 */
-export async function createOrder({ requestId, path, items, shipping, paymentMethod, saveAddress, setDefault }) {
+/**
+ * F-ORD-03 모의 결제. 성공하면 주문 번호. 같은 requestId로 다시 보내면 이미 만든 주문의 번호를 준다.
+ * amount는 사용자가 주문서에서 본 총액. 그사이 가격이 바뀌었으면 주문하지 않고 409 PRICE_CHANGED가 온다
+ */
+export async function createOrder({ requestId, path, items, amount, shipping, paymentMethod, saveAddress, setDefault }) {
   const order = await api.post('/orders', {
     requestId, path, items,
     recipientName: shipping.recipient, recipientPhone: shipping.phone, postalCode: shipping.postalCode,
     address: shipping.address, detailAddress: shipping.detailAddress, deliveryRequest: shipping.request,
-    paymentMethod, saveAddress, setDefault,
+    paymentMethod, saveAddress, setDefault, expectedTotalAmount: amount,
   })
   return order.orderId
 }
