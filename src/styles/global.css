@@ -1186,6 +1186,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .policy-toc a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .policy-body { display: grid; gap: 28px; }
 .policy-body section { scroll-margin-top: 24px; }
+.policy-body section:focus { outline: none; }
 .policy-body h2 { margin: 0 0 8px; font-size: 1.15rem; letter-spacing: 0; }
 .policy-body ol { margin: 0; padding-left: 22px; line-height: 1.8; color: #3f3b35; }
 .policy-body li + li { margin-top: 4px; }
