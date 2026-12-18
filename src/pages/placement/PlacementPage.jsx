@@ -4,21 +4,28 @@ import { checkPlacementSize, fetchPlacementProduct, sizeCheckErrors } from '../.
 import { addToCart, cartErrorMessage, useCart } from '../../cart/cartStore.js'
 import { CartAddedDialog } from '../../components/cart/CartAddedDialog.jsx'
 import { LoadState } from '../../components/common/LoadState.jsx'
+import { FittingProgress } from '../../components/fitting/FittingProgress.jsx'
+import { FloorCornerPicker } from '../../components/placement/FloorCornerPicker.jsx'
 import { PlacementFlow } from '../../components/placement/PlacementFlow.jsx'
 import { RoomViewer } from '../../components/placement/RoomViewer.jsx'
 import { SizeCheckResult } from '../../components/placement/SizeCheckResult.jsx'
+import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { checkPhoto } from '../../data/sampleFitting.js'
 import { SPACE_MAX_MM, samplePlacementProduct, sampleSizeCheck } from '../../data/samplePlacement.js'
+import { useLeaveWarning } from '../../hooks/useLeaveWarning.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
-import { emptyLayout } from '../../utils/placementLayout.js'
+import { usePlacementWork } from '../../hooks/usePlacementWork.js'
+import { emptyLayout, hasSize } from '../../utils/placementLayout.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
 
 // F-03/F-04 가상 가구 배치:
-//   F-FUR-03 옵션 고르기 · F-FUR-01 방 사진 미리보기 · F-FUR-02 방 크기 입력 · F-FUR-04 규격 비교 · F-FUR-09 구매 연결
+//   F-FUR-03 옵션 고르기 · F-FUR-01 방 사진 · F-FUR-02 방 크기 입력 · F-FUR-04 규격 비교 · F-FUR-09 구매 연결
+//   F-FUR-05 배치 요청 · F-FUR-07 처리 상태 · F-FUR-08 결과
 // 규격을 비교하면 입력한 크기의 방을 3D로 열어 가구를 놓아 본다(RoomViewer).
-// 방 사진은 브라우저에만 두고 아직 서버로 보내지 않는다. 사진으로 방을 입체로 만드는 것(요청·상태·결과)은 서버 API가 나오면 붙인다.
-// API: GET /api/placements/products · POST /api/placements/size-check
+// 방 사진에서 바닥 네 모서리를 찍고 '사진으로 방 만들기'를 누르면 서버가 깊이를 계산해 사진 속 방을 입체로 돌려준다(하루 3회).
+// 결과는 한 번만 받을 수 있어서, 받은 뒤 화면을 떠나려 하면 묻는다. 규칙은 팀 문서 '가구배치_3D_프론트.md'.
+// API: GET /api/placements/products · POST /api/placements/size-check · POST /api/placements · GET /api/placements/{key}(/result)
 export default function PlacementPage() {
   const { productId } = useParams()
   const request = useMemberRequest({ productId }, fetchPlacementProduct, samplePlacementProduct)
@@ -70,7 +77,21 @@ function PlacementWorkspace({ product }) {
   const [room, setRoom] = useState(null) // 3D 방 크기(mm, 숫자). 옵션을 바꿔도 방은 그대로 둔다
   const [layout, setLayout] = useState(emptyLayout) // 3D 방에 놓은 가구들. 방 크기를 고쳐도 그대로 둔다
 
-  const changeOption = (id) => { setOptionId(id); setCheck(null) }
+  const [photo, setPhoto] = useState(null) // { file, url, name, width, height } 브라우저에 있는 방 사진
+  const [photoError, setPhotoError] = useState('')
+  const [points, setPoints] = useState([]) // 바닥 네 모서리 (사진 비율 0~1)
+  const [cornerError, setCornerError] = useState('')
+  const [photoRoom, setPhotoRoom] = useState(null) // { result, imageUrl } 사진으로 만든 방 (다시 받을 수 없다)
+  const [shown, setShown] = useState('photo') // 두 방이 다 있으면 어느 쪽을 보여 줄지
+  useLeaveWarning(Boolean(photoRoom), '사진으로 만든 방은 다시 받을 수 없어요. 이 화면을 떠나면 다시 요청해야 하고 하루 이용 횟수가 차감돼요. 떠날까요?')
+
+  const pickPhoto = (next) => { setPhoto(next); setPoints([]); setCornerError('') }
+  const changePoints = (next) => { setPoints(next); setCornerError('') }
+  const receivePhotoRoom = (next) => { setPhotoRoom(next); setShown('photo') }
+  // 결과는 받을 때의 사진을 따로 들고 있어서, 다른 사진을 골라도 그대로 보인다
+  useEffect(() => () => { if (photoRoom) URL.revokeObjectURL(photoRoom.imageUrl) }, [photoRoom])
+
+  const changeOption = (id) => { setOptionId(id); setCheck(null) } // 사진으로 만든 방은 그대로 두고 가구만 바뀐다
   const changeSpace = (key, value) => {
     setSpace((prev) => ({ ...prev, [key]: value }))
     setErrors((prev) => ({ ...prev, [key]: undefined }))
@@ -120,7 +141,8 @@ function PlacementWorkspace({ product }) {
         <PlacementProduct product={product} optionId={optionId} onChange={changeOption} />
 
         <div className="pl-main">
-          <RoomPhoto />
+          <RoomPhoto photo={photo} onPick={pickPhoto} error={photoError} onError={setPhotoError}
+            points={points} onPointsChange={changePoints} cornerError={cornerError} />
 
           <form className="pl-space" onSubmit={handleCheck} noValidate>
             <h2>방 크기</h2>
@@ -145,11 +167,23 @@ function PlacementWorkspace({ product }) {
 
           {check && <SizeCheckResult check={check} space={check.space} />}
 
+          <PhotoRoomRequest photo={photo} points={points} check={check} option={option} source={source} hasRoom={Boolean(photoRoom)}
+            onPhotoError={setPhotoError} onCornerError={setCornerError} onSpaceErrors={setErrors} onDone={receivePhotoRoom} />
+
           <section className="pl-next" aria-labelledby="pl-next-title">
             <h2 id="pl-next-title">3D로 배치해 보기</h2>
-            {room
-              ? <RoomViewer room={room} option={option} product={product} layout={layout} onLayoutChange={setLayout} />
-              : <p className="muted">위에서 방 크기를 넣고 ‘들어가는지 비교하기’를 누르면, 그 크기의 방에 가구를 놓아 볼 수 있어요.</p>}
+            {photoRoom && room && (
+              <div className="pl-room-tabs" role="group" aria-label="볼 방">
+                {[['photo', '사진으로 만든 방'], ['size', '크기로 만든 방']].map(([key, label]) => (
+                  <button key={key} type="button" className="chip" aria-pressed={shown === key} onClick={() => setShown(key)}>{label}</button>
+                ))}
+              </div>
+            )}
+            {photoRoom && (shown === 'photo' || !room)
+              ? <RoomViewer key="photo" photo={photoRoom} option={option} product={product} layout={layout} onLayoutChange={setLayout} />
+              : room
+                ? <RoomViewer key="size" room={room} option={option} product={product} layout={layout} onLayoutChange={setLayout} />
+                : <p className="muted">위에서 방 크기를 넣고 ‘들어가는지 비교하기’를 누르면, 그 크기의 방에 가구를 놓아 볼 수 있어요. 방 사진의 바닥 네 모서리까지 찍으면 내 방 사진에도 놓아 볼 수 있어요.</p>}
           </section>
         </div>
       </div>
@@ -188,47 +222,171 @@ function PlacementProduct({ product, optionId, onChange }) {
   )
 }
 
-// 방 사진 고르기·미리보기 (F-FUR-01). 지금은 브라우저에서만 보여 주고 서버로 보내지 않는다
-function RoomPhoto() {
-  const [photo, setPhoto] = useState(null) // { name, url }
-  const [error, setError] = useState('')
+const MIN_SHORT_SIDE = 518 // 서버의 깊이 모델이 쓰는 짧은 변
+const MAX_PIXELS = 50_000_000
+
+// 사진 크기를 읽는다(브라우저가 사진의 회전 정보를 적용한 뒤의 크기)
+const readSize = (url) => new Promise((resolve, reject) => {
+  const img = new Image()
+  img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight })
+  img.onerror = reject
+  img.src = url
+})
+
+// 방 사진 고르기 (F-FUR-01)와 바닥 네 모서리 찍기. 사진은 '사진으로 방 만들기'를 누를 때만 서버로 보낸다
+function RoomPhoto({ photo, onPick, error, onError, points, onPointsChange, cornerError }) {
   const fileRef = useRef(null)
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
 
-  const handlePick = (e) => {
+  const handlePick = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = '' // 같은 파일을 다시 골라도 반응하게
     if (!file) return
     const problem = checkPhoto(file)
-    if (problem) { setError(problem); return }
-    setError('')
-    setPhoto({ name: file.name, url: URL.createObjectURL(file) })
+    if (problem) { onError(problem); return }
+    const url = URL.createObjectURL(file)
+    let size
+    try {
+      size = await readSize(url)
+    } catch {
+      URL.revokeObjectURL(url)
+      onError('사진 파일을 읽을 수 없어요. 다른 사진을 골라 주세요.')
+      return
+    }
+    const sizeProblem = Math.min(size.width, size.height) < MIN_SHORT_SIDE
+      ? `사진이 너무 작아요. 짧은 쪽이 ${MIN_SHORT_SIDE}픽셀 이상인 사진을 골라 주세요.`
+      : size.width * size.height > MAX_PIXELS ? '사진 화소가 너무 많아요(5천만 화소 이하). 더 작은 사진을 골라 주세요.' : ''
+    if (sizeProblem) { URL.revokeObjectURL(url); onError(sizeProblem); return }
+    onError('')
+    onPick({ file, url, name: file.name, ...size })
   }
 
+  const input = (
+    <input ref={fileRef} type="file" className="sr" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+      onChange={handlePick} aria-describedby="pl-photo-help" />
+  )
   return (
     <section className="pl-photo" aria-labelledby="pl-photo-title">
       <h2 id="pl-photo-title">방 사진</h2>
-      <div className="fit-photo">
-        <label className={`fit-drop pl-drop${photo ? ' has-photo' : ''}${error ? ' has-error' : ''}`}>
-          <input ref={fileRef} type="file" className="sr" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-            onChange={handlePick} aria-describedby="pl-photo-help" />
-          {photo
-            ? <img src={photo.url} alt="고른 방 사진 미리보기" />
-            : <span className="fit-drop-empty"><strong>방 사진 고르기</strong><span>JPG·PNG·WEBP, 10MB 이하</span></span>}
-        </label>
-        <div className="fit-guide">
-          <h3>이런 사진이 좋아요</h3>
-          <ul>
-            <li>가구를 놓을 바닥이 넓게 보이는 사진</li>
-            <li>바닥 네 모서리가 보이도록 조금 위에서 찍은 사진</li>
-            <li>밝고 흔들리지 않은 사진</li>
-          </ul>
+      {photo ? (
+        <>
+          {input}
+          <FloorCornerPicker photoUrl={photo.url} points={points} onChange={onPointsChange} error={cornerError} />
           <p id="pl-photo-help" className={error ? 'field-error' : 'muted'} role={error ? 'alert' : undefined}>
-            {error || '사진은 서버로 보내지 않고 이 화면에서만 보여요. 지금 3D 방은 사진이 아니라 입력한 크기로 그려요.'}
+            {error || '가구를 놓을 자리에 물건이 있으면 결과가 부정확할 수 있어요. 바닥이 비어 있는 곳을 골라 주세요.'}{' '}
+            <button type="button" className="link" onClick={() => fileRef.current?.click()}>다른 사진으로 바꾸기</button>
           </p>
-          {photo && <button type="button" className="link" onClick={() => fileRef.current?.click()}>다른 사진으로 바꾸기</button>}
+        </>
+      ) : (
+        <div className="fit-photo">
+          <label className={`fit-drop pl-drop${error ? ' has-error' : ''}`}>
+            {input}
+            <span className="fit-drop-empty"><strong>방 사진 고르기</strong><span>JPG·PNG·WEBP, 10MB 이하</span></span>
+          </label>
+          <div className="fit-guide">
+            <h3>이런 사진이 좋아요</h3>
+            <ul>
+              <li>가구를 놓을 바닥의 네 모서리가 모두 보이는 사진</li>
+              <li>조금 위에서 내려다보며, 비스듬하지 않게 찍은 사진</li>
+              <li>놓을 자리가 비어 있고, 밝고 흔들리지 않은 사진</li>
+            </ul>
+            <p id="pl-photo-help" className={error ? 'field-error' : 'muted'} role={error ? 'alert' : undefined}>
+              {error || '사진은 ‘사진으로 방 만들기’를 누를 때만 서버로 보내고, 처리가 끝나면 서버에서 바로 지워요.'}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
+    </section>
+  )
+}
+
+const progressTexts = { PENDING: '요청을 받았어요. 순서를 기다리고 있어요', PROCESSING: '사진 속 방의 깊이를 재고 있어요' }
+const requestMessages = {
+  busy: '이미 진행 중인 가상 체험(피팅·배치)이 있어요. 끝난 뒤 다시 요청해 주세요.',
+  limit: '오늘 사진으로 방 만들기 횟수(3회)를 모두 썼어요. 자정(한국 시각)에 다시 쓸 수 있어요. 크기로 만든 방은 계속 쓸 수 있어요.',
+  gone: '결과가 만료되었어요. 다시 요청해 주세요. 다시 요청하면 이용 횟수가 차감돼요.',
+  failed: '사진으로 방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+}
+
+// 사진으로 방 만들기 (F-FUR-05 요청 · F-FUR-07 상태 · F-FUR-08 결과 받기)
+// 사진, 바닥 네 점, 규격 비교까지 마친 공간 크기로 요청한다. 결과는 한 번만 받아 onDone으로 넘긴다
+function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPhotoError, onCornerError, onSpaceErrors, onDone }) {
+  const work = usePlacementWork()
+  const [stage, setStage] = useState('idle') // idle → sending → running → fetching
+  const [requestKey, setRequestKey] = useState(null)
+  const [message, setMessage] = useState('')
+  const busy = stage !== 'idle'
+  const remaining = source === 'sample' ? sampleAccountSummary.placementRemaining : null
+
+  const missing = [
+    !photo && '방 사진 고르기',
+    photo && points.length < 4 && `바닥 모서리 ${4 - points.length}개 더 찍기`,
+    !check && '방 크기 넣고 비교하기',
+    !hasSize(option) && '규격 정보가 있는 옵션 고르기',
+  ].filter(Boolean)
+
+  const fail = (error) => {
+    const e = work.errorOf(error)
+    setStage('idle')
+    if (e.kind === 'floor') {
+      onCornerError(`${e.message} 바닥 모서리를 다시 찍어 주세요.`)
+      setMessage('바닥 모서리로 방의 위치를 계산하지 못했어요. 사진 위의 점을 고친 뒤 다시 요청해 주세요. 이번 요청은 횟수가 차감되지 않아요.')
+      document.querySelector('.pl-corners')?.scrollIntoView({ block: 'center' })
+    } else if (e.kind === 'photo') {
+      onPhotoError(e.message)
+      setMessage('이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요.')
+    } else if (e.kind === 'space') {
+      onSpaceErrors(e.fields)
+      setMessage('방 크기를 확인해 주세요.')
+    } else {
+      setMessage(e.message ?? requestMessages[e.kind] ?? requestMessages.failed)
+    }
+  }
+
+  const handleRequest = async () => {
+    if (missing.length || busy) return
+    setMessage('')
+    setStage('sending')
+    try {
+      const { requestKey: key } = await work.request({
+        file: photo.file, optionId: option.optionId, space: check.space, points, image: { width: photo.width, height: photo.height },
+      })
+      setRequestKey(key)
+      setStage('running')
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  const handleFinish = async ({ status, message: failMessage }) => {
+    if (status === 'FAILED') { setStage('idle'); setMessage(`${failMessage ?? requestMessages.failed} 실패한 요청은 이용 횟수가 차감되지 않아요.`); return }
+    setStage('fetching')
+    try {
+      const result = await work.result(requestKey)
+      onDone({ result, imageUrl: URL.createObjectURL(photo.file) })
+      setStage('idle')
+      setMessage('')
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  return (
+    <section className="pl-request" aria-labelledby="pl-request-title">
+      <h2 id="pl-request-title">내 방 사진에 놓아 보기</h2>
+      <p className="muted">
+        서버가 사진 속 방의 깊이와 바닥 위치를 계산해 입체로 만들어요. 하루 3회까지{remaining !== null && ` (오늘 남은 ${remaining}회)`} 쓸 수 있고, 실패하면 차감되지 않아요.
+        {hasRoom && ' 가구나 옵션만 바꾸는 건 다시 요청하지 않아도 돼요.'}
+      </p>
+      {missing.length > 0 && !busy && <p className="pl-request-missing">먼저 해 주세요: {missing.join(' · ')}</p>}
+      {stage === 'running' && (
+        <FittingProgress requestKey={requestKey} readStatus={work.status} onDone={handleFinish} texts={progressTexts} note="보통 몇 초에서 30초, 최대 120초까지 걸려요." />
+      )}
+      {stage === 'fetching' && <p className="muted" role="status">결과를 받는 중이에요…</p>}
+      {message && <p className="field-error" role="alert">{message}</p>}
+      <button type="button" className="btn" disabled={missing.length > 0 || busy} onClick={handleRequest}>
+        {stage === 'sending' ? '보내는 중…' : busy ? '만드는 중…' : hasRoom ? '사진으로 방 다시 만들기' : '사진으로 방 만들기'}
+      </button>
     </section>
   )
 }

@@ -3,4 +3,5 @@
 export const sampleAccountSummary = {
   aiRemaining: 7,
   fittingRemaining: 3, // 가상 피팅 하루 5회 중 남은 횟수 (F-COM-04)
+  placementRemaining: 3, // 가구 배치(사진으로 방 만들기) 하루 3회 중 남은 횟수
 }

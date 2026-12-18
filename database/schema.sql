@@ -296,7 +296,8 @@ CREATE TABLE tblFurnitureSpec (
 	productOptionId BIGINT NOT NULL, /* 상품 옵션 번호 */
 	widthMm NUMERIC(10,2) NOT NULL, /* 가로 길이 */
 	depthMm NUMERIC(10,2) NOT NULL, /* 깊이 길이 */
-	heightMm NUMERIC(10,2) NOT NULL /* 높이 길이 */
+	heightMm NUMERIC(10,2) NOT NULL, /* 높이 길이 */
+	modelPath VARCHAR(500) /* 가구 모델 파일 경로 */
 );
 
 COMMENT ON TABLE tblFurnitureSpec IS '가구 규격';
@@ -310,6 +311,8 @@ COMMENT ON COLUMN tblFurnitureSpec.widthMm IS '가로 길이';
 COMMENT ON COLUMN tblFurnitureSpec.depthMm IS '깊이 길이';
 
 COMMENT ON COLUMN tblFurnitureSpec.heightMm IS '높이 길이';
+
+COMMENT ON COLUMN tblFurnitureSpec.modelPath IS '가구 모델 파일 경로';
 
 ALTER TABLE tblFurnitureSpec
 	ADD
