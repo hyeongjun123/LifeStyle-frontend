@@ -154,7 +154,8 @@ function PlacementWorkspace({ product }) {
         </div>
       </div>
 
-      <PlacementBuyBox product={product} option={option} />
+      <PlacementBuyBox product={product} option={option}
+        extras={layout.extras.map((e) => ({ key: e.key, product: e.product, option: e.product.options.find((o) => o.optionId === e.optionId) }))} />
     </div>
   )
 }
@@ -232,8 +233,14 @@ function RoomPhoto() {
   )
 }
 
-// 구매 연결 (F-FUR-09). 고른 옵션을 담는다. 품절이면 담을 수 없다
-function PlacementBuyBox({ product, option }) {
+// 구매 연결 (F-FUR-09). 고른 옵션을 담는다. 품절이면 담을 수 없다.
+// 3D 방에 가구를 더 놓았으면(extras) 놓은 가구 전부를 체크 목록으로 보여 주고, 고른 것만 한 번에 담는다
+function PlacementBuyBox({ product, option, extras }) {
+  if (extras.length) return <PlacedFurnitureBuyBox lines={[{ key: 'main', product, option }, ...extras]} />
+  return <SingleBuyBox product={product} option={option} />
+}
+
+function SingleBuyBox({ product, option }) {
   const [adding, setAdding] = useState(false)
   const [message, setMessage] = useState('')
   const [added, setAdded] = useState(null)
@@ -263,6 +270,63 @@ function PlacementBuyBox({ product, option }) {
         </div>
       </div>
       {message && <p className="field-error" role="alert">{message}</p>}
+    </section>
+  )
+}
+
+// 놓은 가구 한 번에 담기. 같은 가구를 두 개 놓았으면 두 번 담긴다(장바구니에서 수량 2).
+// 처음에는 담을 수 있는 가구가 모두 체크돼 있고, 담은 가구는 다시 담지 않게 체크를 푼다
+function PlacedFurnitureBuyBox({ lines }) {
+  const [unchecked, setUnchecked] = useState(() => new Set()) // 새로 놓은 가구는 체크된 채로 나오게 '푼 것'만 기억한다
+  const [adding, setAdding] = useState(false)
+  const [message, setMessage] = useState('')
+  const [added, setAdded] = useState(null)
+  const chosen = lines.filter((l) => !l.option.soldOut && !unchecked.has(l.key))
+  const total = chosen.reduce((sum, l) => sum + l.option.price, 0)
+
+  const check = (key, on) => {
+    setMessage('')
+    setUnchecked((prev) => { const next = new Set(prev); if (on) next.delete(key); else next.add(key); return next })
+  }
+  const handleAdd = async () => {
+    setMessage('')
+    setAdding(true)
+    const done = []
+    const failed = []
+    for (const l of chosen) {
+      try {
+        await addToCart({ optionId: l.option.optionId, quantity: 1, sample: l.option.sample })
+        done.push(l)
+      } catch (error) {
+        failed.push(`${l.product.name}: ${cartErrorMessage(error)}`)
+      }
+    }
+    setAdding(false)
+    setUnchecked((prev) => new Set([...prev, ...done.map((l) => l.key)]))
+    if (done.length) setAdded(done.map((l) => ({ name: l.product.name, detail: `${l.option.label} · 1개`, imageUrl: l.option.imageUrl ?? l.product.imageUrl })))
+    if (failed.length) setMessage(`담지 못한 가구가 있어요. ${failed.join(' / ')}${done.length ? ' 나머지는 담았어요.' : ''}`)
+  }
+
+  return (
+    <section className="fit-buy pl-buy" aria-labelledby="pl-buy-title">
+      {added && <CartAddedDialog lines={added} onClose={() => setAdded(null)} />}
+      <h2 id="pl-buy-title">놓은 가구 사기</h2>
+      <ul>
+        {lines.map((l) => (
+          <li key={l.key}>
+            <label className="fit-buy-name">
+              <input type="checkbox" disabled={l.option.soldOut} checked={!l.option.soldOut && !unchecked.has(l.key)} onChange={(e) => check(l.key, e.target.checked)} />
+              <span>{l.product.name}<small>{l.option.label} · {l.option.soldOut ? '품절이라 담을 수 없어요' : won(l.option.price)}</small></span>
+            </label>
+            <a className="link" href={l.product.detailPath} target="_blank" rel="noreferrer">상품 보기</a>
+          </li>
+        ))}
+      </ul>
+      {message && <p className="field-error" role="alert">{message}</p>}
+      <div className="fit-buy-foot">
+        <p>고른 가구 {chosen.length}개 <strong>{won(total)}</strong></p>
+        <button type="button" className="btn" disabled={!chosen.length || adding} onClick={handleAdd}>{adding ? '담는 중…' : '고른 가구 담기'}</button>
+      </div>
     </section>
   )
 }
