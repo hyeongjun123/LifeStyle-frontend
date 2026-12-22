@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ServerNotReady } from '../../components/admin/ServerNotReady.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import {
   canRetry, embeddingTargets, jobTypeLabel, productName, retryJob, runBulkEmbedding, syncJobs, syncStatusLabel, vectorState,
@@ -7,6 +8,8 @@ import {
 // M-05 AI 데이터 관리 (F-DAT-05 일괄 임베딩 · 07 동기화 오류 재처리 · 08 벡터 재구축은 추가 기능).
 // 일괄 임베딩은 서버가 켜질 때 자동으로 돌지 않고 관리자가 실행한다. 최신 벡터가 있는 상품은 건너뛴다.
 // API: POST /api/admin/vectors/bulk · GET /api/admin/vectors/sync-status · POST /{vectorSyncId}/retry · POST /rebuild
+// 서버에 아직 이 API들이 없어서, 실제 로그인이면 예시 화면으로만 보여 주고 실행은 막는다(ServerNotReady). 샘플 로그인은 샘플로 동작한다
+const apis = ['POST /api/admin/vectors/bulk', 'GET /api/admin/vectors/sync-status', 'POST /api/admin/vectors/{id}/retry', 'POST /api/admin/vectors/rebuild']
 const filters = [['', '전체'], ['OPEN', '미처리'], ['FAILED', '실패']]
 
 export default function AdminAiDataPage() {
@@ -50,6 +53,7 @@ export default function AdminAiDataPage() {
   return (
     <div className="my-sub admin-page">
       <MyHead eyebrow="AI Data" title="AI 데이터 관리" desc="AI 검색이 읽는 상품 벡터를 만들고, 동기화에 실패한 작업을 다시 처리해요." />
+      <ServerNotReady apis={apis}>
       {notice.text && <p className={`notice${notice.error ? ' notice-error' : ''}`} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
 
       <div className="admin-cards">
@@ -98,6 +102,7 @@ export default function AdminAiDataPage() {
           {rebuild === 'done' && <p className="muted" role="status">새 벡터 {targets.length}개를 만들고 검증한 뒤 검색 대상을 바꿨어요 (샘플).</p>}
         </div>
       </section>
+      </ServerNotReady>
     </div>
   )
 }
