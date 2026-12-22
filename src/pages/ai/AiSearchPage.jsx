@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AiCard } from '../../components/ai/AiCard.jsx'
 import { AiOptionDialog } from '../../components/ai/AiOptionDialog.jsx'
+import { cachedServerSearch, searchAiServer } from '../../api/aiApi.js'
+import { useCart } from '../../cart/cartStore.js'
 import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../../data/sampleAi.js'
 import { useAiRemaining } from '../../hooks/useAiRemaining.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -10,6 +12,8 @@ import { useWish } from '../../hooks/useWish.js'
 // S-03 AI 상품 검색 (F-AIS-01 입력 · 10 결과 · 11 결과 없음 · 12 오류 · 13 정렬, F-COM-04 이용 한도).
 // 회원 전용(라우트에서 확인). 문장은 주소(?q=)에 담아 상세에서 돌아와도 같은 결과를 보여 준다.
 // 정렬은 이미 받은 추천 목록만 다시 줄 세우고 AI를 다시 부르지 않는다.
+// 실제 로그인은 POST /api/ai/recommendations(api/aiApi.js), 샘플 로그인은 샘플 엔진(data/sampleAi.js)을 쓴다.
+// 서버 결과에는 추천 이유·'AI가 이해한 조건'·등록일이 없어서 그 부분과 최신순 정렬을 빼고, 서버가 준 안내 문구를 보여 준다.
 const sorts = [
   { value: 'recommended', label: '추천순' },
   { value: 'priceAsc', label: '낮은 가격순' },
@@ -24,7 +28,12 @@ const sorters = {
   rating: (a, b) => (b.product.rating ?? 0) - (a.product.rating ?? 0) || a.rank - b.rank,
   latest: (a, b) => a.order - b.order,
 }
-const steps = ['요청 문장에서 조건을 찾고 있어요', '조건에 맞는 상품을 고르고 있어요', '추천 이유를 정리하고 있어요']
+const sampleSteps = ['요청 문장에서 조건을 찾고 있어요', '조건에 맞는 상품을 고르고 있어요', '추천 이유를 정리하고 있어요']
+const serverSteps = ['요청 문장을 이해하고 있어요', '비슷한 상품을 찾고 있어요', '가격 조건과 판매 상태를 확인하고 있어요']
+const engines = {
+  sample: { search: (q, limited) => searchAi(q, { limited }), cached: cachedSearch, steps: sampleSteps },
+  server: { search: (q) => searchAiServer(q), cached: cachedServerSearch, steps: serverSteps },
+}
 const MAX_LENGTH = 300
 
 export default function AiSearchPage() {
@@ -46,23 +55,25 @@ export default function AiSearchPage() {
   const [picking, setPicking] = useState(null)
   const inputRef = useRef(null)
 
+  const engine = engines[useCart().source === 'sample' ? 'sample' : 'server']
+  const { steps } = engine
   const remaining = useAiRemaining()?.search ?? null // 모르면(실제 회원) null: 한도를 넘으면 검색할 때 429로 알려 준다
   const usedUp = remaining !== null && remaining <= 0
   const limited = remaining !== null // 샘플 로그인만 샘플 횟수를 센다
   const key = `${q}#${attempt}`
-  const cached = q ? cachedSearch(q) : null
+  const cached = q ? engine.cached(q) : null
   const outcome = cached ? { result: cached } : done?.key === key ? done : null
   const loading = Boolean(q) && !outcome
 
   useEffect(() => {
-    if (!q || cachedSearch(q)) return
+    if (!q || engine.cached(q)) return
     let alive = true
     const timers = [setTimeout(() => alive && setStep(1), 550), setTimeout(() => alive && setStep(2), 1100)]
-    searchAi(q, { limited })
+    engine.search(q, limited)
       .then((result) => alive && setDone({ key, result }))
       .catch((error) => alive && setDone({ key, error }))
     return () => { alive = false; timers.forEach(clearTimeout); setStep(0) }
-  }, [q, key, limited])
+  }, [q, key, limited, engine])
 
   const handleSearch = (text) => {
     const next = text.trim()
@@ -76,7 +87,8 @@ export default function AiSearchPage() {
 
   const result = outcome?.result
   const error = outcome?.error
-  const items = result ? [...result.items].sort(sorters[sort]) : []
+  const shownSorts = result?.fromServer ? sorts.filter((s) => s.value !== 'latest') : sorts // 서버 카드에는 등록일이 없다
+  const items = result ? [...result.items].sort(sorters[shownSorts.some((s) => s.value === sort) ? sort : 'recommended']) : []
 
   return (
     <div className="cart-page ai-page">
@@ -152,21 +164,23 @@ export default function AiSearchPage() {
 
         {result && !result.conditions.outOfScope && (
           <>
-            <div className="ai-understood">
-              <p className="ai-understood-title">AI가 이해한 조건</p>
-              <ul className="ai-chips">
-                {result.chips.map(([label, value]) => <li key={label + value}><span>{label}</span>{value}</li>)}
-              </ul>
-            </div>
+            {result.chips.length > 0 && (
+              <div className="ai-understood">
+                <p className="ai-understood-title">AI가 이해한 조건</p>
+                <ul className="ai-chips">
+                  {result.chips.map(([label, value]) => <li key={label + value}><span>{label}</span>{value}</li>)}
+                </ul>
+              </div>
+            )}
 
             {items.length > 0 ? (
               <>
                 <div className="list-toolbar">
-                  <p className="muted" role="status">‘{result.query}’ 추천 상품 {items.length}개</p>
+                  <p className="muted" role="status">‘{result.query}’ 추천 상품 {items.length}개{result.fromServer && ' · 비슷한 순서로 최대 10개'}</p>
                   <label className="sort-select">
                     <span className="sr">정렬</span>
                     <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                      {sorts.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                      {shownSorts.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
                   </label>
                 </div>
@@ -180,7 +194,7 @@ export default function AiSearchPage() {
               </>
             ) : (
               <div className="ai-state">
-                <h2>조건에 맞는 상품을 찾지 못했어요</h2>
+                <h2>{result.fromServer && result.message ? result.message : '조건에 맞는 상품을 찾지 못했어요'}</h2>
                 <p className="muted">맞지 않는 상품을 억지로 추천하지 않았어요. 가격이나 색상 같은 조건을 하나 빼거나 다르게 말해 보세요.</p>
                 <Link className="btn secondary" to="/list/all">전체 상품에서 찾기</Link>
               </div>
