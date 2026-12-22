@@ -1,5 +1,6 @@
-import { Component, lazy, Suspense, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { furnitureShape } from '../../utils/furnitureShape.js'
+import { modelProgressSnapshot, subscribeModelProgress } from '../../utils/modelProgress.js'
 import { toRoomPoint } from '../../utils/placementPhoto.js'
 import { clampToRoom, freeSpot, hasSize, overflowAxes, overlappingPairs, placeableOption, startPosition, wallGaps } from '../../utils/placementLayout.js'
 import { FurniturePicker } from './FurniturePicker.jsx'
@@ -45,6 +46,9 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
   const [picking, setPicking] = useState(false)
   const [viewKey, setViewKey] = useState(0)
   const [view, setView] = useState(zeroView) // 사진 방의 시점 회전(도)
+  const captureRef = useRef(null) // 사진 방 화면 캡처 (PhotoRoomScene이 채운다)
+  const [shot, setShot] = useState(null) // 전후 비교: { url } 또는 { error }
+  useEffect(() => () => { if (shot?.url) URL.revokeObjectURL(shot.url) }, [shot])
 
   if (!hasSize(option)) return <p className="muted">이 옵션은 규격 정보가 없어 3D로 놓아 볼 수 없어요. 다른 옵션을 골라 주세요.</p>
   if (!hasWebGL()) return <p className="field-error" role="alert">이 브라우저에서는 3D 화면을 볼 수 없어요. 최신 Chrome이나 Edge에서 다시 열어 주세요. 규격 비교 결과는 그대로 쓸 수 있어요.</p>
@@ -97,6 +101,14 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
     : crossing.length
       ? `‘${selected.product.name}’ 가구가 다른 가구와 겹쳐요: ${crossing.map((n) => `‘${n}’`).join(', ')}`
       : `‘${selected.product.name}’ 벽까지 거리: 왼쪽 ${mm(gaps.left)} · 오른쪽 ${mm(gaps.right)} · 안쪽 ${mm(gaps.back)} · 앞쪽 ${mm(gaps.front)}`
+  const takeShot = async () => {
+    try {
+      const blob = await captureRef.current?.()
+      setShot(blob ? { url: URL.createObjectURL(blob) } : { error: true })
+    } catch {
+      setShot({ error: true })
+    }
+  }
   const hasModel = (item) => item.option.modelUrl || furnitureShape({ type: item.product.type, name: item.product.name, ...item.size })
 
   return (
@@ -105,12 +117,13 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
         <SceneBoundary>
           <Suspense fallback={<p className="muted pl-3d-wait" role="status">3D 화면을 준비하는 중이에요…</p>}>
             {photo
-              ? <PhotoRoomScene photo={photo} items={sceneItems} view={view} onView={setView} onMove={move} onSelect={setSelectedKey}
+              ? <PhotoRoomScene photo={photo} items={sceneItems} view={view} onView={setView} onMove={move} onSelect={setSelectedKey} captureRef={captureRef}
                   label={`내 방 사진에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
               : <RoomScene room={room} items={sceneItems} viewKey={viewKey} onMove={move} onSelect={setSelectedKey}
                   label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
           </Suspense>
         </SceneBoundary>
+        <ModelDownloads />
       </div>
       <p className={`pl-3d-status${over.length || crossing.length ? ' is-over' : ''}`} role="status">
         {status}
@@ -133,9 +146,11 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
         <div>
           <button type="button" className="link" onClick={() => { setViewKey((n) => n + 1); setView(zeroView) }}>처음 시점으로</button>
           <button type="button" className="link" onClick={() => update(selected.key, { moved: null, rotation: 0 })}>처음 자리로</button>
+          {photo && <button type="button" className="link" onClick={takeShot}>{shot ? '지금 화면으로 다시 비교' : '전후 비교'}</button>}
         </div>
         {photo && <ViewSliders view={view} limits={photo.result.view} onChange={setView} />}
       </div>
+      {photo && shot && <BeforeAfter before={photo.imageUrl} shot={shot} productName={product.name} onClose={() => setShot(null)} />}
 
       <section className="pl-items" aria-labelledby="pl-items-title">
         <div className="pl-items-head">
@@ -184,6 +199,54 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
 }
 
 const spaceCenter = ({ floor, space }) => floor.origin.map((v, i) => v + floor.widthAxis[i] * (space.width / 2) + floor.depthAxis[i] * (space.depth / 2))
+
+const mb = (bytes) => (bytes / 1e6).toFixed(1)
+
+// 가구 3D 모델(12~50MB)을 받는 동안 3D 화면 아래쪽에 받은 양을 보여 준다. 그동안 가구는 기본 모양으로 보인다
+function ModelDownloads() {
+  const { loaded, total, count } = useSyncExternalStore(subscribeModelProgress, modelProgressSnapshot)
+  if (!count) return null
+  return (
+    <div className="pl-model-progress">
+      {/* 숫자는 계속 바뀌므로 화면 낭독은 처음 한 번만 하고, 받은 양은 진행 막대로 읽게 한다 */}
+      <span><span role="status">가구 3D 모델을 받는 중이에요{count > 1 ? ` (${count}개)` : ''}</span>
+        <span aria-hidden="true"> · {total ? `${mb(loaded)} / ${mb(total)}MB` : `${mb(loaded)}MB`}</span></span>
+      <progress max={total || undefined} value={total ? loaded : undefined} aria-label="가구 3D 모델 받기" />
+    </div>
+  )
+}
+
+// 전후 비교 (F-FUR-08). 원본 방 사진과, 가구를 놓은 화면을 찍은 이미지를 나란히 보여 준다. 찍은 이미지는 저장할 수 있다
+function BeforeAfter({ before, shot, productName, onClose }) {
+  return (
+    <section className="pl-compare" aria-labelledby="pl-compare-title">
+      <div className="pl-compare-head">
+        <h3 id="pl-compare-title">전후 비교</h3>
+        <button type="button" className="link" onClick={onClose}>닫기</button>
+      </div>
+      {shot.error
+        ? <p className="field-error" role="alert">화면을 찍지 못했어요. 3D 화면이 다 보인 뒤 다시 눌러 주세요.</p>
+        : (
+          <>
+            <div className="pl-compare-pair">
+              <figure>
+                <img src={before} alt="가구를 놓기 전 원본 방 사진" />
+                <figcaption>전 · 원본 사진</figcaption>
+              </figure>
+              <figure>
+                <img src={shot.url} alt={`${productName} 배치 후 방 화면`} />
+                <figcaption>후 · 가구를 놓은 화면</figcaption>
+              </figure>
+            </div>
+            <p className="muted">
+              ‘전후 비교’를 누른 순간의 화면이에요. 가구를 옮겼다면 ‘지금 화면으로 다시 비교’를 눌러 주세요.{' '}
+              <a className="link" href={shot.url} download="가구배치-비교.jpg">찍은 화면 저장</a>
+            </p>
+          </>
+        )}
+    </section>
+  )
+}
 
 // 사진 방의 보는 방향. 끌기 대신 키보드로도 바꿀 수 있게 한다. 범위는 서버가 정한 값(좌우·위아래 ±도)
 function ViewSliders({ view, limits, onChange }) {

@@ -1,8 +1,10 @@
-import { Component, Suspense, useMemo, useRef } from 'react'
-import { useThree } from '@react-three/fiber'
-import { useGLTF, useTexture } from '@react-three/drei'
+import { Component, Suspense, useEffect, useMemo, useRef } from 'react'
+import { useLoader, useThree } from '@react-three/fiber'
+import { useTexture } from '@react-three/drei'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { Box3, MathUtils, Matrix4, Plane, SRGBColorSpace, Vector3 } from 'three'
 import { furnitureColors, furnitureShape } from '../../utils/furnitureShape.js'
+import { reportModelProgress, waitForModel } from '../../utils/modelProgress.js'
 import { coverTexture } from '../../utils/placementLayout.js'
 import { FurnitureShape } from './FurnitureShape.jsx'
 
@@ -63,7 +65,7 @@ export function Furniture({ item, onMove, onSelect }) {
       onPointerOver={() => { if (!grab.current) setCursor('grab') }}
       onPointerOut={() => { if (!grab.current) setCursor('') }}>
       {option.modelUrl
-        ? <Fallback key={option.modelUrl} fallback={basic}><Suspense fallback={basic}><Model url={option.modelUrl} size={size} /></Suspense></Fallback>
+        ? <Fallback key={option.modelUrl} fallback={basic}><Suspense fallback={<>{basic}<Waiting url={option.modelUrl} /></>}><Model url={option.modelUrl} size={size} /></Suspense></Fallback>
         : basic}
       {selected && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.004} raycast={() => null}>
@@ -81,9 +83,15 @@ export function Furniture({ item, onMove, onSelect }) {
   )
 }
 
-// 3D 모델(GLB)을 실제 규격에 맞춘다: 크기를 재서 가로·높이·깊이를 맞추고, 바닥 한가운데를 (0, 0, 0)에 둔다
+// 모델을 받는 동안(기본 모양을 대신 보여 주는 동안) 화면 위 진행 안내에 이 주소를 올린다. 받기가 끝나거나 실패하거나 가구를 바꾸면 내린다
+function Waiting({ url }) {
+  useEffect(() => waitForModel(url), [url])
+  return null
+}
+
+// 3D 모델(GLB)을 실제 규격에 맞춘다. 같은 주소는 한 번만 받아 다시 쓴다(useLoader 캐시). 받는 양은 진행 안내로 알린다: 크기를 재서 가로·높이·깊이를 맞추고, 바닥 한가운데를 (0, 0, 0)에 둔다
 function Model({ url, size }) {
-  const { scene } = useGLTF(url, false, false) // 압축 해제 파일을 외부 서버에서 받지 않는다
+  const { scene } = useLoader(GLTFLoader, url, undefined, (e) => reportModelProgress(url, e)) // 압축하지 않은 GLB라 DRACO 등은 쓰지 않는다
   const [w, h, d] = size
   const fitted = useMemo(() => {
     const object = scene.clone(true)

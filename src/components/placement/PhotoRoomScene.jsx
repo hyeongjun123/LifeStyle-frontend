@@ -13,21 +13,60 @@ import { Furniture } from './PlacedFurniture.jsx'
 // photo: { result(parsePlacementResult 모양), imageUrl(브라우저에 있는 원본 사진), room(BufferGeometry 또는 null) }, view: { yaw, pitch } (도)
 const PHOTO_MAX_WIDTH = 4096
 const xAxis = new Vector3(1, 0, 0)
+const OUTLINE = 'space-outline' // 전후 비교 캡처에서는 숨기는 공간 테두리
+const SHOT_MAX_WIDTH = 2048 // 캡처 이미지 가로(원본 사진이 더 작으면 사진 크기)
 
-export default function PhotoRoomScene({ photo, items, view, onView, onMove, onSelect, label }) {
+// captureRef.current() → 지금 보이는 화면(사진 보기면 원본 사진 + 3D)을 JPEG Blob으로 (전후 비교용)
+export default function PhotoRoomScene({ photo, items, view, onView, onMove, onSelect, label, captureRef }) {
   const { result, imageUrl } = photo
   const photoView = view.yaw === 0 && view.pitch === 0
+  const imgRef = useRef(null)
   return (
     <div className="pl-photo-scene">
-      <img src={imageUrl} alt="" aria-hidden="true" className="pl-photo-scene-img" hidden={!photoView} />
+      <img ref={imgRef} src={imageUrl} alt="" aria-hidden="true" className="pl-photo-scene-img" hidden={!photoView} />
       <div className="pl-photo-scene-canvas">
         <Canvas flat frameloop="demand" dpr={[1, 2]} role="img" aria-label={label}
           camera={{ fov: result.camera.verticalFovDeg, near: 0.05, far: 200, position: [0, 0, 0] }}>
           <SceneBody photo={photo} photoView={photoView} items={items} view={view} onView={onView} onMove={onMove} onSelect={onSelect} />
+          {captureRef && <Capture captureRef={captureRef} photoImg={photoView ? imgRef : null} imageWidth={result.image.width} />}
         </Canvas>
       </div>
     </div>
   )
+}
+
+// 화면 캡처. 그린 직후에 읽어야 하므로(그리기 버퍼를 남기지 않음) 잠깐 사진 크기로 키워 한 번 그리고 바로 2D 캔버스에 옮긴 뒤 되돌린다.
+// 공간 테두리는 빼고 찍는다. 사진 보기에서는 3D 캔버스가 투명하니 원본 사진을 먼저 깔고 그 위에 3D를 얹는다
+function Capture({ captureRef, photoImg, imageWidth }) {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    captureRef.current = () => {
+      const source = gl.domElement
+      const ratio = gl.getPixelRatio()
+      const outline = scene.getObjectByName(OUTLINE)
+      const out = document.createElement('canvas')
+      try {
+        gl.setPixelRatio(Math.min(imageWidth, SHOT_MAX_WIDTH) / source.clientWidth)
+        if (outline) outline.visible = false
+        gl.render(scene, camera)
+        out.width = source.width
+        out.height = source.height
+        const ctx = out.getContext('2d')
+        if (photoImg?.current) ctx.drawImage(photoImg.current, 0, 0, out.width, out.height)
+        ctx.drawImage(source, 0, 0)
+      } finally {
+        if (outline) outline.visible = true
+        gl.setPixelRatio(ratio)
+        invalidate()
+      }
+      return new Promise((resolve, reject) => out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('화면을 저장하지 못했어요'))), 'image/jpeg', 0.92))
+    }
+    return () => { captureRef.current = null }
+  }, [captureRef, photoImg, imageWidth, gl, scene, camera, invalidate])
+  return null
 }
 
 function SceneBody({ photo, photoView, items, view, onView, onMove, onSelect }) {
@@ -88,7 +127,7 @@ function SpaceOutline({ space }) {
   }, [space.width, space.depth])
   useEffect(() => () => geometry.dispose(), [geometry])
   return (
-    <lineLoop geometry={geometry} raycast={() => null}>
+    <lineLoop name={OUTLINE} geometry={geometry} raycast={() => null}>
       <lineBasicMaterial color="#2f6b45" transparent opacity={0.8} depthTest={false} />
     </lineLoop>
   )
