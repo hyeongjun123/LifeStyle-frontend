@@ -624,6 +624,9 @@ ALTER TABLE tblReview
 			orderItemId
 		);
 
+/* 상품별 리뷰 목록·평균 별점 조회용 (리뷰가 많아지면 상품 번호로 빨리 찾게) */
+CREATE INDEX idx_review_product ON tblReview(productId);
+
 /* 리뷰 이미지 */
 CREATE TABLE tblReviewImage (
 	reviewImageId BIGINT DEFAULT nextval('seqReviewImage') NOT NULL, /* 리뷰 이미지 번호 */
