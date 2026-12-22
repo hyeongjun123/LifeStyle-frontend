@@ -21,7 +21,7 @@ function ActiveOrderCount() {
 }
 
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
-// 비회원은 안내 + 로그인·회원가입, 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
+// 비회원은 안내 + 로그인/회원가입 버튼 하나(소셜 로그인이라 가입도 같은 버튼으로 시작), 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
 // 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
 function AccountMenu({ me, isMember, logout }) {
   const location = useLocation()
@@ -67,8 +67,7 @@ function AccountMenu({ me, isMember, logout }) {
             <>
               <p className="account-panel-head">로그인하고 AI 검색과<br />가상 피팅을 이용해 보세요</p>
               <div className="account-panel-actions">
-                <Link className="btn" to="/login" state={{ from }} onClick={handleClose}>로그인</Link>
-                <Link to="/login" state={{ from, signup: true }} onClick={handleClose}>회원가입</Link>
+                <Link className="btn" to="/login" state={{ from }} onClick={handleClose}>로그인/회원가입</Link>
               </div>
             </>
           )}
