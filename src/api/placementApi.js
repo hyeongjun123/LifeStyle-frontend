@@ -1,13 +1,14 @@
 import { api } from './client.js'
 import { parsePlacementResult } from '../utils/placementPhoto.js'
 
-// 가구 배치 (F-03/F-04, F-FUR-01~10) 서버 연결. 형식은 팀 문서 '가구배치_3D_프론트.md' 3장을 따른다
+// 가구 배치 (F-03/F-04, F-FUR-01~10) 서버 연결. 형식은 팀 문서 '가구배치_3D_프론트_20261221.md' 3장을 따른다
 //   GET  /api/placements/products → 배치 이미지가 있는 가구 옵션 목록 (옵션 한 줄씩, 페이지 없음)
 //   POST /api/placements/size-check { optionId, spaceWidth, spaceDepth, spaceHeight } (mm, 저장 안 함)
 //        → { result: FIT|OVER|UNKNOWN, furnitureWidth·Depth·Height, widthMargin·depthMargin·heightMargin }
 //   POST /api/placements (multipart: roomImage, optionId, spaceWidth·Depth·Height, floorPoints 8개) → 202 { requestKey, status: PENDING }
 //   GET  /api/placements/{requestKey} → { requestKey, status: PENDING|PROCESSING|COMPLETED|FAILED, resultUrl, message }
-//   GET  /api/placements/{requestKey}/result → 깊이 지도·바닥 정보(JSON). 한 번만 받을 수 있고 다시 부르면 410 AI_RESULT_GONE
+//   GET  /api/placements/{requestKey}/result → 깊이 지도·바닥 정보·roomUrl(JSON). 한 번만 받을 수 있고 다시 부르면 410 AI_RESULT_GONE
+//   GET  /api/placements/{requestKey}/room → 방 메시 GLB(16~25MB). 한 번만 받을 수 있다. 실패하면 깊이 지도로 대체 메시를 그린다
 
 const num = (v) => (v == null ? null : Number(v))
 
@@ -88,6 +89,39 @@ export async function placementResult(requestKey) {
   return parsePlacementResult(await api.get(`/placements/${encodeURIComponent(requestKey)}/result`))
 }
 
+const ROOM_PATH = /^\/api\/placements\/[\w-]+\/room$/
+
+/**
+ * 방 메시 GLB를 한 번 받는다. onProgress({ loaded, total })로 받은 양을 알린다(total은 모르면 0).
+ * 받지 못하면(410, 네트워크 오류, 이상한 주소) 오류 대신 null — 화면은 대체 메시로 그리고 따로 알리지 않는다.
+ */
+export async function placementRoom(roomUrl, onProgress) {
+  if (!ROOM_PATH.test(roomUrl ?? '')) return null // 우리 서버의 방 메시 주소만 받는다
+  try {
+    const res = await fetch(roomUrl, { credentials: 'include' })
+    if (!res.ok) return null
+    const total = Number(res.headers.get('Content-Length')) || 0
+    if (!res.body) return await res.arrayBuffer()
+    const reader = res.body.getReader()
+    const chunks = []
+    let loaded = 0
+    onProgress?.({ loaded, total })
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+      loaded += value.length
+      onProgress?.({ loaded, total })
+    }
+    const bytes = new Uint8Array(loaded)
+    let at = 0
+    for (const c of chunks) { bytes.set(c, at); at += c.length }
+    return bytes.buffer
+  } catch {
+    return null
+  }
+}
+
 /**
  * 배치 요청·결과 오류 → 화면이 할 일
  * kind: floor(바닥 다시 찍기) · photo(사진 다시 고르기) · space(크기 고치기) · busy · limit · gone · failed
@@ -110,7 +144,7 @@ export function placementErrorOf(error) {
 
 /** 배치 화면이 쓰는 서버 작업 묶음 (샘플 로그인이면 data/samplePlacementWork.js) */
 export const serverPlacementWork = {
-  request: requestPlacement, status: placementStatus, result: placementResult, errorOf: placementErrorOf,
+  request: requestPlacement, status: placementStatus, result: placementResult, room: placementRoom, errorOf: placementErrorOf,
 }
 
 // 서버 필드 이름 → 화면 입력칸

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  boxRoomDepth, buildSurface, cellHasCut, depthCuts, estimateFloorPose, parsePlacementResult,
-  readDepth, readEdges, spaceFrame, toRoomPoint, writeDepth, writeEdges,
+  boxRoomDepth, buildSurface, estimateFloorPose, parsePlacementResult, projectToPhoto,
+  readDepth, spaceFrame, toRoomPoint, writeDepth,
 } from './placementPhoto.js'
 
 // 카메라 1300mm 높이, 정면을 보는 카메라 앞 바닥 2500×1000mm (뒤 4000mm, 앞 3000mm)
@@ -12,24 +12,10 @@ const project = ([x, y, z], fov) => {
   return { x: x / -z / (2 * tanH) + 0.5, y: -y / -z / (2 * tanH * 0.75) + 0.5 }
 }
 
-describe('깊이 지도와 경계 풀기', () => {
+describe('깊이 지도 풀기', () => {
   it('uint16 little-endian 깊이를 그대로 되돌린다', () => {
     const values = [0, 1, 1000, 65535]
     expect([...readDepth({ width: 2, height: 2, data: writeDepth(values) })]).toEqual(values)
-  })
-
-  it('2비트 경계를 한 바이트에 4픽셀씩 낮은 비트부터 읽는다', () => {
-    const cuts = [1, 2, 3, 0, 0, 1]
-    expect([...readEdges({ data: writeEdges(cuts) }, cuts.length)]).toEqual(cuts)
-    // 0b00_11_10_01 = 첫 픽셀 1, 둘째 2, 셋째 3, 넷째 0
-    expect(writeEdges([1, 2, 3, 0])).toBe(btoa(String.fromCharCode(0b00111001)))
-  })
-
-  it('칸 안 어디에 끊김이 있어도 찾는다 (모서리 픽셀만 보지 않는다)', () => {
-    const cuts = new Uint8Array(16)
-    cuts[1 * 4 + 1] = 2 // 2×2 칸의 안쪽 픽셀
-    expect(cellHasCut(cuts, 4, 0, 2, 0, 2)).toBe(true)
-    expect(cellHasCut(cuts, 4, 2, 4, 0, 2)).toBe(false)
   })
 })
 
@@ -42,22 +28,40 @@ describe('방 면 만들기', () => {
     expect(s.positions[2]).toBeCloseTo(-2)
   })
 
-  it('깊이가 끊기는 칸은 빼고, 경계(cuts)가 있으면 경계를 따른다', () => {
+  it('깊이 비가 1.08을 넘는 칸은 뺀다', () => {
     const values = flat(5, 5, 2000)
     for (let y = 0; y < 5; y += 1) values[y * 5 + 4] = 3000 // 오른쪽 끝 줄만 멀다
-    const byRatio = buildSurface({ values, width: 5, height: 5, horizontalFovDeg: 90, aspect: 1 })
-    expect(byRatio.indices.length).toBe(2 * 6) // 오른쪽 칸 2개가 빠진다
-    const cuts = new Uint8Array(25)
-    const byEdges = buildSurface({ values, width: 5, height: 5, horizontalFovDeg: 90, aspect: 1, cuts })
-    expect(byEdges.indices.length).toBe(4 * 6) // 서버가 끊김이 없다고 하면 잇는다
+    const s = buildSurface({ values, width: 5, height: 5, horizontalFovDeg: 90, aspect: 1 })
+    expect(s.indices.length).toBe(2 * 6) // 오른쪽 칸 2개가 빠진다
   })
 
-  it('복원 깊이는 0(복원 없음)이 있는 칸과 깊이 비 1.08을 넘는 칸을 뺀다', () => {
+  it('깊이 0(값 없음)이 있는 칸은 뺀다', () => {
     const values = flat(5, 5, 2000)
     values[0] = 0
-    values[24] = 2500
-    const s = buildSurface({ values, width: 5, height: 5, horizontalFovDeg: 90, aspect: 1, mode: 'restore' })
-    expect(s.indices.length).toBe(2 * 6)
+    const s = buildSurface({ values, width: 5, height: 5, horizontalFovDeg: 90, aspect: 1 })
+    expect(s.indices.length).toBe(3 * 6)
+  })
+
+  it('대체 메시 꼭짓점을 다시 사진에 비추면 만들 때의 사진 좌표(UV)와 같다', () => {
+    const values = flat(5, 5, 2000)
+    values[12] = 2600
+    const s = buildSurface({ values, width: 5, height: 5, horizontalFovDeg: 70, aspect: 0.75 })
+    const uv = projectToPhoto(s.positions, { horizontalFovDeg: 70, aspect: 0.75 })
+    uv.forEach((v, i) => expect(v).toBeCloseTo(s.uvs[i], 5))
+  })
+})
+
+describe('방 메시 GLB 사진 좌표', () => {
+  it('카메라 정면 점은 사진 가운데, 오른쪽 위 점은 u·v가 커진다(v는 위쪽이 1)', () => {
+    const tan45 = 1 // 화각 90°
+    const uv = projectToPhoto(new Float32Array([0, 0, -2, 2 * tan45, 1.5 * tan45, -2]), { horizontalFovDeg: 90, aspect: 0.75 })
+    expect([...uv.slice(0, 2)]).toEqual([0.5, 0.5])
+    expect(uv[2]).toBeCloseTo(1) // 화면 오른쪽 끝
+    expect(uv[3]).toBeCloseTo(1) // 화면 위쪽 끝
+  })
+
+  it('카메라 뒤에 있는 점은 사진 밖(0, 0)', () => {
+    expect([...projectToPhoto(new Float32Array([1, 1, 0.5]), { horizontalFovDeg: 60, aspect: 1 })]).toEqual([0, 0])
   })
 })
 
@@ -91,7 +95,6 @@ describe('바닥 좌표', () => {
     expect([width, height]).toEqual([80, 60])
     const at = (u, v) => values[Math.floor(v * height) * width + Math.floor(u * width)]
     expect(at(0.5, 0.95)).toBeLessThan(at(0.5, 0.4))
-    expect(depthCuts(values, width, height).some(Boolean)).toBe(false) // 방 면끼리는 이어져 있다
   })
 })
 
@@ -102,21 +105,22 @@ describe('결과 읽기', () => {
     space: { widthMm: 2500, depthMm: 1000, heightMm: 2400 },
     furniture: { optionId: 1, position: [1250, -1300, -3500], modelUrl: null },
     depth: { width: 2, height: 2, encoding: 'uint16-le-mm', data: writeDepth([1, 2, 3, 4]) },
-    edges: null,
+    view: { maxYawDeg: 15, maxPitchDeg: 8 },
+    roomUrl: '/api/placements/k1/room',
   }
 
-  it('view가 없으면 좌우 15°, 위아래 8°를 쓰고, 경계가 없으면 cuts는 null', () => {
+  it('view·roomUrl을 그대로 쓰고, 깊이 지도를 풀어 둔다', () => {
     const r = parsePlacementResult(raw)
     expect(r.view).toEqual({ maxYawDeg: 15, maxPitchDeg: 8 })
-    expect(r.cuts).toBeNull()
-    expect(r.restoration).toBeNull()
+    expect(r.roomUrl).toBe('/api/placements/k1/room')
     expect(r.space).toEqual({ width: 2500, depth: 1000, height: 2400 })
     expect([...r.depth.values]).toEqual([1, 2, 3, 4])
   })
 
-  it('복원 이미지가 없으면 복원은 쓰지 않는다', () => {
-    const r = parsePlacementResult({ ...raw, restoration: { restored: true, depth: raw.depth, image: null } })
-    expect(r.restoration).toBeNull()
+  it('view가 없으면 좌우 15°, 위아래 8°를 쓰고, roomUrl이 없으면 null(대체 메시)', () => {
+    const r = parsePlacementResult({ ...raw, view: undefined, roomUrl: null })
+    expect(r.view).toEqual({ maxYawDeg: 15, maxPitchDeg: 8 })
+    expect(r.roomUrl).toBeNull()
   })
 
   it('꼭 필요한 값이 빠지면 오류', () => {
