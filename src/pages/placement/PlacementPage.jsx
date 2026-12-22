@@ -25,7 +25,7 @@ import { won } from '../../utils/format.js'
 // 규격을 비교하면 입력한 크기의 방을 3D로 열어 가구를 놓아 본다(RoomViewer).
 // 방 사진에서 바닥 네 모서리를 찍고 '사진으로 방 만들기'를 누르면 서버가 깊이를 계산해 사진 속 방을 입체로 돌려준다(하루 3회).
 // 결과는 한 번만 받을 수 있어서, 받은 뒤 화면을 떠나려 하면 묻는다. 규칙은 팀 문서 '가구배치_3D_프론트.md'.
-// API: GET /api/placements/products · POST /api/placements/size-check · POST /api/placements · GET /api/placements/{key}(/result)
+// API: GET /api/placements/products · POST /api/placements/size-check · POST /api/placements · GET /api/placements/{key}(/result, /room)
 export default function PlacementPage() {
   const { productId } = useParams()
   const request = useMemberRequest({ productId }, fetchPlacementProduct, samplePlacementProduct)
@@ -81,7 +81,7 @@ function PlacementWorkspace({ product }) {
   const [photoError, setPhotoError] = useState('')
   const [points, setPoints] = useState([]) // 바닥 네 모서리 (사진 비율 0~1)
   const [cornerError, setCornerError] = useState('')
-  const [photoRoom, setPhotoRoom] = useState(null) // { result, imageUrl } 사진으로 만든 방 (다시 받을 수 없다)
+  const [photoRoom, setPhotoRoom] = useState(null) // { result, imageUrl, room(방 메시 geometry 또는 null) } 사진으로 만든 방 (다시 받을 수 없다)
   const [shown, setShown] = useState('photo') // 두 방이 다 있으면 어느 쪽을 보여 줄지
   useLeaveWarning(Boolean(photoRoom), '사진으로 만든 방은 다시 받을 수 없어요. 이 화면을 떠나면 다시 요청해야 하고 하루 이용 횟수가 차감돼요. 떠날까요?')
 
@@ -89,7 +89,7 @@ function PlacementWorkspace({ product }) {
   const changePoints = (next) => { setPoints(next); setCornerError('') }
   const receivePhotoRoom = (next) => { setPhotoRoom(next); setShown('photo') }
   // 결과는 받을 때의 사진을 따로 들고 있어서, 다른 사진을 골라도 그대로 보인다
-  useEffect(() => () => { if (photoRoom) URL.revokeObjectURL(photoRoom.imageUrl) }, [photoRoom])
+  useEffect(() => () => { if (photoRoom) { URL.revokeObjectURL(photoRoom.imageUrl); photoRoom.room?.dispose() } }, [photoRoom])
 
   const changeOption = (id) => { setOptionId(id); setCheck(null) } // 사진으로 만든 방은 그대로 두고 가구만 바뀐다
   const changeSpace = (key, value) => {
@@ -309,10 +309,12 @@ const requestMessages = {
 }
 
 // 사진으로 방 만들기 (F-FUR-05 요청 · F-FUR-07 상태 · F-FUR-08 결과 받기)
-// 사진, 바닥 네 점, 규격 비교까지 마친 공간 크기로 요청한다. 결과는 한 번만 받아 onDone으로 넘긴다
+// 사진, 바닥 네 점, 규격 비교까지 마친 공간 크기로 요청한다. 결과와 방 메시 GLB는 한 번만 받아 onDone으로 넘긴다.
+// 방 메시를 받지 못하거나 읽지 못하면 room = null로 넘기고 따로 알리지 않는다(화면은 깊이 지도로 대체 메시를 그린다)
 function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPhotoError, onCornerError, onSpaceErrors, onDone }) {
   const work = usePlacementWork()
-  const [stage, setStage] = useState('idle') // idle → sending → running → fetching
+  const [stage, setStage] = useState('idle') // idle → sending → running → fetching → room
+  const [roomProgress, setRoomProgress] = useState({ loaded: 0, total: 0 })
   const [requestKey, setRequestKey] = useState(null)
   const [message, setMessage] = useState('')
   const busy = stage !== 'idle'
@@ -363,7 +365,21 @@ function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPho
     setStage('fetching')
     try {
       const result = await work.result(requestKey)
-      onDone({ result, imageUrl: URL.createObjectURL(photo.file) })
+      let room = null
+      if (result.roomUrl && work.room) {
+        setRoomProgress({ loaded: 0, total: 0 })
+        setStage('room')
+        const buffer = await work.room(result.roomUrl, setRoomProgress)
+        if (buffer) {
+          try {
+            const { readRoomGlb } = await import('../../utils/roomMesh.js')
+            room = await readRoomGlb(buffer, { horizontalFovDeg: result.camera.horizontalFovDeg, aspect: result.image.height / result.image.width })
+          } catch {
+            room = null
+          }
+        }
+      }
+      onDone({ result, imageUrl: URL.createObjectURL(photo.file), room })
       setStage('idle')
       setMessage('')
     } catch (error) {
@@ -380,14 +396,27 @@ function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPho
       </p>
       {missing.length > 0 && !busy && <p className="pl-request-missing">먼저 해 주세요: {missing.join(' · ')}</p>}
       {stage === 'running' && (
-        <FittingProgress requestKey={requestKey} readStatus={work.status} onDone={handleFinish} texts={progressTexts} note="보통 몇 초에서 30초, 최대 120초까지 걸려요." />
+        <FittingProgress requestKey={requestKey} readStatus={work.status} onDone={handleFinish} texts={progressTexts} note="보통 30~60초, 최대 120초까지 걸려요." />
       )}
       {stage === 'fetching' && <p className="muted" role="status">결과를 받는 중이에요…</p>}
+      {stage === 'room' && <RoomDownload {...roomProgress} />}
       {message && <p className="field-error" role="alert">{message}</p>}
       <button type="button" className="btn" disabled={missing.length > 0 || busy} onClick={handleRequest}>
         {stage === 'sending' ? '보내는 중…' : busy ? '만드는 중…' : hasRoom ? '사진으로 방 다시 만들기' : '사진으로 방 만들기'}
       </button>
     </section>
+  )
+}
+
+const mb = (bytes) => (bytes / 1e6).toFixed(1)
+
+// 방 메시(16~25MB)를 받는 동안 받은 양을 보여 준다. 전체 크기를 모르면 받은 양만
+function RoomDownload({ loaded, total }) {
+  return (
+    <div className="pl-room-download" role="status">
+      <p className="muted">방 입체를 받는 중이에요 · {total ? `${mb(loaded)} / ${mb(total)}MB` : `${mb(loaded)}MB`}</p>
+      <progress max={total || undefined} value={total ? loaded : undefined} aria-label="방 입체 받기" />
+    </div>
   )
 }
 

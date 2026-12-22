@@ -1,8 +1,9 @@
 // 사진으로 만든 방(가구 배치 결과, GET /api/placements/{requestKey}/result)을 풀고 3D 면을 만드는 계산.
-// 화면과 분리해서 테스트한다. 규칙은 팀 문서 '가구배치_3D_프론트.md' 4·5장을 따른다.
+// 화면과 분리해서 테스트한다. 규칙은 팀 문서 '가구배치_3D_프론트_20261221.md' 4·5장을 따른다.
 // 좌표는 Three.js 기준(x 오른쪽, y 위, z 카메라 쪽), 결과의 단위는 mm. 원래 카메라는 원점에서 -z 방향을 본다.
 
-export const CUT_RATIO = 1.08 // 이웃 깊이 비가 이보다 크면 다른 물체로 보고 면을 잇지 않는다
+export const CUT_RATIO = 1.08 // 격자 한 칸의 깊이 최대/최소가 이보다 크면 다른 물체로 보고 그 칸을 그리지 않는다
+export const ROOM_PUSH = 1.03 // 방 면을 카메라 기준 3% 뒤로 밀어 가구 밑면이 바닥에 묻혀 보이지 않게 한다
 export const DEFAULT_VIEW = { maxYawDeg: 15, maxPitchDeg: 8 } // 결과에 view가 없을 때 시점 회전 범위(±도)
 const GRID = 2 // 깊이 지도 2픽셀마다 꼭짓점 하나
 
@@ -38,20 +39,6 @@ export function writeDepth(values) {
   return bytesToBase64(bytes)
 }
 
-/** 2bit-right-down 경계 → 픽셀마다 0~3 (1 = 오른쪽 이웃과 끊김, 2 = 아래 이웃과 끊김). 한 바이트에 4픽셀, 낮은 비트부터 */
-export function readEdges({ data }, count) {
-  const bytes = base64ToBytes(data)
-  const cuts = new Uint8Array(count)
-  for (let i = 0; i < count; i += 1) cuts[i] = (bytes[i >> 2] >> ((i & 3) * 2)) & 3
-  return cuts
-}
-
-export function writeEdges(cuts) {
-  const bytes = new Uint8Array(Math.ceil(cuts.length / 4))
-  cuts.forEach((c, i) => { bytes[i >> 2] |= (c & 3) << ((i & 3) * 2) })
-  return bytesToBase64(bytes)
-}
-
 const vec = (a) => (Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? a.map(Number) : null)
 const positive = (n) => (Number(n) > 0 ? Number(n) : null)
 
@@ -70,14 +57,10 @@ export function parsePlacementResult(raw) {
     throw new Error('배치 결과 형식이 맞지 않아요')
   }
   const values = readDepth(depth)
-  const count = depth.width * depth.height
   const view = {
     maxYawDeg: positive(raw.view?.maxYawDeg) ?? DEFAULT_VIEW.maxYawDeg,
     maxPitchDeg: positive(raw.view?.maxPitchDeg) ?? DEFAULT_VIEW.maxPitchDeg,
   }
-  const restoration = raw.restoration?.restored && raw.restoration.depth?.data && raw.restoration.image
-    ? { depth: readDepth(raw.restoration.depth), width: raw.restoration.depth.width, height: raw.restoration.depth.height, imageUrl: raw.restoration.image }
-    : null
   const furniture = raw.furniture ?? {}
   return {
     image,
@@ -87,31 +70,21 @@ export function parsePlacementResult(raw) {
     furniturePosition: vec(furniture.position),
     modelUrl: furniture.modelUrl ?? null,
     depth: { width: depth.width, height: depth.height, values },
-    cuts: raw.edges?.data ? readEdges(raw.edges, count) : null,
     view,
-    restoration,
+    roomUrl: typeof raw.roomUrl === 'string' && raw.roomUrl ? raw.roomUrl : null, // 방 메시 GLB 주소. null이면 깊이 지도로 대체 메시
   }
 }
 
 // ---------- 방 면 만들기 ----------
 
-/** 칸 [x0, x1) × [y0, y1) 안의 픽셀 중 하나라도 끊김이 있는지. 모서리 픽셀만 보면 놓친다 */
-export function cellHasCut(cuts, width, x0, x1, y0, y1) {
-  for (let y = y0; y < y1; y += 1) {
-    for (let x = x0; x < x1; x += 1) if (cuts[y * width + x]) return true
-  }
-  return false
-}
-
 const tooDeep = (zs) => Math.max(...zs) / Math.min(...zs) > CUT_RATIO
 
 /**
- * 깊이 지도를 3D 면으로 만든다. 꼭짓점은 m 단위(3D 화면은 1 = 1m).
- * mode 'photo': 깊이 0이 있거나 끊김이 있는 칸을 뺀다(cuts가 없으면 깊이 비 1.08로 판단).
- * mode 'restore': 깊이 0(복원 없음)이 있거나 깊이 비가 1.08을 넘는 칸을 뺀다.
+ * 방 메시 GLB가 없을 때 쓰는 대체 메시(문서 4장 B). 깊이 지도를 2픽셀 격자의 3D 면으로 만든다. 꼭짓점은 m 단위(3D 화면은 1 = 1m).
+ * 네 모서리 중 깊이 0이 있거나, 깊이 최대/최소가 1.08을 넘는 칸은 그리지 않는다(물체 테두리에서 면이 늘어나 보이는 것을 막음).
  * → { positions, uvs, indices }
  */
-export function buildSurface({ values, width, height, horizontalFovDeg, aspect, cuts = null, mode = 'photo' }) {
+export function buildSurface({ values, width, height, horizontalFovDeg, aspect }) {
   const tanH = Math.tan((horizontalFovDeg * Math.PI) / 360)
   const xs = []
   for (let x = 0; x < width - 1; x += GRID) xs.push(x)
@@ -138,9 +111,7 @@ export function buildSurface({ values, width, height, horizontalFovDeg, aspect, 
     for (let col = 0; col < xs.length - 1; col += 1) {
       const [x0, x1, y0, y1] = [xs[col], xs[col + 1], ys[row], ys[row + 1]]
       const zs = [values[y0 * width + x0], values[y0 * width + x1], values[y1 * width + x0], values[y1 * width + x1]]
-      if (zs.some((z) => !z)) continue
-      if (mode === 'photo' && (cuts ? cellHasCut(cuts, width, x0, x1, y0, y1) : tooDeep(zs))) continue
-      if (mode === 'restore' && tooDeep(zs)) continue
+      if (zs.some((z) => !z) || tooDeep(zs)) continue
       const a = row * xs.length + col
       const b = a + 1
       const c = a + xs.length
@@ -149,6 +120,22 @@ export function buildSurface({ values, width, height, horizontalFovDeg, aspect, 
     }
   }
   return { positions, uvs, indices: Uint32Array.from(indices) }
+}
+
+/**
+ * 방 메시 GLB 꼭짓점(m, 원래 카메라 기준)을 원래 카메라로 사진에 다시 비춘 위치를 사진 좌표(UV)로 쓴다(문서 4장 A-2).
+ * aspect = 사진 세로/가로. 카메라 뒤(z ≥ 0)에 있는 점은 사진 밖(0, 0)으로 둔다(그 점은 꼭짓점 색을 쓴다).
+ */
+export function projectToPhoto(positions, { horizontalFovDeg, aspect }) {
+  const tanH = Math.tan((horizontalFovDeg * Math.PI) / 360)
+  const uvs = new Float32Array((positions.length / 3) * 2)
+  for (let i = 0, j = 0; i < positions.length; i += 3, j += 2) {
+    const z = -positions[i + 2]
+    if (!(z > 1e-6)) continue
+    uvs[j] = 0.5 + positions[i] / z / (2 * tanH)
+    uvs[j + 1] = 0.5 + positions[i + 1] / z / (2 * tanH * aspect)
+  }
+  return uvs
 }
 
 // ---------- 바닥 좌표 ----------
@@ -279,18 +266,4 @@ export function boxRoomDepth({ floor, space, horizontalFovDeg, image, shortSide 
     }
   }
   return { width, height, values }
-}
-
-/** 깊이 비로 끊김을 찾는다(샘플 결과의 edges용) */
-export function depthCuts(values, width, height) {
-  const cuts = new Uint8Array(width * height)
-  const jump = (a, b) => a && b && Math.max(a, b) / Math.min(a, b) > CUT_RATIO
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const i = y * width + x
-      if (x + 1 < width && jump(values[i], values[i + 1])) cuts[i] |= 1
-      if (y + 1 < height && jump(values[i], values[i + width])) cuts[i] |= 2
-    }
-  }
-  return cuts
 }

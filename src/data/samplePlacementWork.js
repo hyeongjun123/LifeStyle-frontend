@@ -1,7 +1,8 @@
 // 가구 배치 '사진으로 방 만들기'(요청 → 상태 → 결과) 샘플. 샘플 로그인에서 서버 없이 화면을 확인한다.
 // 서버처럼 바닥 네 점과 공간 크기로 바닥 위치를 계산하고, 바닥·벽·천장만 있는 상자 방의 깊이 지도를 결과로 준다.
+// 방 메시 GLB는 만들지 않으므로 roomUrl은 null이다(화면은 깊이 지도로 대체 메시를 그린다).
 // (사진 속 가구 같은 물체는 깊이에 나오지 않는다.) 화면 확인용으로 사진 파일 이름에 'fail'이 있으면 처리에 실패한다.
-import { boxRoomDepth, depthCuts, estimateFloorPose, parsePlacementResult, writeDepth, writeEdges } from '../utils/placementPhoto.js'
+import { boxRoomDepth, estimateFloorPose, parsePlacementResult, writeDepth } from '../utils/placementPhoto.js'
 import { sampleAccountSummary } from './sampleAccount.js'
 import { samplePlacementCatalog } from './samplePlacement.js'
 
@@ -25,9 +26,8 @@ function makeResult({ optionId, space, pose, image }) {
     space: { widthMm: s.width, depthMm: s.depth, heightMm: s.height },
     furniture: { optionId, productName: option?.productName, widthMm: option?.widthMm, depthMm: option?.depthMm, heightMm: option?.heightMm, position: center, modelUrl: null },
     depth: { width: depth.width, height: depth.height, encoding: 'uint16-le-mm', data: writeDepth(depth.values) },
-    edges: { encoding: '2bit-right-down', data: writeEdges(depthCuts(depth.values, depth.width, depth.height)), jumpRatio: 1.08, cutCount: 0 },
     view: { maxYawDeg: 15, maxPitchDeg: 8 },
-    restoration: { restored: false, depth: null, image: null },
+    roomUrl: null,
   }
 }
 
@@ -64,5 +64,6 @@ export const samplePlacementWork = {
     job.delivered = true
     return Promise.resolve(parsePlacementResult(job.result))
   },
+  room: () => Promise.resolve(null), // 샘플은 방 메시 GLB가 없다
   errorOf: null, // 서버와 같은 모양의 오류를 내므로 serverPlacementWork.errorOf를 쓴다
 }
