@@ -14,7 +14,7 @@ export function AiCard({ item, wished, onToggleWish, onPick }) {
         <p className="ai-card-price">{won(p.price)}
           <span className="product-rating">{p.reviewCount > 0 ? <> · <span aria-hidden="true">★</span><span className="sr">평균 평점</span> {p.rating.toFixed(1)} ({p.reviewCount})</> : ' · 리뷰 없음'}</span>
         </p>
-        <div className="ai-reason"><span className="ai-reason-label">추천 이유</span><p>{reason}</p></div>
+        {reason && <div className="ai-reason"><span className="ai-reason-label">추천 이유</span><p>{reason}</p></div>}
         <div className="ai-card-actions">
           <button type="button" className="btn secondary" onClick={() => onPick(p, 'cart')}>장바구니 담기</button>
           <button type="button" className="btn" onClick={() => onPick(p, 'buy')}>바로 구매</button>
