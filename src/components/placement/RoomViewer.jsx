@@ -1,5 +1,6 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { furnitureShape } from '../../utils/furnitureShape.js'
+import { modelProgressSnapshot, subscribeModelProgress } from '../../utils/modelProgress.js'
 import { toRoomPoint } from '../../utils/placementPhoto.js'
 import { clampToRoom, freeSpot, hasSize, overflowAxes, overlappingPairs, placeableOption, startPosition, wallGaps } from '../../utils/placementLayout.js'
 import { FurniturePicker } from './FurniturePicker.jsx'
@@ -122,6 +123,7 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
                   label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
           </Suspense>
         </SceneBoundary>
+        <ModelDownloads />
       </div>
       <p className={`pl-3d-status${over.length || crossing.length ? ' is-over' : ''}`} role="status">
         {status}
@@ -197,6 +199,22 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
 }
 
 const spaceCenter = ({ floor, space }) => floor.origin.map((v, i) => v + floor.widthAxis[i] * (space.width / 2) + floor.depthAxis[i] * (space.depth / 2))
+
+const mb = (bytes) => (bytes / 1e6).toFixed(1)
+
+// 가구 3D 모델(12~50MB)을 받는 동안 3D 화면 아래쪽에 받은 양을 보여 준다. 그동안 가구는 기본 모양으로 보인다
+function ModelDownloads() {
+  const { loaded, total, count } = useSyncExternalStore(subscribeModelProgress, modelProgressSnapshot)
+  if (!count) return null
+  return (
+    <div className="pl-model-progress">
+      {/* 숫자는 계속 바뀌므로 화면 낭독은 처음 한 번만 하고, 받은 양은 진행 막대로 읽게 한다 */}
+      <span><span role="status">가구 3D 모델을 받는 중이에요{count > 1 ? ` (${count}개)` : ''}</span>
+        <span aria-hidden="true"> · {total ? `${mb(loaded)} / ${mb(total)}MB` : `${mb(loaded)}MB`}</span></span>
+      <progress max={total || undefined} value={total ? loaded : undefined} aria-label="가구 3D 모델 받기" />
+    </div>
+  )
+}
 
 // 전후 비교 (F-FUR-08). 원본 방 사진과, 가구를 놓은 화면을 찍은 이미지를 나란히 보여 준다. 찍은 이미지는 저장할 수 있다
 function BeforeAfter({ before, shot, productName, onClose }) {

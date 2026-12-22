@@ -959,6 +959,9 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pl-photo-scene-img[hidden] { display: none; }
 .pl-room-download { display: grid; gap: 6px; }
 .pl-room-download progress { width: 100%; max-width: 360px; }
+/* 가구 3D 모델 받는 중 (3D 화면 아래쪽에 겹침) */
+.pl-model-progress { position: absolute; left: 10px; bottom: 10px; display: grid; gap: 4px; padding: 8px 12px; background: rgba(251, 249, 244, .92); border: 1px solid var(--line); font-size: .85rem; pointer-events: none; }
+.pl-model-progress progress { width: 220px; }
 /* 전후 비교 */
 .pl-compare { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); background: #fbf9f4; }
 .pl-compare-head { display: flex; justify-content: space-between; align-items: center; }
