@@ -12,17 +12,23 @@ export function footprint({ width, depth }, rotation) {
   return { width: width * cos + depth * sin, depth: width * sin + depth * cos }
 }
 
-// 한 방향에서 벽을 넘지 않게 맞춘다. 가구가 방보다 크면 가운데에 둔다
-const clampAxis = (value, size, room) => {
-  const limit = (room - size) / 2
-  return limit <= 0 ? 0 : Math.min(limit, Math.max(-limit, value))
+// 한 방향에서 [min, max] 범위를 넘지 않게 맞춘다. 가구가 범위보다 크면 범위 가운데에 둔다
+const clampAxis = (value, size, min, max) => {
+  const [lo, hi] = [min + size / 2, max - size / 2]
+  return lo > hi ? (min + max) / 2 : Math.min(hi, Math.max(lo, value))
+}
+
+/** 가구를 옮길 수 있는 바닥 범위 { minX, maxX, minZ, maxZ } (mm). 크기로 만든 방은 방 전체다 */
+export const roomArea = (room) => ({ minX: -room.width / 2, maxX: room.width / 2, minZ: -room.depth / 2, maxZ: room.depth / 2 })
+
+/** 범위를 넘지 않는 가장 가까운 위치 */
+export function clampToArea({ x, z }, size, rotation, area) {
+  const foot = footprint(size, rotation)
+  return { x: clampAxis(x, foot.width, area.minX, area.maxX), z: clampAxis(z, foot.depth, area.minZ, area.maxZ) }
 }
 
 /** 벽을 넘지 않는 가장 가까운 위치. 옮기거나 돌리거나 옵션을 바꾼 뒤에 쓴다 */
-export function clampToRoom({ x, z }, size, rotation, room) {
-  const foot = footprint(size, rotation)
-  return { x: clampAxis(x, foot.width, room.width), z: clampAxis(z, foot.depth, room.depth) }
-}
+export const clampToRoom = (point, size, rotation, room) => clampToArea(point, size, rotation, roomArea(room))
 
 /** 처음 위치: 안쪽 벽에 붙여 가운데 */
 export const startPosition = (size, room) => clampToRoom({ x: 0, z: -room.depth }, size, 0, room)
@@ -96,6 +102,22 @@ export function freeSpot(size, room, others) {
     }
   }
   return { x: 0, z: 0 }
+}
+
+/**
+ * 사진으로 만든 방에서 새 가구를 놓을 빈자리: 범위(area) 안에서 기준점(from, 보통 처음 가구)에 가까운 곳부터 찾는다.
+ * 앞뒤로 멀어지는 것보다 옆으로 나란히 놓이는 쪽을 먼저 고른다. 빈자리가 없으면 기준점
+ */
+export function nearestFreeSpot(size, area, others, from = { x: 0, z: 0 }) {
+  const foot = footprint(size, 0)
+  const [x0, x1, z0, z1] = [area.minX + foot.width / 2, area.maxX - foot.width / 2, area.minZ + foot.depth / 2, area.maxZ - foot.depth / 2]
+  if (x0 > x1 || z0 > z1) return clampToArea(from, size, 0, area)
+  const spots = []
+  for (let z = z0; z <= z1 + EPS; z += FREE_STEP) for (let x = x0; x <= x1 + EPS; x += FREE_STEP) spots.push({ x, z })
+  const cost = ({ x, z }) => (x - from.x) ** 2 + (2 * (z - from.z)) ** 2
+  spots.sort((a, b) => cost(a) - cost(b))
+  const free = spots.find((spot) => !others.some((o) => overlaps({ position: spot, size, rotation: 0 }, o)))
+  return free ? { x: Math.round(free.x), z: Math.round(free.z) } : clampToArea(from, size, 0, area)
 }
 
 /** 옵션에 가로·깊이·높이 규격이 모두 있는지 */

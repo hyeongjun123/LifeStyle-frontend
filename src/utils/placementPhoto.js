@@ -166,6 +166,44 @@ export function toRoomPoint(point, { floor, space }) {
 
 export const clampView = (n, max) => Math.max(-max, Math.min(max, n))
 
+const MAX_AREA_MM = 8000 // 표시한 공간 가운데서 가구를 옮길 수 있는 최대 거리 (먼 바닥의 깊이 오차 때문에 끝없이 넓히지 않는다)
+
+/**
+ * 사진에 보이는 바닥의 범위를 방 좌표 { minX, maxX, minZ, maxZ } (mm)로 구한다.
+ * 깊이 지도의 점 가운데 바닥 높이에 있는 점(벽·가구는 빠짐)만 모아 2~98% 범위를 잡고, 표시한 공간은 꼭 포함한다.
+ * 네 점으로 표시한 공간은 크기를 재는 기준일 뿐이라, 가구는 이 범위 안 어디로든 옮길 수 있다.
+ */
+export function visibleFloorArea({ depth, floor, space, camera, image }, { step = 2 } = {}) {
+  const { center } = spaceFrame({ floor, space })
+  const tanH = Math.tan((camera.horizontalFovDeg * Math.PI) / 360)
+  const aspect = image.height / image.width
+  const xs = []
+  const zs = []
+  for (let py = 0; py < depth.height; py += step) {
+    for (let px = 0; px < depth.width; px += step) {
+      const d = depth.values[py * depth.width + px]
+      if (!d) continue
+      const xn = ((px + 0.5) / depth.width - 0.5) * 2 * tanH
+      const yn = ((py + 0.5) / depth.height - 0.5) * 2 * tanH * aspect
+      const p = sub([xn * d, -yn * d, -d], center)
+      if (Math.abs(dot(p, floor.up)) > 40 + d * 0.03) continue // 바닥에서 떨어진 점(벽·가구)
+      xs.push(dot(p, floor.widthAxis))
+      zs.push(dot(p, floor.depthAxis))
+    }
+  }
+  const half = { x: space.width / 2, z: space.depth / 2 }
+  const range = (values, h) => {
+    if (values.length < 50) return [-h, h]
+    const sorted = values.sort((a, b) => a - b)
+    const pick = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]
+    const cap = (n) => Math.max(-MAX_AREA_MM, Math.min(MAX_AREA_MM, n))
+    return [Math.round(Math.min(-h, cap(pick(0.02)))), Math.round(Math.max(h, cap(pick(0.98))))]
+  }
+  const [minX, maxX] = range(xs, half.x)
+  const [minZ, maxZ] = range(zs, half.z)
+  return { minX, maxX, minZ, maxZ }
+}
+
 // ---------- 샘플(서버 없이 화면 확인)용 ----------
 
 // 8×8 연립방정식 (가우스 소거). 풀 수 없으면 null
