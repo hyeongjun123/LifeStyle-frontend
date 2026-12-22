@@ -959,6 +959,15 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pl-photo-scene-img[hidden] { display: none; }
 .pl-room-download { display: grid; gap: 6px; }
 .pl-room-download progress { width: 100%; max-width: 360px; }
+/* 전후 비교 */
+.pl-compare { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); background: #fbf9f4; }
+.pl-compare-head { display: flex; justify-content: space-between; align-items: center; }
+.pl-compare-head h3 { margin: 0; }
+.pl-compare-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pl-compare-pair figure { margin: 0; display: grid; gap: 6px; }
+.pl-compare-pair img { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+.pl-compare-pair figcaption { font-size: .9rem; color: var(--muted, #6b6459); }
+.pl-compare p { margin: 0; }
 .pl-3d-view { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .pl-room-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 
