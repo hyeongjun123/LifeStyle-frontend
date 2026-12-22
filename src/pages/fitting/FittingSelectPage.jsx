@@ -12,7 +12,7 @@ import { won } from '../../utils/format.js'
 // C-03 가상 피팅 상품 선택 (F-FIT-02). 피팅용 이미지가 있는 의류만 나온다. 품절도 입어 볼 수 있다.
 // 옷 하나를 고르면 바로 피팅 화면으로 간다. 다른 종류의 옷은 피팅 화면에서 더한다.
 // 종류 필터는 주소(?type=셔츠)에 남겨서 새로고침·뒤로 가기로 돌아와도 유지된다.
-// API: GET /api/fitting/products가 아직 없어서 의류 목록(GET /api/products)을 대신 쓴다
+// API: GET /api/fittings/products (피팅 이미지가 있는 판매 중·품절 의류 전체, api/fittingApi.js)
 export default function FittingSelectPage() {
   usePageTitle('가상 피팅')
   const [params, setParams] = useSearchParams()
