@@ -9,7 +9,6 @@ import { FloorCornerPicker } from '../../components/placement/FloorCornerPicker.
 import { PlacementFlow } from '../../components/placement/PlacementFlow.jsx'
 import { RoomViewer } from '../../components/placement/RoomViewer.jsx'
 import { SizeCheckResult } from '../../components/placement/SizeCheckResult.jsx'
-import { sampleAccountSummary } from '../../data/sampleAccount.js'
 import { checkPhoto } from '../../data/sampleFitting.js'
 import { SPACE_MAX_MM, samplePlacementProduct, sampleSizeCheck } from '../../data/samplePlacement.js'
 import { useLeaveWarning } from '../../hooks/useLeaveWarning.js'
@@ -83,7 +82,7 @@ function PlacementWorkspace({ product }) {
   const [cornerError, setCornerError] = useState('')
   const [photoRoom, setPhotoRoom] = useState(null) // { result, imageUrl, room(방 메시 geometry 또는 null) } 사진으로 만든 방 (다시 받을 수 없다)
   const [shown, setShown] = useState('photo') // 두 방이 다 있으면 어느 쪽을 보여 줄지
-  useLeaveWarning(Boolean(photoRoom), '사진으로 만든 방은 다시 받을 수 없어요. 이 화면을 떠나면 다시 요청해야 하고 하루 이용 횟수가 차감돼요. 떠날까요?')
+  useLeaveWarning(Boolean(photoRoom), '사진으로 만든 방은 다시 받을 수 없어요. 이 화면을 떠나면 처음부터 다시 만들어야 해요. 떠날까요?')
 
   const pickPhoto = (next) => { setPhoto(next); setPoints([]); setCornerError('') }
   const changePoints = (next) => { setPoints(next); setCornerError('') }
@@ -167,7 +166,7 @@ function PlacementWorkspace({ product }) {
 
           {check && <SizeCheckResult check={check} space={check.space} />}
 
-          <PhotoRoomRequest photo={photo} points={points} check={check} option={option} source={source} hasRoom={Boolean(photoRoom)}
+          <PhotoRoomRequest photo={photo} points={points} check={check} option={option} hasRoom={Boolean(photoRoom)}
             onPhotoError={setPhotoError} onCornerError={setCornerError} onSpaceErrors={setErrors} onDone={receivePhotoRoom} />
 
           <section className="pl-next" aria-labelledby="pl-next-title">
@@ -304,21 +303,20 @@ const progressTexts = { PENDING: '요청을 받았어요. 순서를 기다리고
 const requestMessages = {
   busy: '이미 진행 중인 가상 체험(피팅·배치)이 있어요. 끝난 뒤 다시 요청해 주세요.',
   limit: '오늘 사진으로 방 만들기 횟수를 모두 썼어요. 자정(한국 시각)에 다시 쓸 수 있어요. 크기로 만든 방은 계속 쓸 수 있어요.',
-  gone: '결과가 만료되었어요. 다시 요청해 주세요. 다시 요청하면 이용 횟수가 차감돼요.',
+  gone: '결과가 만료되었어요. 다시 요청해 주세요.',
   failed: '사진으로 방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
 // 사진으로 방 만들기 (F-FUR-05 요청 · F-FUR-07 상태 · F-FUR-08 결과 받기)
 // 사진, 바닥 네 점, 규격 비교까지 마친 공간 크기로 요청한다. 결과와 방 메시 GLB는 한 번만 받아 onDone으로 넘긴다.
 // 방 메시를 받지 못하거나 읽지 못하면 room = null로 넘기고 따로 알리지 않는다(화면은 깊이 지도로 대체 메시를 그린다)
-function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPhotoError, onCornerError, onSpaceErrors, onDone }) {
+function PhotoRoomRequest({ photo, points, check, option, hasRoom, onPhotoError, onCornerError, onSpaceErrors, onDone }) {
   const work = usePlacementWork()
   const [stage, setStage] = useState('idle') // idle → sending → running → fetching → room
   const [roomProgress, setRoomProgress] = useState({ loaded: 0, total: 0 })
   const [requestKey, setRequestKey] = useState(null)
   const [message, setMessage] = useState('')
   const busy = stage !== 'idle'
-  const remaining = source === 'sample' ? sampleAccountSummary.placementRemaining : null
 
   const missing = [
     !photo && '방 사진 고르기',
@@ -332,7 +330,7 @@ function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPho
     setStage('idle')
     if (e.kind === 'floor') {
       onCornerError(`${e.message} 바닥 모서리를 다시 찍어 주세요.`)
-      setMessage('바닥 모서리로 방의 위치를 계산하지 못했어요. 사진 위의 점을 고친 뒤 다시 요청해 주세요. 이번 요청은 횟수가 차감되지 않아요.')
+      setMessage('바닥 모서리로 방의 위치를 계산하지 못했어요. 사진 위의 점을 고친 뒤 다시 요청해 주세요.')
       document.querySelector('.pl-corners')?.scrollIntoView({ block: 'center' })
     } else if (e.kind === 'photo') {
       onPhotoError(e.message)
@@ -361,7 +359,7 @@ function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPho
   }
 
   const handleFinish = async ({ status, message: failMessage }) => {
-    if (status === 'FAILED') { setStage('idle'); setMessage(`${failMessage ?? requestMessages.failed} 실패한 요청은 이용 횟수가 차감되지 않아요.`); return }
+    if (status === 'FAILED') { setStage('idle'); setMessage(failMessage ?? requestMessages.failed); return }
     setStage('fetching')
     try {
       const result = await work.result(requestKey)
@@ -391,7 +389,7 @@ function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPho
     <section className="pl-request" aria-labelledby="pl-request-title">
       <h2 id="pl-request-title">내 방 사진에 놓아 보기</h2>
       <p className="muted">
-        서버가 사진 속 방의 깊이와 바닥 위치를 계산해 입체로 만들어요. 하루에 쓸 수 있는 횟수가 정해져 있고{remaining !== null && ` (오늘 남은 ${remaining}회)`}, 실패하면 차감되지 않아요.
+        서버가 사진 속 방의 깊이와 바닥 위치를 계산해 입체로 만들어요.
         {hasRoom && ' 가구나 옵션만 바꾸는 건 다시 요청하지 않아도 돼요.'}
       </p>
       {missing.length > 0 && !busy && <p className="pl-request-missing">먼저 해 주세요: {missing.join(' · ')}</p>}
