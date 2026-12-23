@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { oauthUrl } from '../../api/authApi.js'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { Button } from '../../components/common/Button.jsx'
+import { Page } from '../../components/common/Page.jsx'
 import { PageHeader } from '../../components/common/PageHeader.jsx'
 
 // A-01 소셜 로그인 (F-MEM-01). 자체 비밀번호는 받지 않는다.
@@ -30,14 +31,14 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="cart-page">
-      {/* 회원가입도 같은 소셜 로그인으로 시작한다. 처음 로그인하면 추가 정보 입력(A-02)으로 이동한다. */}
-      <PageHeader eyebrow="Login" title="로그인/회원가입" desc="카카오 또는 구글 계정으로 시작해요. 처음이면 추가 정보만 입력하면 가입이 끝나요." />
-      <section className="login-body">
+    <Page>
+      <section className="narrow">
+        {/* 회원가입도 같은 소셜 로그인으로 시작한다. 처음 로그인하면 추가 정보 입력(A-02)으로 이동한다. */}
+        <PageHeader title="로그인/회원가입" desc="카카오 또는 구글 계정으로 시작해요. 처음이면 추가 정보만 입력하면 가입이 끝나요." crumb="회원" />
         {sessionExpired && <div className="notice warn" role="alert">로그인이 만료됐어요. 다시 로그인하면 보던 화면으로 돌아가요.</div>}
         {suspended && <div className="notice warn">이용이 정지된 계정입니다. 사유: {suspended}</div>}
         {failed && !suspended && <div className="notice warn" role="alert">로그인하지 못했어요. 다시 시도해 주세요. 계속 안 되면 이용이 정지되거나 탈퇴한 계정일 수 있어요.</div>}
-        <div className="panel login-buttons">
+        <div className="panel stack">
           <Button onClick={() => handleLogin('kakao')}>카카오로 계속하기</Button>
           <Button variant="secondary" onClick={() => handleLogin('google')}>구글로 계속하기</Button>
         </div>
@@ -52,6 +53,6 @@ export default function LoginPage() {
           </div>
         )}
       </section>
-    </div>
+    </Page>
   )
 }
