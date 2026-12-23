@@ -789,6 +789,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .ai-card .wish-button { top: 18px; right: 18px; }
 .ai-foot-note { margin: 0; font-size: .82rem; }
 .ai-dialog { width: min(92vw, 460px); padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.logout-dialog { width: min(92vw, 360px); }
 .ai-dialog::backdrop { background: rgba(28, 24, 18, .45); }
 .ai-dialog form, .ai-dialog-body { display: grid; gap: 16px; padding: 26px 28px 24px; }
 .ai-dialog h2 { margin: 0; font-family: var(--serif); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; }

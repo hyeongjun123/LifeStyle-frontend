@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from '../../auth/AuthContext.jsx'
+import { LogoutDialog } from '../common/LogoutDialog.jsx'
 
 // 마이페이지 영역 공통 틀: 왼쪽 탭 메뉴 + 오른쪽 내용.
 // 주문 내역·찜·회원 정보 수정·배송지 화면도 이 틀 안에서 열려 메뉴가 유지된다.
@@ -16,7 +16,7 @@ const groups = [
 ]
 
 export function MyLayout() {
-  const { logout } = useAuth()
+  const [leaving, setLeaving] = useState(false) // 로그아웃 확인 창
   const { pathname } = useLocation()
   const navRef = useRef(null)
   // 좁은 화면의 가로 탭에서 지금 메뉴가 화면 밖에 있으면 보이게 옮긴다.
@@ -43,8 +43,9 @@ export function MyLayout() {
             </div>
           ))}
         </nav>
-        <button type="button" className="my-nav-logout" onClick={logout}>로그아웃</button>
+        <button type="button" className="my-nav-logout" onClick={() => setLeaving(true)}>로그아웃</button>
       </aside>
+      {leaving && <LogoutDialog onClose={() => setLeaving(false)} />}
       <div className="my-content"><Outlet /></div>
     </div>
   )
