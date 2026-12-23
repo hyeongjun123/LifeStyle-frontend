@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { validateAddress } from '../../utils/addressRules.js'
+import { AddressSearch } from '../common/AddressSearch.jsx'
 
 const validate = (v) => ({
   ...(v.label.trim() ? {} : { label: '배송지 이름을 입력해 주세요. 예) 집, 회사' }),
@@ -20,6 +21,10 @@ export function AddressForm({ initial, onSave, onCancel, isFirst = false, busy }
       {errors[key] && <p id={`ad-${key}-error`} className="field-error">{errors[key]}</p>}
     </div>
   )
+  const handleFound = (found) => {
+    setV((p) => ({ ...p, ...found }))
+    setErrors((x) => ({ ...x, postalCode: undefined, address: undefined }))
+  }
   const handleSubmit = async (e) => {
     e.preventDefault()
     const found = validate(v)
@@ -41,6 +46,7 @@ export function AddressForm({ initial, onSave, onCancel, isFirst = false, busy }
       {field('phone', '연락처', { type: 'tel', autoComplete: 'tel', placeholder: '010-1234-5678' })}
       <div className="form-row form-row--postal">
         {field('postalCode', '우편번호', { inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 5 })}
+        <AddressSearch onSelect={handleFound} detailId="ad-detailAddress" />
         {field('address', '주소', { autoComplete: 'address-line1', maxLength: 500 })}
       </div>
       {field('detailAddress', '상세 주소 (선택)', { autoComplete: 'address-line2', maxLength: 500, placeholder: '동·호수 등' })}

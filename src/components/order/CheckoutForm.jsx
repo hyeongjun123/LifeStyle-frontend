@@ -6,6 +6,7 @@ import { deliveryRequests, formatAddress, paymentMethods } from '../../data/samp
 import { productPath } from '../../data/sampleProducts.js'
 import { checkoutFailure, validateCheckout } from '../../utils/checkoutRules.js'
 import { won } from '../../utils/format.js'
+import { AddressSearch } from '../common/AddressSearch.jsx'
 
 const blankAddress = { recipient: '', phone: '', postalCode: '', address: '', detailAddress: '' }
 
@@ -34,6 +35,11 @@ export function CheckoutForm({ order, buyNow, onPay }) {
   const blocked = !lines.every(isBuyable)
   const setField = (key) => (e) => setDirect((d) => ({ ...d, [key]: e.target.value }))
   const clear = (key) => setErrors((x) => ({ ...x, [key]: undefined }))
+
+  const handleFound = (found) => {
+    setDirect((d) => ({ ...d, ...found }))
+    setErrors((x) => ({ ...x, postalCode: undefined, address: undefined }))
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -140,6 +146,7 @@ export function CheckoutForm({ order, buyNow, onPay }) {
                 </div>
                 <div className="form-row form-row--postal">
                   {input('postalCode', '우편번호', { inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 5 })}
+                  <AddressSearch onSelect={handleFound} detailId="co-detailAddress" />
                   {input('address', '주소', { autoComplete: 'address-line1' })}
                 </div>
                 {input('detailAddress', '상세 주소 (선택)', { autoComplete: 'address-line2', placeholder: '동·호수 등' })}
