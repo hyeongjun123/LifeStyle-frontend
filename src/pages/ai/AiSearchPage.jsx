@@ -13,7 +13,7 @@ import { useWish } from '../../hooks/useWish.js'
 // 회원 전용(라우트에서 확인). 문장은 주소(?q=)에 담아 상세에서 돌아와도 같은 결과를 보여 준다.
 // 정렬은 이미 받은 추천 목록만 다시 줄 세우고 AI를 다시 부르지 않는다.
 // 실제 로그인은 POST /api/ai/recommendations(api/aiApi.js), 샘플 로그인은 샘플 엔진(data/sampleAi.js)을 쓴다.
-// 서버 결과에는 추천 이유·'AI가 이해한 조건'·등록일이 없어서 그 부분과 최신순 정렬을 빼고, 서버가 준 안내 문구를 보여 준다.
+// 서버 결과에는 'AI가 이해한 조건'·등록일이 없어서 그 부분과 최신순 정렬을 빼고, 서버가 준 안내 문구를 보여 준다.
 const sorts = [
   { value: 'recommended', label: '추천순' },
   { value: 'priceAsc', label: '낮은 가격순' },
@@ -29,7 +29,7 @@ const sorters = {
   latest: (a, b) => a.order - b.order,
 }
 const sampleSteps = ['요청 문장에서 조건을 찾고 있어요', '조건에 맞는 상품을 고르고 있어요', '추천 이유를 정리하고 있어요']
-const serverSteps = ['요청 문장을 이해하고 있어요', '비슷한 상품을 찾고 있어요', '가격 조건과 판매 상태를 확인하고 있어요']
+const serverSteps = ['요청 문장을 이해하고 있어요', '비슷한 상품을 찾고 있어요', '어울리는 상품과 이유를 고르고 있어요']
 const engines = {
   sample: { search: (q, limited) => searchAi(q, { limited }), cached: cachedSearch, steps: sampleSteps },
   server: { search: (q) => searchAiServer(q), cached: cachedServerSearch, steps: serverSteps },
@@ -80,7 +80,8 @@ export default function AiSearchPage() {
     if (!next) { setInputError('찾고 싶은 상품을 문장으로 입력해 주세요.'); inputRef.current?.focus(); return }
     setInputError('')
     setDraft(next)
-    if (next === q && outcome?.error) setAttempt((n) => n + 1)
+    const noReasons = outcome?.result?.fromServer && outcome.result.items.length > 0 && !outcome.result.picked
+    if (next === q && (outcome?.error || noReasons)) setAttempt((n) => n + 1)
     else navigate('/ai', { state: { q: next } })
   }
   const setSort = (value) => setParams(value === 'recommended' ? {} : { sort: value }, { replace: true, state })
@@ -175,8 +176,9 @@ export default function AiSearchPage() {
 
             {items.length > 0 ? (
               <>
+                {result.picked && result.message && <p className="ai-answer">{result.message}</p>}
                 <div className="list-toolbar">
-                  <p className="muted" role="status">‘{result.query}’ 추천 상품 {items.length}개{result.fromServer && ' · 비슷한 순서로 최대 10개'}</p>
+                  <p className="muted" role="status">‘{result.query}’ 추천 상품 {items.length}개{result.fromServer && !result.picked && ' · 비슷한 순서로 최대 10개'}</p>
                   <label className="sort-select">
                     <span className="sr">정렬</span>
                     <select value={sort} onChange={(e) => setSort(e.target.value)}>

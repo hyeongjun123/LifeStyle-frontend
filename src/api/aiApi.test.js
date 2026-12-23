@@ -16,12 +16,12 @@ it('문장을 보내고, 받은 상품 카드를 비슷한 순서 그대로 화�
   vi.stubGlobal('fetch', async (url, options) => {
     if (url === '/api/categories') return json(categories)
     sent.push({ url, method: options.method, body: JSON.parse(options.body), csrf: options.headers['X-XSRF-TOKEN'] })
-    return json({ message: '상품 2개를 찾았어요.', products: [card(7), card(3, { soldOut: true })] })
+    return json({ message: '출근용으로 골랐어요.', products: [card(7), card(3, { soldOut: true })], reasons: { 7: '단정해서 출근할 때 좋아요.' } })
   })
   const result = await searchAiServer('  출근용 셔츠  ')
   expect(sent).toEqual([{ url: '/api/ai/recommendations', method: 'POST', body: { question: '출근용 셔츠' }, csrf: 't1' }])
-  expect(result).toMatchObject({ query: '출근용 셔츠', message: '상품 2개를 찾았어요.', chips: [], fromServer: true, conditions: { outOfScope: false } })
-  expect(result.items.map((i) => [i.product.id, i.rank, i.reason])).toEqual([[7, 0, null], [3, 1, null]])
+  expect(result).toMatchObject({ query: '출근용 셔츠', message: '출근용으로 골랐어요.', chips: [], fromServer: true, picked: true, conditions: { outOfScope: false } })
+  expect(result.items.map((i) => [i.product.id, i.rank, i.reason])).toEqual([[7, 0, '단정해서 출근할 때 좋아요.'], [3, 1, null]])
   expect(result.items[0].product).toMatchObject({ name: '상품7', type: '셔츠', price: 39000, imageUrl: '/images/7.jpg', rating: 4.5 })
 
   expect(cachedServerSearch('출근용 셔츠')).toBe(result)
@@ -49,7 +49,8 @@ it('실패하면 화면 오류로 바꾸고, 다음에 같은 문장으로 다�
   await expect(searchAiServer('여름 반바지')).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' })
   expect(cachedServerSearch('여름 반바지')).toBeNull()
   fail = false
-  expect((await searchAiServer('여름 반바지')).items).toHaveLength(1)
+  expect(await searchAiServer('여름 반바지')).toMatchObject({ items: [{ reason: null }], picked: false }) // reasons가 없는 응답
+  expect(cachedServerSearch('여름 반바지')).toBeNull() // 이유 없는 결과는 기억하지 않는다
 })
 
 it('서버 오류 종류별 화면 오류', () => {
