@@ -9,6 +9,8 @@ const measureNames = {
 /** 서버의 상품 상세 응답을 상세 화면이 쓰는 모양으로 바꾼다 */
 function toProduct(d) {
   const clothes = d.category?.categoryType !== 'FURNITURE'
+  const photos = d.images.filter((i) => i.imageType === 'MAIN' || i.imageType === 'DETAIL')
+  const photoOf = (c) => photos.find((i) => i.productColorId && i.productColorId === c.productColorId)?.imageUrl
   return {
     id: d.productId,
     name: d.productName,
@@ -31,11 +33,12 @@ function toProduct(d) {
     })),
     // 고를 수 없는 옵션(품절·판매 중지)은 재고 0으로 다룬다. price는 추가 금액이 더해진 값이다.
     options: d.options.map((o) => ({
-      optionId: o.optionId, label: o.optionName, size: o.sizeName,
+      optionId: o.optionId, label: o.optionName, color: o.color, size: o.sizeName,
       extraPrice: o.price - d.basePrice, stock: o.selectable ? o.stock : 0,
       widthMm: o.widthMm, depthMm: o.depthMm, heightMm: o.heightMm,
     })),
-    images: d.images.filter((i) => i.imageType === 'MAIN' || i.imageType === 'DETAIL').map((i) => i.imageUrl),
+    images: [...new Set(photos.map((i) => i.imageUrl))], // 대표 사진이 색상 사진으로 한 번 더 오기도 한다
+    colorImages: Object.fromEntries(d.colors.map((c) => [c.colorName, photoOf(c)]).filter(([, url]) => url)), // 색상 이름 → 사진
     canTry: clothes ? d.fittingAvailable : d.placementAvailable,
     wished: d.wished,
   }
@@ -90,14 +93,16 @@ export async function fetchFilterOptions({ category }, options) {
 
 /**
  * F-PRD-02~06 상품 목록·검색·필터·정렬.
- * category는 all | clothes | furniture, type은 하위 카테고리 이름(셔츠, 소파 …). 나머지는 API 쿼리와 같은 이름이다.
+ * category는 all | clothes | furniture, type은 하위 카테고리 이름들(['셔츠', '소파'] …). 나머지는 API 쿼리와 같은 이름이다.
+ * type·brandId·color·sizeId·materialId는 여러 개를 배열로 받아 같은 이름으로 반복해 보낸다 (그중 하나라도 맞으면 나온다).
  * 판매 중지·삭제 상품은 서버가 뺀다.
  */
-export async function fetchProducts({ category, type, ...conditions }, options) {
+export async function fetchProducts({ category, type = [], ...conditions }, options) {
   const roots = await fetchCategories()
   const shown = rootsOf(roots, category)
   const children = shown.flatMap((c) => c.children)
-  const categoryId = children.find((c) => c.categoryName === type)?.categoryId ?? (category === 'all' ? null : shown[0]?.categoryId)
+  const picked = children.filter((c) => type.includes(c.categoryName)).map((c) => c.categoryId)
+  const categoryId = picked.length ? picked : category === 'all' ? null : shown[0]?.categoryId
 
   const result = await api.get('/products', { ...options, params: { ...conditions, categoryId } })
   return {

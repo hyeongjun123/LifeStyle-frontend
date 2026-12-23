@@ -1,8 +1,8 @@
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { fetchOutfit } from '../../api/fittingApi.js'
 import { LoadState } from '../../components/common/LoadState.jsx'
 import { FittingWorkspace } from '../../components/fitting/FittingWorkspace.jsx'
-import { outfitText } from '../../data/fittingSlots.js'
+import { fittingPath, wearColors } from '../../data/fittingSlots.js'
 import { sampleOutfit } from '../../data/sampleFitting.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 
@@ -12,9 +12,10 @@ import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 // 사진은 브라우저에만 두고 요청할 때 함께 보낸다. 결과는 한 번만 받으므로 새로고침하면 다시 요청해야 한다.
 // API: GET /api/products/{productId} (옷마다) · POST /api/fittings · GET /api/fittings/{requestKey}(/result)
 
-// 다른 옷으로 바꾸면 화면 상태를 새로 시작한다 (사진은 유지)
+// 다른 옷이나 색상으로 바꾸면 화면 상태를 새로 시작한다 (사진은 유지)
 export default function FittingPage() {
   const { productId } = useParams()
+  const [params] = useSearchParams()
   const request = useMemberRequest({ ids: productId }, fetchOutfit, sampleOutfit)
   if (!request.data) {
     return (
@@ -23,5 +24,6 @@ export default function FittingPage() {
       </div>
     )
   }
-  return <FittingWorkspace key={outfitText(request.data)} outfit={request.data} />
+  const outfit = wearColors(request.data, params.getAll('color'))
+  return <FittingWorkspace key={fittingPath(outfit)} outfit={outfit} />
 }

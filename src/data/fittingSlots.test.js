@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canFit, outfitText, parseOutfit, slotOf } from './fittingSlots.js'
+import { canFit, outfitText, parseOutfit, slotOf, fittingPath, wearColors, wearOptionId } from './fittingSlots.js'
 
 // 샘플 상품: a050·a044 니트(상의), a048 아우터, a030 데님(하의), f014 가구
 const idsOf = (text) => outfitText(parseOutfit(text))
@@ -32,5 +32,27 @@ describe('가상 피팅 옷 조합', () => {
   it('피팅용 사진이 없는 옷은 입어 볼 수 없다', () => {
     expect(canFit({ category: 'clothes', type: '니트', canTry: true })).toBe(true)
     expect(canFit({ category: 'clothes', type: '니트', canTry: false })).toBe(false)
+  })
+})
+
+describe('입어 볼 색상', () => {
+  const shirt = {
+    id: 1057, imageUrl: '/blue.jpg', colorImages: { 네이비: '/navy.jpg' },
+    options: [{ optionId: 1, color: '블루' }, { optionId: 2, color: '네이비' }, { optionId: 3, color: '네이비' }],
+  }
+  const pants = { id: 30, imageUrl: '/p.jpg', options: [{ optionId: 9, color: '블랙' }] }
+
+  it('주소의 색상으로 사진과 요청할 옵션을 정하고, 다시 같은 주소를 만든다', () => {
+    const outfit = wearColors([shirt, pants], ['1057:네이비'])
+    expect(outfit.map((p) => p.imageUrl)).toEqual(['/navy.jpg', '/p.jpg'])
+    expect(outfit.map(wearOptionId)).toEqual([2, 9])
+    const [path, query] = fittingPath(outfit).split('?')
+    expect(path).toBe('/fitting/1057,30')
+    expect(new URLSearchParams(query).getAll('color')).toEqual(['1057:네이비'])
+  })
+
+  it('색상이 없거나 틀리면 첫 색상으로 입는다', () => {
+    expect(wearColors([shirt], []).map(wearOptionId)).toEqual([1])
+    expect(wearColors([shirt], ['1057:없는색', '이상한값']).map(wearOptionId)).toEqual([1])
   })
 })
