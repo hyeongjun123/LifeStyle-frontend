@@ -18,7 +18,6 @@ export function LogoutDialog({ onClose }) {
     <dialog ref={ref} className="ai-dialog logout-dialog" aria-labelledby="logout-title" onClose={onClose}>
       <div className="ai-dialog-body">
         <h2 id="logout-title">로그아웃할까요?</h2>
-        <p className="muted">장바구니와 찜은 그대로 남아 있어요.</p>
         <div className="actions">
           <button type="button" className="btn secondary" onClick={() => ref.current.close()}>취소</button>
           <button type="button" className="btn" disabled={submitting} onClick={handleLogout}>{submitting ? '로그아웃하는 중…' : '로그아웃'}</button>

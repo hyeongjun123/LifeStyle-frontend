@@ -790,8 +790,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .ai-foot-note { margin: 0; font-size: .82rem; }
 .ai-dialog { width: min(92vw, 460px); padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
 .logout-dialog { width: min(92vw, 340px); background: #fff; border: 0; text-align: center; }
-.logout-dialog .ai-dialog-body { gap: 0; padding: 34px 24px 24px; }
-.logout-dialog p { margin: 8px 0 26px; font-size: .9rem; }
+.logout-dialog .ai-dialog-body { gap: 28px; padding: 36px 24px 24px; }
 .logout-dialog .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .logout-dialog .btn { font-weight: 500; }
 .logout-dialog .btn.secondary { border-color: var(--control-line); }
