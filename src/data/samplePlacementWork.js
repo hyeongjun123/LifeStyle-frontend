@@ -3,7 +3,7 @@
 // 방 메시 GLB는 만들지 않으므로 roomUrl은 null이다(화면은 깊이 지도로 대체 메시를 그린다).
 // (사진 속 가구 같은 물체는 깊이에 나오지 않는다.) 화면 확인용으로 사진 파일 이름에 'fail'이 있으면 처리에 실패한다.
 import { boxRoomDepth, estimateFloorPose, parsePlacementResult, writeDepth } from '../utils/placementPhoto.js'
-import { sampleAccountSummary } from './sampleAccount.js'
+import { sampleAiQuota } from './sampleAccount.js'
 import { samplePlacementCatalog } from './samplePlacement.js'
 
 const FLOOR_ERROR = '카메라 위치를 계산할 수 없습니다. 점 위치를 확인하거나 사진을 다시 찍어 주세요.'
@@ -33,7 +33,7 @@ function makeResult({ optionId, space, pose, image }) {
 
 function request({ file, optionId, space, points, image }) {
   if (running && compute(running).status !== 'COMPLETED' && compute(running).status !== 'FAILED') return Promise.reject({ status: 409, code: 'AI_REQUEST_IN_PROGRESS' })
-  if (sampleAccountSummary.placementRemaining <= 0) return Promise.reject({ status: 429, code: 'AI_USAGE_LIMIT_EXCEEDED' })
+  if (sampleAiQuota.placement.remaining <= 0) return Promise.reject({ status: 429, code: 'AI_USAGE_LIMIT_EXCEEDED' })
   if (points.length !== 4) return Promise.reject(invalid('floorPoints', '바닥 네 점을 모두 찍어 주세요.'))
   if (points.some(({ x, y }) => x < 0 || x > 1 || y < 0 || y > 1)) return Promise.reject(invalid('floorPoints', '바닥 점은 사진 안에 있어야 합니다.'))
   const pose = estimateFloorPose(points, Number(space.width), Number(space.depth), image.height / image.width)
@@ -51,7 +51,7 @@ function compute(requestKey) {
   if (sec < 2) return { status: 'PENDING', message: null }
   if (sec < 6) return { status: 'PROCESSING', message: null }
   if (job.fail) return { status: 'FAILED', message: '배치 결과를 만들지 못했습니다. 다시 시도해 주세요.' }
-  if (!job.counted) { job.counted = true; sampleAccountSummary.placementRemaining -= 1 }
+  if (!job.counted) { job.counted = true; sampleAiQuota.placement.remaining -= 1 }
   return { status: 'COMPLETED', message: null }
 }
 

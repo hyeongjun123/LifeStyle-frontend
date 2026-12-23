@@ -18,7 +18,7 @@ import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { formatDate } from '../../utils/format.js'
 import { useWishState } from '../../wish/wishStore.js'
 
-// U-02 마이페이지 (F-MYP-01·03·05·06). 남은 AI 이용 횟수는 API가 없어서 하루 한도만 보여 준다.
+// U-02 마이페이지 (F-MYP-01·03·05·06). 남은 AI 이용 횟수는 GET /api/ai/quota.
 
 export default function MyPage() {
   usePageTitle('마이페이지')

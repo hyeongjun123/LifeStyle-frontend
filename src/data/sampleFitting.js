@@ -3,7 +3,7 @@
 //      GET /api/fittings/{requestKey} (2~3초마다 상태) · GET /api/fittings/{requestKey}/result (한 번만 전달)
 import { canFit, FITTING_MAX_ITEMS, outfitIds, pickOutfit } from './fittingSlots.js'
 import resultImage from '../assets/images/theme-e-fitting.jpg'
-import { sampleAccountSummary } from './sampleAccount.js'
+import { sampleAiQuota } from './sampleAccount.js'
 import { getSampleDetail } from './sampleProductDetail.js'
 import { findSampleByNo, sampleProducts } from './sampleProducts.js'
 
@@ -55,7 +55,7 @@ export function requestFitting({ optionIds }) {
   if (optionIds.length > FITTING_MAX_ITEMS) return Promise.reject({ code: 'TOO_MANY' }) // 400
   if (running) compute(running) // 화면을 떠난 사이 끝났으면 잠금이 풀린다
   if (running) return Promise.reject({ code: 'BUSY' }) // 피팅·배치 합쳐 회원당 동시 1건 (409)
-  if (sampleAccountSummary.fittingRemaining <= 0) return Promise.reject({ code: 'LIMIT' }) // 429
+  if (sampleAiQuota.fitting.remaining <= 0) return Promise.reject({ code: 'LIMIT' }) // 429
   const name = photo?.file.name.toLowerCase() ?? ''
   const requestKey = `fit-${Date.now()}`
   const outcome = name.includes('noperson') ? 'PERSON_NOT_FOUND' : name.includes('fail') ? 'MODEL_FAILED' : name.includes('slow') ? 'TIMEOUT' : 'OK'
@@ -75,7 +75,7 @@ function compute(requestKey) {
   else if (sec >= 7) status = 'COMPLETED'
   if (status === 'FAILED' || status === 'COMPLETED') {
     if (running === requestKey) running = null
-    if (status === 'COMPLETED' && !job.counted) { job.counted = true; sampleAccountSummary.fittingRemaining -= 1 }
+    if (status === 'COMPLETED' && !job.counted) { job.counted = true; sampleAiQuota.fitting.remaining -= 1 }
   }
   return { status, errorCode }
 }
@@ -98,7 +98,6 @@ export const sampleFittingWork = {
   status: fittingStatus,
   result: fittingResult,
   errorOf: (error) => ({ code: error?.code }),
-  remaining: () => sampleAccountSummary.fittingRemaining,
 }
 
 // 주소의 상품 번호로 샘플 옷을 찾는다. 실제 상품 번호(숫자)는 같은 번호의 샘플로 바꾼다

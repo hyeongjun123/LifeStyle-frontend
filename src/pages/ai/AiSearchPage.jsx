@@ -5,7 +5,7 @@ import { AiOptionDialog } from '../../components/ai/AiOptionDialog.jsx'
 import { cachedServerSearch, searchAiServer } from '../../api/aiApi.js'
 import { useCart } from '../../cart/cartStore.js'
 import { AI_DAILY_LIMIT, aiExamples, cachedSearch, searchAi } from '../../data/sampleAi.js'
-import { useAiRemaining } from '../../hooks/useAiRemaining.js'
+import { useAiQuota } from '../../hooks/useAiQuota.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useWish } from '../../hooks/useWish.js'
 
@@ -57,7 +57,7 @@ export default function AiSearchPage() {
 
   const engine = engines[useCart().source === 'sample' ? 'sample' : 'server']
   const { steps } = engine
-  const remaining = useAiRemaining()?.search ?? null // 모르면(실제 회원) null: 한도를 넘으면 검색할 때 429로 알려 준다
+  const remaining = useAiQuota()?.search?.remaining ?? null // 모르면(실제 회원) null: 한도를 넘으면 검색할 때 429로 알려 준다
   const usedUp = remaining !== null && remaining <= 0
   const limited = remaining !== null // 샘플 로그인만 샘플 횟수를 센다
   const key = `${q}#${attempt}`

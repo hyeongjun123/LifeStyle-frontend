@@ -2,7 +2,7 @@
 // API: POST /api/ai/recommendations { query } → { searchId, conditions, items: [{ productId, reason }] }
 //      GET  /api/ai/recommendations/{searchId}?sort=&page= → LLM을 다시 부르지 않고 정렬·페이지만
 // 여기서는 문장에서 낱말을 찾아 조건을 뽑고, 태그와 겹치는 정도로 순위를 매긴다.
-import { sampleAccountSummary } from './sampleAccount.js'
+import { sampleAiQuota } from './sampleAccount.js'
 import { getSampleDetail } from './sampleProductDetail.js'
 import { categoryName, sampleProducts, subCategories } from './sampleProducts.js'
 
@@ -175,11 +175,11 @@ export function searchAi(query, { limited = true } = {}) {
   if (sessions.has(q)) return Promise.resolve(sessions.get(q))
   if (pending.has(q)) return pending.get(q)
   const request = new Promise((resolve, reject) => {
-    if (limited && sampleAccountSummary.aiRemaining <= 0) { reject(new AiError('AI_LIMIT', '오늘 AI 검색 횟수를 모두 썼어요.')); return }
+    if (limited && sampleAiQuota.search.remaining <= 0) { reject(new AiError('AI_LIMIT', '오늘 AI 검색 횟수를 모두 썼어요.')); return }
     setTimeout(() => {
       // 화면 확인용: 문장에 '오류 테스트'를 넣으면 AI 응답 실패를 흉내 낸다 (실패는 횟수에서 빼지 않는다)
       if (q.includes('오류 테스트')) { reject(new AiError('AI_TIMEOUT', 'AI 응답이 늦어져 요청을 멈췄어요.')); return }
-      if (limited) sampleAccountSummary.aiRemaining -= 1
+      if (limited) sampleAiQuota.search.remaining -= 1
       const conditions = analyze(q)
       const result = {
         searchId: `s-${sessions.size + 1}`, query: q, conditions,
