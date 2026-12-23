@@ -7,7 +7,8 @@ export function validateAddress(v) {
   if (!v.recipient.trim()) e.recipient = '받는 분을 입력해 주세요.'
   if (!v.phone.trim()) e.phone = '연락처를 입력해 주세요.'
   else if (!PHONE.test(v.phone.trim())) e.phone = '연락처 형식을 확인해 주세요. 예) 010-1234-5678'
-  if (!/^\d{5}$/.test(v.postalCode.trim())) e.postalCode = '우편번호 5자리를 입력해 주세요.'
+  if (!v.postalCode.trim()) e.postalCode = '우편번호를 검색해 주세요.'
+  else if (!/^\d{5}$/.test(v.postalCode.trim())) e.postalCode = '우편번호 5자리를 입력해 주세요.'
   if (!v.address.trim()) e.address = '주소를 입력해 주세요.'
   return e
 }
