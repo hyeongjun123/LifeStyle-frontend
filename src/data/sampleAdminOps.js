@@ -188,7 +188,7 @@ export const canRetry = (j) => j.status === 'FAILED' && j.retryCount >= MAX_AUTO
 export const aiPolicy = [
   { code: 'SEARCH_DAILY_LIMIT', group: '회원 하루 이용 한도', label: 'AI 검색', value: 20, unit: '회', min: 0, max: 200, step: 1 },
   { code: 'FITTING_DAILY_LIMIT', group: '회원 하루 이용 한도', label: '가상 피팅', value: 5, unit: '회', min: 0, max: 50, step: 1 },
-  { code: 'PLACEMENT_DAILY_LIMIT', group: '회원 하루 이용 한도', label: '가구 배치 (추가 기능)', value: 20, unit: '회', min: 0, max: 200, step: 1 },
+  { code: 'PLACEMENT_DAILY_LIMIT', group: '회원 하루 이용 한도', label: '가구 배치', value: 20, unit: '회', min: 0, max: 200, step: 1 },
   { code: 'DAILY_BUDGET', group: '서비스 예산', label: '하루 예산', value: 30000, unit: '원', min: 0, max: 10000000, step: 1000 },
   { code: 'MONTHLY_BUDGET', group: '서비스 예산', label: '월 예산', value: 500000, unit: '원', min: 0, max: 100000000, step: 10000 },
   { code: 'TOP_K', group: '검색 기준', label: '의미 검색 후보 수 (Top K)', value: 50, unit: '개', min: 1, max: 200, step: 1 },

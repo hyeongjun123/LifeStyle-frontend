@@ -11,7 +11,7 @@ import { won } from '../../utils/format.js'
 // API: GET /api/admin/dashboard?period=today|7d|30d|thisMonth|lastMonth 또는 from,to & unit=day|month
 // 샘플 로그인에서는 같은 모양의 샘플(sampleDashboard)을 쓴다.
 const periods = [['today', '오늘'], ['7d', '최근 7일'], ['30d', '최근 30일'], ['thisMonth', '이번 달'], ['lastMonth', '지난달'], ['custom', '직접 지정']]
-const aiLabel = { AI_SEARCH: 'AI 검색', FITTING: '가상 피팅', FURNITURE_PLACEMENT: '가구 배치 (추가 기능)' }
+const aiLabel = { AI_SEARCH: 'AI 검색', FITTING: '가상 피팅', FURNITURE_PLACEMENT: '가구 배치' }
 const DAY = 86400000
 const dayCount = (from, to) => Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / DAY) + 1
 
@@ -28,7 +28,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="my-sub admin-page">
-      <MyHead eyebrow="Dashboard" title="통계 대시보드" desc="추가 기능 · 금액은 실제 매출이 아니라 모의 결제 금액이고, 날짜는 한국 시각 기준이에요." />
+      <MyHead eyebrow="Dashboard" title="통계 대시보드" desc="금액은 실제 매출이 아니라 모의 결제 금액이고, 날짜는 한국 시각 기준이에요." />
 
       <div className="admin-dash-filters">
         <div className="chip-row" role="group" aria-label="기간">
