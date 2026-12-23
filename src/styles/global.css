@@ -559,8 +559,10 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pick-sub { display: block; font-size: .9rem; }
 .co-manage { justify-self: start; font-weight: 500; font-size: .85rem; }
 .co-direct { display: grid; gap: 16px; padding-top: 16px; }
-.form-row--postal { grid-template-columns: 140px auto minmax(0, 1fr); }
-.address-find { margin-top: calc(.88rem * 1.65 + 6px); min-height: 47px; } /* 라벨 높이만큼 내려 입력칸과 줄을 맞춘다 */
+.address-fields { display: grid; gap: 8px; }
+.address-zip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.address-fields input[readonly] { background: var(--surface); } /* 검색으로만 채우는 칸 */
+.btn.address-find { background: #fff; border-color: var(--control-line); }
 .address-dialog { width: min(92vw, 560px); }
 .address-dialog-head { display: flex; justify-content: space-between; align-items: center; }
 .address-dialog-box { height: min(60vh, 480px); border: 1px solid var(--line); background: #fff; }

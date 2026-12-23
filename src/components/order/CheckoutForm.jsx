@@ -6,7 +6,7 @@ import { deliveryRequests, formatAddress, paymentMethods } from '../../data/samp
 import { productPath } from '../../data/sampleProducts.js'
 import { checkoutFailure, validateCheckout } from '../../utils/checkoutRules.js'
 import { won } from '../../utils/format.js'
-import { AddressSearch } from '../common/AddressSearch.jsx'
+import { AddressFields } from '../common/AddressFields.jsx'
 
 const blankAddress = { recipient: '', phone: '', postalCode: '', address: '', detailAddress: '' }
 
@@ -36,9 +36,9 @@ export function CheckoutForm({ order, buyNow, onPay }) {
   const setField = (key) => (e) => setDirect((d) => ({ ...d, [key]: e.target.value }))
   const clear = (key) => setErrors((x) => ({ ...x, [key]: undefined }))
 
-  const handleFound = (found) => {
-    setDirect((d) => ({ ...d, ...found }))
-    setErrors((x) => ({ ...x, postalCode: undefined, address: undefined }))
+  const changeAddress = (changed) => {
+    setDirect((d) => ({ ...d, ...changed }))
+    setErrors((x) => ({ ...x, ...Object.fromEntries(Object.keys(changed).map((key) => [key, undefined])) }))
   }
 
   const handleSubmit = async (e) => {
@@ -144,12 +144,7 @@ export function CheckoutForm({ order, buyNow, onPay }) {
                   {input('recipient', '받는 분', { autoComplete: 'name' })}
                   {input('phone', '연락처', { type: 'tel', autoComplete: 'tel', placeholder: '010-1234-5678' })}
                 </div>
-                <div className="form-row form-row--postal">
-                  {input('postalCode', '우편번호', { inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 5 })}
-                  <AddressSearch onSelect={handleFound} detailId="co-detailAddress" />
-                  {input('address', '주소', { autoComplete: 'address-line1' })}
-                </div>
-                {input('detailAddress', '상세 주소 (선택)', { autoComplete: 'address-line2', placeholder: '동·호수 등' })}
+                <AddressFields prefix="co" values={direct} errors={errors} onChange={changeAddress} />
                 <label className="check-field">
                   <input type="checkbox" checked={saveAddress} onChange={(e) => { setSaveAddress(e.target.checked); if (!e.target.checked) setSetDefault(false) }} />
                   <span>이 주소를 배송지 목록에 저장</span>
