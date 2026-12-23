@@ -7,6 +7,7 @@ import { LoadState } from '../../components/common/LoadState.jsx'
 import { FittingProgress } from '../../components/fitting/FittingProgress.jsx'
 import { FloorCornerPicker } from '../../components/placement/FloorCornerPicker.jsx'
 import { PlacementFlow } from '../../components/placement/PlacementFlow.jsx'
+import { FloorSizeHint } from '../../components/placement/FloorSizeHint.jsx'
 import { RoomViewer } from '../../components/placement/RoomViewer.jsx'
 import { SizeCheckResult } from '../../components/placement/SizeCheckResult.jsx'
 import { checkPhoto } from '../../data/sampleFitting.js'
@@ -99,6 +100,13 @@ function PlacementWorkspace({ product }) {
     setRoom(null)
   }
 
+  // 사진에서 어림한 크기를 넣는다. 높이는 비어 있을 때만 보통 천장 높이로 채운다
+  const applySize = (size) => {
+    changeSpace('width', String(size.width))
+    changeSpace('depth', String(size.depth))
+    if (!space.height.trim()) changeSpace('height', '2400')
+  }
+
   const handleCheck = async (e) => {
     e.preventDefault()
     const found = spaceErrors(space)
@@ -145,7 +153,7 @@ function PlacementWorkspace({ product }) {
 
           <form className="pl-space" onSubmit={handleCheck} noValidate>
             <h2>방 크기</h2>
-            <p className="muted">가구를 놓을 공간의 가로·깊이·높이를 mm 단위로 넣어 주세요. (1m = 1,000mm)</p>
+            <p className="muted">가구를 놓을 공간의 가로·깊이·높이를 mm 단위로 넣어 주세요. (1m = 1,000mm){photo && ' 사진을 올렸다면 방 전체가 아니라 네 점으로 표시한 바닥의 크기를 넣어 주세요.'}</p>
             <div className="pl-space-fields">
               {spaceFields.map(([key, label]) => (
                 <div key={key} className={`form-field${errors[key] ? ' has-error' : ''}`}>
@@ -160,6 +168,9 @@ function PlacementWorkspace({ product }) {
                 </div>
               ))}
             </div>
+            {photo && points.length === 4 && (
+              <FloorSizeHint points={points} aspect={photo.height / photo.width} width={Number(space.width) || 0} depth={Number(space.depth) || 0} onApply={applySize} />
+            )}
             {formError && <p className="field-error" role="alert">{formError}</p>}
             <button type="submit" className="btn" disabled={checking}>{checking ? '비교하는 중…' : '들어가는지 비교하기'}</button>
           </form>
@@ -329,8 +340,8 @@ function PhotoRoomRequest({ photo, points, check, option, hasRoom, onPhotoError,
     const e = work.errorOf(error)
     setStage('idle')
     if (e.kind === 'floor') {
-      onCornerError(`${e.message} 바닥 모서리를 다시 찍어 주세요.`)
-      setMessage('바닥 모서리로 방의 위치를 계산하지 못했어요. 사진 위의 점을 고친 뒤 다시 요청해 주세요.')
+      onCornerError(e.message)
+      setMessage(`${e.message} 방 크기 칸 아래의 안내를 보고 점이나 크기를 고친 뒤 다시 요청해 주세요.`)
       document.querySelector('.pl-corners')?.scrollIntoView({ block: 'center' })
     } else if (e.kind === 'photo') {
       onPhotoError(e.message)

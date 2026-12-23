@@ -1349,3 +1349,10 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 /* 로그인·약관 화면의 제목: 헤더와의 간격을 목록·장바구니 화면(.cart-page 위쪽 48px)과 맞춘다 */
 .headline { padding-top: 24px; }
 .headline .crumb { margin-bottom: 10px; }
+
+/* 방 크기 칸 아래: 네 점과 크기가 맞는지 미리 알려 준다 */
+.pl-size-hint { margin: 0 0 16px; padding: 12px 16px; border-left: 3px solid var(--brass); background: var(--surface); font-size: .92rem; }
+.pl-size-hint p { margin: 0; }
+.pl-size-hint p + p { margin-top: 6px; }
+.pl-size-hint.is-ok { border-left-color: #2f6b4a; }
+.pl-size-hint.is-bad { border-left-color: #a33a2a; }
