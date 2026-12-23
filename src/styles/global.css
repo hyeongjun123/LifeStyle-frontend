@@ -1350,3 +1350,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .admin-not-ready { display: grid; gap: 4px; }
 .admin-not-ready-body { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: inherit; opacity: .75; }
 .admin-policy-form { display: grid; gap: 22px; }
+
+/* 로그인·약관 화면의 제목: 헤더와의 간격을 목록·장바구니 화면(.cart-page 위쪽 48px)과 맞춘다 */
+.headline { padding-top: 24px; }
+.headline .crumb { margin-bottom: 10px; }
