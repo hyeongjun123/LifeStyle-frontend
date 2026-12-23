@@ -12,7 +12,7 @@ export function FittingBuyBox({ products }) {
   const [checked, setChecked] = useState(() => new Set(products.filter((p) => buyable(p).length).map((p) => p.id)))
   const [picks, setPicks] = useState(() => Object.fromEntries(products.map((p) => { // 상품 번호 → { color, optionId }
     const [only, ...others] = buyable(p)
-    return [p.id, only && !others.length ? { color: only.color, optionId: only.optionId } : firstPick(p.options)]
+    return [p.id, only && !others.length ? { color: only.color, optionId: only.optionId } : firstPick(p.options, [p.wearColor].filter(Boolean))] // 입어 본 색상부터
   })))
   const [message, setMessage] = useState('')
   const [adding, setAdding] = useState(false)

@@ -10,6 +10,7 @@ import { OptionPicker } from './OptionPicker.jsx'
 import { ProductGallery } from './ProductGallery.jsx'
 import { ProductReviews } from './ProductReviews.jsx'
 import { RatingStars } from './RatingStars.jsx'
+import { fittingPath } from '../../data/fittingSlots.js'
 import { categoryName } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useWish } from '../../hooks/useWish.js'
@@ -140,7 +141,7 @@ export function ProductDetail({ product, offline }) {
               <HeartIcon size={20} filled={wished} /> {wished ? '찜한 상품' : '찜하기'}
             </button>
             {product.canTry && (
-              <Link className="pd-try" to={`/${clothes ? 'fitting' : 'placement'}/${product.id}`}>
+              <Link className="pd-try" to={clothes ? fittingPath([{ ...product, wearColor: picked.color }]) : `/placement/${product.id}`}>
                 {clothes ? '가상 피팅으로 입어 보기 →' : '내 방에 놓아 보기 →'}
               </Link>
             )}

@@ -7,11 +7,12 @@ import { FittingQuota } from './FittingQuota.jsx'
 import { OutfitDetails } from './OutfitDetails.jsx'
 import { OutfitItem } from './OutfitItem.jsx'
 import { SlotDialog } from './SlotDialog.jsx'
-import { FITTING_MAX_ITEMS, fittingSlots, outfitText, pickOutfit, slotOf } from '../../data/fittingSlots.js'
+import { FITTING_MAX_ITEMS, fittingPath, fittingSlots, pickOutfit, slotOf, wearOptionId } from '../../data/fittingSlots.js'
 import { checkPhoto, fittingErrors, getPhoto, setPhoto } from '../../data/sampleFitting.js'
 import { useFittingWork } from '../../hooks/useFittingWork.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
+import { colorsOf } from '../../utils/productOptions.js'
 
 const guide = [
   '머리부터 발끝까지 전신이 나온 정면 사진',
@@ -65,8 +66,7 @@ export function FittingWorkspace({ outfit }) {
     setError('')
     setStage('running')
     try {
-      // 같은 색상이면 어떤 사이즈든 같은 피팅 이미지를 쓰므로 옷마다 첫 옵션을 보낸다
-      const { requestKey: key } = await work.request({ optionIds: outfit.map((p) => p.options[0].optionId), file: photo.file })
+      const { requestKey: key } = await work.request({ optionIds: outfit.map(wearOptionId), file: photo.file })
       setRequestKey(key)
     } catch (err) {
       failWith(work.errorOf(err))
@@ -88,8 +88,9 @@ export function FittingWorkspace({ outfit }) {
   const editable = stage !== 'running'
   const emptySlots = outfit.length < FITTING_MAX_ITEMS ? fittingSlots.filter((s) => !outfit.some((p) => slotOf(p.type) === s)) : []
   // 옷이 바뀌면 주소가 바뀌고 화면이 사진 올리기 단계로 돌아간다. 고른 사진은 남는다.
-  const change = (products) => navigate(`/fitting/${outfitText(products)}`, { replace: true, preventScrollReset: true, state: { fittingType } })
+  const change = (products) => navigate(fittingPath(products), { replace: true, preventScrollReset: true, state: { fittingType } })
   const remove = (p) => change(outfit.filter((x) => x.id !== p.id))
+  const changeColor = (p, wearColor) => change(outfit.map((x) => (x.id === p.id ? { ...x, wearColor } : x)))
   const handleWear = (p) => change(pickOutfit([...outfit, p]))
 
   return (
@@ -123,6 +124,7 @@ export function FittingWorkspace({ outfit }) {
           <ul>
             {outfit.map((p) => (
               <OutfitItem key={p.id} product={p}
+                onColor={editable && stage !== 'done' ? (color) => changeColor(p, color) : undefined}
                 onSwap={editable ? () => setPickingSlot(slotOf(p.type)) : undefined}
                 onRemove={outfit.length > 1 && stage !== 'done' ? () => remove(p) : undefined} />
             ))}
@@ -144,7 +146,11 @@ export function FittingWorkspace({ outfit }) {
               <p className="notice">AI가 만든 이미지라 실제 착용감·사이즈·색감과 다를 수 있어요. 사이즈는 아래 상세 정보의 실측표를 확인해 주세요.</p>
               <p className="muted fit-once">결과는 이 화면에서 한 번만 보여 드리고 서버에서는 바로 지워요. 새로고침하거나 나가면 다시 요청해야 해요.</p>
               <FittingBuyBox products={outfit} />
-              <div className="fit-after-links"><Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link></div>
+              <div className="fit-after-links">
+                {outfit.some((p) => colorsOf(p.options).length > 1) && (
+                  <button type="button" className="btn secondary" onClick={() => { setResult(null); setStage('input') }}>색상 바꿔 다시 입어 보기</button>
+                )}
+                <Link className="btn secondary" to={pickerTo}>다른 옷 입어 보기</Link></div>
             </>
           ) : (
             <>

@@ -24,7 +24,7 @@ export function pickColor(options, color, optionId = '') {
 export function firstPick(options, wanted = []) {
   const colors = colorsOf(options)
   const onSale = colors.filter((c) => !c.soldOut)
-  const color = onSale.find((c) => wanted.some((w) => c.name.includes(w))) ?? onSale[0] ?? colors[0]
+  const color = onSale.find((c) => wanted.includes(c.name)) ?? onSale.find((c) => wanted.some((w) => c.name.includes(w))) ?? onSale[0] ?? colors[0]
   return pickColor(options, color?.name ?? '')
 }
 

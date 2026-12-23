@@ -32,6 +32,7 @@ describe('색상과 사이즈 고르기', () => {
 
   it('처음에는 목록에서 고른 색상, 없거나 품절이면 살 수 있는 첫 색상', () => {
     expect(firstPick(shirt, ['레드']).color).toBe('다크 레드')
+    expect(firstPick([make(1, '오프 화이트', 'S'), make(2, '화이트', 'S')], ['화이트']).color).toBe('화이트') // 이름이 똑같은 색상 먼저
     expect(firstPick(shirt, ['블랙']).color).toBe('블루')
     expect(firstPick(shirt)).toEqual({ color: '블루', optionId: '' })
     expect(firstPick([])).toEqual({ color: '', optionId: '' })

@@ -823,6 +823,8 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-item img { flex: none; width: 64px; height: 80px; }
 .fit-item-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .fit-item-spec { font-size: .84rem; color: var(--muted); }
+.fit-item-color { display: grid; gap: 4px; margin: 4px 0; font-size: .84rem; color: var(--muted); }
+.fit-item-color select { width: 100%; max-width: 200px; min-height: 36px; padding: 4px 8px; border: 1px solid var(--control-line); background: #fff; color: var(--ink); }
 .fit-item-price { font-size: .92rem; }
 .fit-item-actions { flex: none; display: grid; gap: 8px; font-size: .84rem; }
 .fit-add { padding: 14px 18px 18px; border-top: 1px solid var(--line); }
