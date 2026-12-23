@@ -83,6 +83,13 @@ function Header() {
   const [keyword, setKeyword] = useState('')
   const cartCount = totalQuantity(useCart().items) // 장바구니 배지: 담긴 상품의 총수량
   const [searchOpen, setSearchOpen] = useState(false)
+  // 다른 화면으로 옮기면 검색창을 닫는다. 목록의 필터·정렬처럼 같은 화면에서 주소 뒤쪽만 바뀔 때는 그대로 둔다
+  const { pathname } = useLocation()
+  const [searchPath, setSearchPath] = useState(pathname)
+  if (searchPath !== pathname) {
+    setSearchPath(pathname)
+    setSearchOpen(false)
+  }
 
   // 일반 키워드 검색(S-02). AI 검색은 메인 화면의 AI 검색창에서 한다.
   const handleSearch = (e) => {
