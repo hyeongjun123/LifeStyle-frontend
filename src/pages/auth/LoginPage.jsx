@@ -37,7 +37,7 @@ export default function LoginPage() {
         {sessionExpired && <div className="notice warn" role="alert">로그인이 만료됐어요. 다시 로그인하면 보던 화면으로 돌아가요.</div>}
         {suspended && <div className="notice warn">이용이 정지된 계정입니다. 사유: {suspended}</div>}
         {failed && !suspended && <div className="notice warn" role="alert">로그인하지 못했어요. 다시 시도해 주세요. 계속 안 되면 이용이 정지되거나 탈퇴한 계정일 수 있어요.</div>}
-        <div className="panel stack">
+        <div className="panel login-buttons">
           <Button onClick={() => handleLogin('kakao')}>카카오로 계속하기</Button>
           <Button variant="secondary" onClick={() => handleLogin('google')}>구글로 계속하기</Button>
         </div>
