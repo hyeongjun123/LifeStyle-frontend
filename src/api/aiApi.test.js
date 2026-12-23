@@ -50,6 +50,7 @@ it('실패하면 화면 오류로 바꾸고, 다음에 같은 문장으로 다�
   expect(cachedServerSearch('여름 반바지')).toBeNull()
   fail = false
   expect(await searchAiServer('여름 반바지')).toMatchObject({ items: [{ reason: null }], picked: false }) // reasons가 없는 응답
+  expect(cachedServerSearch('여름 반바지')).toBeNull() // 이유 없는 결과는 기억하지 않는다
 })
 
 it('서버 오류 종류별 화면 오류', () => {

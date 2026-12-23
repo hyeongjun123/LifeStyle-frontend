@@ -80,7 +80,8 @@ export default function AiSearchPage() {
     if (!next) { setInputError('찾고 싶은 상품을 문장으로 입력해 주세요.'); inputRef.current?.focus(); return }
     setInputError('')
     setDraft(next)
-    if (next === q && outcome?.error) setAttempt((n) => n + 1)
+    const noReasons = outcome?.result?.fromServer && outcome.result.items.length > 0 && !outcome.result.picked
+    if (next === q && (outcome?.error || noReasons)) setAttempt((n) => n + 1)
     else navigate('/ai', { state: { q: next } })
   }
   const setSort = (value) => setParams(value === 'recommended' ? {} : { sort: value }, { replace: true, state })

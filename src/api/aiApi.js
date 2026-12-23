@@ -7,7 +7,8 @@ import { cardMaker, fetchCategories } from './productApi.js'
 //   우리가 파는 물건이 아니거나 맞는 상품이 없으면 products가 빈 배열이고 message에 안내가 온다.
 //   빈 문장·300자 초과는 400, AI 장애는 503 AI_SERVICE_UNAVAILABLE.
 // 서버는 'AI가 이해한 조건'을 주지 않는다. 화면은 그 부분을 빼고 서버의 message를 보여 준다.
-// 같은 문장은 이 화면에 있는 동안 다시 부르지 않는다(상세에서 돌아와도 같은 결과, 중복 호출 방지).
+// 이유 없이 찾기만 한 결과는 기억하지 않아서, 다시 검색하면 AI가 다시 고른다.
+// 그 밖의 같은 문장은 이 화면에 있는 동안 다시 부르지 않는다(상세에서 돌아와도 같은 결과, 중복 호출 방지).
 
 const sessions = new Map() // 문장 → 결과
 const pending = new Map() // 진행 중인 같은 문장 요청은 하나로 묶는다
@@ -45,7 +46,7 @@ export function searchAiServer(query) {
   const request = Promise.all([api.post('/ai/recommendations', { question: q }), fetchCategories()])
     .then(([response, roots]) => {
       const result = toAiResult(q, response, cardMaker(roots))
-      sessions.set(q, result)
+      if (result.picked || !result.items.length) sessions.set(q, result)
       return result
     })
     .catch((error) => { throw toAiSearchError(error) })
