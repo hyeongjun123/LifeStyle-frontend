@@ -13,19 +13,12 @@ export function OptionPicker({ name, clothes, options, value, onChange }) {
   return (
     <>
       {colors.length > 1 && (
-        <fieldset className="pd-option-set">
-          <legend>색상</legend>
-          <div className="size-grid">
-            {colors.map((c) => (
-              <label key={c.name} className={`option-chip${c.soldOut ? ' is-out' : ''}`}>
-                <input type="radio" name={`${name}-color`} value={c.name} className="sr" disabled={c.soldOut}
-                  checked={value.color === c.name} onChange={() => onChange(pickColor(options, c.name, value.optionId))} />
-                <span>{c.name}</span>
-                {c.soldOut && <span className="option-state">품절</span>}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <label className="pd-row pd-color">
+          <span className="muted">색상</span>
+          <select name={`${name}-color`} value={value.color} onChange={(e) => onChange(pickColor(options, e.target.value, value.optionId))}>
+            {colors.map((c) => <option key={c.name} value={c.name} disabled={c.soldOut}>{c.name}{c.soldOut ? ' (품절)' : ''}</option>)}
+          </select>
+        </label>
       )}
       {shown.length > 1 && (
         <fieldset className="pd-option-set">
