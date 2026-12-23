@@ -8,16 +8,19 @@ const sampleTypes = (category) =>
 
 const inRange = (value, min, max) => (!min || value >= Number(min)) && (!max || value <= Number(max))
 
-export function sampleProductList({ category, type, keyword, color, brandId, sizeId, materialId, sort, page, size, minPrice, maxPrice, ...dims }) {
+// 배열로 받는 조건: 비어 있으면 통과, 아니면 하나라도 맞으면 통과
+const anyOf = (values, test) => values.length === 0 || values.some(test)
+
+export function sampleProductList({ category, type = [], keyword, color = [], brandId = [], sizeId = [], materialId = [], sort, page, size, minPrice, maxPrice, ...dims }) {
   const q = (keyword ?? '').trim().toLowerCase()
   const hasDims = Object.values(dims).some(Boolean)
   const found = sampleProducts.filter((p) => {
     if (p.hidden || (category !== 'all' && p.category !== category)) return false
-    if ((type && p.type !== type) || (color && !p.color.includes(color)) || !inRange(p.price, minPrice, maxPrice)) return false
+    if (!anyOf(type, (t) => p.type === t) || !anyOf(color, (c) => p.color.includes(c)) || !inRange(p.price, minPrice, maxPrice)) return false
     const detail = getSampleDetail(p.id)
-    if (brandId && detail.brand !== sampleBrandName(brandId)) return false
-    if (sizeId && !detail.options.some((o) => o.size === sampleSizeName(sizeId))) return false
-    if (materialId && !detail.materials.some(([name]) => name === sampleMaterialName(materialId))) return false
+    if (!anyOf(brandId, (id) => detail.brand === sampleBrandName(id))) return false
+    if (!anyOf(sizeId, (id) => detail.options.some((o) => o.size === sampleSizeName(id)))) return false
+    if (!anyOf(materialId, (id) => detail.materials.some(([name]) => name === sampleMaterialName(id)))) return false
     if (q && ![p.name, detail.brand, p.type, categoryName[p.category], ...p.tags].some((v) => v.toLowerCase().includes(q))) return false
     // 가구 옵션 중 하나라도 모든 치수 범위에 들어오면 통과
     return !hasDims || (p.category === 'furniture' && detail.options.some((o) =>

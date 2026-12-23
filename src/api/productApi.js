@@ -90,14 +90,16 @@ export async function fetchFilterOptions({ category }, options) {
 
 /**
  * F-PRD-02~06 상품 목록·검색·필터·정렬.
- * category는 all | clothes | furniture, type은 하위 카테고리 이름(셔츠, 소파 …). 나머지는 API 쿼리와 같은 이름이다.
+ * category는 all | clothes | furniture, type은 하위 카테고리 이름들(['셔츠', '소파'] …). 나머지는 API 쿼리와 같은 이름이다.
+ * type·brandId·color·sizeId·materialId는 여러 개를 배열로 받아 같은 이름으로 반복해 보낸다 (그중 하나라도 맞으면 나온다).
  * 판매 중지·삭제 상품은 서버가 뺀다.
  */
-export async function fetchProducts({ category, type, ...conditions }, options) {
+export async function fetchProducts({ category, type = [], ...conditions }, options) {
   const roots = await fetchCategories()
   const shown = rootsOf(roots, category)
   const children = shown.flatMap((c) => c.children)
-  const categoryId = children.find((c) => c.categoryName === type)?.categoryId ?? (category === 'all' ? null : shown[0]?.categoryId)
+  const picked = children.filter((c) => type.includes(c.categoryName)).map((c) => c.categoryId)
+  const categoryId = picked.length ? picked : category === 'all' ? null : shown[0]?.categoryId
 
   const result = await api.get('/products', { ...options, params: { ...conditions, categoryId } })
   return {

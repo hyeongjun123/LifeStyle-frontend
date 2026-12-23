@@ -79,19 +79,26 @@ describe('상품 목록 요청', () => {
   }
 
   it('고른 종류의 이름을 카테고리 번호로 바꿔 보낸다', async () => {
-    const { result, params } = await requestOf({ category: 'clothes', type: '셔츠' })
+    const { result, params } = await requestOf({ category: 'clothes', type: ['셔츠'] })
     expect(params.get('categoryId')).toBe('5')
     expect(result.types).toEqual(['셔츠'])
   })
 
   it('종류를 고르지 않으면 의류나 가구 전체를 찾는다', async () => {
-    const { params } = await requestOf({ category: 'furniture', type: '' })
+    const { params } = await requestOf({ category: 'furniture', type: [] })
     expect(params.get('categoryId')).toBe('2')
   })
 
   it('비어 있는 조건은 보내지 않는다', async () => {
-    const { params } = await requestOf({ category: 'all', type: '', keyword: '', color: '블랙', page: 1 })
+    const { params } = await requestOf({ category: 'all', type: [], keyword: '', color: ['블랙'], brandId: [], page: 1 })
     expect(Object.fromEntries(params)).toEqual({ color: '블랙', page: '1' })
+  })
+
+  it('여러 개 고른 조건은 같은 이름으로 반복해 보낸다', async () => {
+    const { params } = await requestOf({ category: 'all', type: ['셔츠'], color: ['블랙', '베이지'], brandId: ['1', '4'] })
+    expect(params.getAll('color')).toEqual(['블랙', '베이지'])
+    expect(params.getAll('brandId')).toEqual(['1', '4'])
+    expect(params.getAll('categoryId')).toEqual(['5'])
   })
 })
 

@@ -21,8 +21,9 @@ const sorts = [
 ]
 const PAGE_SIZE = 24
 const rangeKeys = Object.values(productRanges).flatMap((r) => [r.min, r.max])
+// 여러 개 고를 수 있는 필터. 주소에는 ?color=블랙&color=베이지처럼 담는다. 같은 필터끼리는 하나라도 맞으면, 다른 필터끼리는 모두 맞아야 나온다
 // 태그 필터는 목록 API에 태그 조건이 준비되면 넣는다
-const filterKeys = ['type', 'brandId', 'color', 'sizeId', 'materialId', ...rangeKeys]
+const chipKeys = ['type', 'brandId', 'color', 'sizeId', 'materialId']
 const noOptions = { brands: [], sizes: [], materials: [], colors: [] } // 선택지를 불러오지 못하면 그 필터만 숨긴다
 
 export function ProductList({ category }) {
@@ -34,7 +35,8 @@ export function ProductList({ category }) {
   const page = /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1
   const { data, offline, error, loading, retry } = useRequest({
     category, keyword, sort, page, size: PAGE_SIZE,
-    ...Object.fromEntries(filterKeys.map((k) => [k, params.get(k) ?? ''])),
+    ...Object.fromEntries(chipKeys.map((k) => [k, params.getAll(k)])),
+    ...Object.fromEntries(rangeKeys.map((k) => [k, params.get(k) ?? ''])),
   }, fetchProducts, sampleProductList)
   const { data: options = noOptions } = useRequest({ category }, fetchFilterOptions, sampleFilterOptions)
 
@@ -45,9 +47,15 @@ export function ProductList({ category }) {
     return next
   }
   const handleUpdate = (changes) => setParams(nextParams(changes))
-  const toggle = (key) => (value) => handleUpdate({ [key]: params.get(key) === value ? '' : value })
-  const selected = (key) => (params.get(key) ? [params.get(key)] : [])
-  const activeCount = filterKeys.filter((k) => params.get(k)).length
+  const selected = (key) => params.getAll(key)
+  const toggle = (key) => (value) => {
+    const next = nextParams({})
+    const values = selected(key)
+    next.delete(key)
+    ;(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]).forEach((v) => next.append(key, v))
+    setParams(next)
+  }
+  const activeCount = chipKeys.flatMap(selected).length + rangeKeys.filter((k) => params.get(k)).length // 고른 값의 수
   const handleReset = () => setParams(keyword ? { keyword } : {})
   const title = keyword ? `‘${keyword}’ 검색 결과` : categoryName[category]
   usePageTitle(title)
