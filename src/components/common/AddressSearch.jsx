@@ -21,7 +21,7 @@ export function AddressSearch({ onSelect, onFail, detailId }) {
   }, [open, detailId])
   return (
     <>
-      <button type="button" className="btn secondary address-find" onClick={() => setOpen(true)}>우편번호 검색</button>
+      <button type="button" className="btn secondary" onClick={() => setOpen(true)}>우편번호 검색</button>
       {open && <SearchDialog onSelect={handleSelect} onFail={onFail} onClose={() => setOpen(false)} />}
     </>
   )

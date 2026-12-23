@@ -69,7 +69,7 @@ export default function AddressesPage() {
   return (
     <div className="my-sub">
       <MyHead eyebrow="Address Book" title="배송지 관리" desc="주문서에서 고를 배송지를 저장해 두세요. 주소를 바꿔도 이미 주문한 건에는 영향이 없어요.">
-        {list && editing === null && <button type="button" className="btn" disabled={full} onClick={() => open('new')}>새 배송지 추가</button>}
+        {list && editing === null && <button type="button" className="btn secondary" disabled={full} onClick={() => open('new')}>새 배송지 추가</button>}
       </MyHead>
 
       <p className="sr" role="status">{notice?.text}</p>
