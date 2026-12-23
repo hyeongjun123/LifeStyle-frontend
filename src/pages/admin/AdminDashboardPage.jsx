@@ -14,7 +14,6 @@ const periods = [['today', '오늘'], ['7d', '최근 7일'], ['30d', '최근 30�
 const aiLabel = { AI_SEARCH: 'AI 검색', FITTING: '가상 피팅', FURNITURE_PLACEMENT: '가구 배치 (추가 기능)' }
 const DAY = 86400000
 const dayCount = (from, to) => Math.round((new Date(`${to}T00:00:00`) - new Date(`${from}T00:00:00`)) / DAY) + 1
-const money = (amount, currency) => (currency && currency !== 'KRW' ? `${Number(amount).toLocaleString()} ${currency}` : won(Math.round(Number(amount))))
 
 export default function AdminDashboardPage() {
   const [period, setPeriod] = useState('7d')
@@ -67,7 +66,7 @@ function Dashboard({ data, hover, setHover, loading }) {
   const maxQty = Math.max(1, ...categorySales.map((c) => c.quantity))
   // 이용 기록이 없는 기능도 0으로 보여 준다
   const aiUsages = Object.keys(aiLabel).map((featureType) => data.aiUsages.find((a) => a.featureType === featureType)
-    ?? { featureType, requestCount: 0, callCount: 0, successRate: null, averageSeconds: null, cost: 0, costCurrency: null })
+    ?? { featureType, requestCount: 0, callCount: 0, successRate: null, averageSeconds: null, totalTokens: null })
   const cards = [
     ['전체 회원', `${members.total}명`, `신규 ${members.newMembers}명 · 로그인 ${members.loggedIn}명 · 활성 ${members.active}명`],
     ['판매 상품', `${products.onSale + products.soldOut}개`, `품절 ${products.soldOut}개 · 판매 중지 ${products.stopped}개`],
@@ -109,7 +108,7 @@ function Dashboard({ data, hover, setHover, loading }) {
         <p className="field-hint">막대에 마우스를 올리면 그날 주문·취소 건수와 신규 회원을 볼 수 있어요. 하루 평균 {won(Math.round(orders.paidAmount / days))}.</p>
       </section>
 
-      <div className="admin-two">
+      <div className="admin-two admin-dash-two">
         <section className="admin-section" aria-labelledby="dash-cat">
           <h2 id="dash-cat">카테고리별 판매량</h2>
           <ul className="admin-hbars">
@@ -124,18 +123,18 @@ function Dashboard({ data, hover, setHover, loading }) {
         <section className="admin-section" aria-labelledby="dash-ai">
           <h2 id="dash-ai">AI 이용</h2>
           <table className="admin-table admin-mini-table">
-            <thead><tr><th scope="col">기능</th><th scope="col">횟수</th><th scope="col">성공률</th><th scope="col">평균 시간</th><th scope="col">비용</th></tr></thead>
+            <thead><tr><th scope="col">기능</th><th scope="col">횟수</th><th scope="col">성공률</th><th scope="col">평균 시간</th><th scope="col">토큰</th></tr></thead>
             <tbody>{aiUsages.map((a) => (
               <tr key={a.featureType}>
                 <td>{aiLabel[a.featureType] ?? a.featureType}</td>
                 <td>{a.requestCount}회</td>
                 <td>{a.successRate == null ? '–' : `${Math.round(a.successRate)}%`}</td>
                 <td>{a.averageSeconds == null ? '–' : `${Math.round(a.averageSeconds * 10) / 10}초`}</td>
-                <td>{money(a.cost, a.costCurrency)}</td>
+                <td>{a.totalTokens == null ? '–' : a.totalTokens.toLocaleString('ko-KR')}</td>
               </tr>
             ))}</tbody>
           </table>
-          <p className="field-hint">비용은 AI 이용 기록의 예상 비용 합계예요. 성공률은 끝난 요청 기준이에요.</p>
+          <p className="field-hint">토큰은 입력과 출력을 더한 수예요. 토큰을 쓰지 않거나 기록이 없으면 –로 보여요. 성공률은 끝난 요청 기준이에요.</p>
         </section>
       </div>
     </div>

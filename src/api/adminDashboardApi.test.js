@@ -16,6 +16,8 @@ it('샘플은 서버 응답과 같은 모양이고, 월별이면 그달 1일로 
   const d = sampleDashboard({ period: 'custom', from: '2026-11-20', to: '2026-12-05', unit: 'month' })
   expect(Object.keys(d)).toEqual(['period', 'members', 'products', 'orders', 'categorySales', 'aiUsages', 'series'])
   expect(d.period).toEqual({ from: '2026-11-20', to: '2026-12-05', unit: 'month' })
+  expect(Object.keys(d.aiUsages[0])).toEqual(['featureType', 'requestCount', 'callCount', 'successRate', 'averageSeconds', 'totalTokens', 'cost', 'costCurrency'])
+  expect(d.aiUsages.at(-1).totalTokens).toBeNull() // 가구 배치는 토큰을 쓰지 않는다
   expect(d.series.map((p) => p.date)).toEqual(['2026-11-01', '2026-12-01'])
   expect(d.series.reduce((s, p) => s + p.orderCount, 0)).toBe(d.orders.orderCount)
 })

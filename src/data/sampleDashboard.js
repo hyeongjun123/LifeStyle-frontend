@@ -58,9 +58,9 @@ export function sampleDashboard({ period, from: customFrom, to: customTo, unit }
       const quantity = Math.round(orderCount * ((seed(c.name, 13) % 10) + 2) / 40) + (i < 6 ? 1 : 0)
       return { categoryId: i + 4, categoryName: c.name, groupName, quantity, amount: quantity * 59000 }
     }),
-    aiUsages: [['AI_SEARCH', 1, 97, 3.1, 4], ['FITTING', 0.25, 91, 38.4, 60], ['FURNITURE_PLACEMENT', 0.08, 88, 44.2, 70]].map(([featureType, ratio, successRate, averageSeconds, cost]) => {
+    aiUsages: [['AI_SEARCH', 1, 97, 3.1, 4, 820], ['FITTING', 0.25, 91, 38.4, 60, 5400], ['FURNITURE_PLACEMENT', 0.08, 88, 44.2, 0, null]].map(([featureType, ratio, successRate, averageSeconds, cost, tokens]) => {
       const requestCount = Math.round(orderCount * 2.4 * ratio)
-      return { featureType, requestCount, callCount: requestCount, successRate, averageSeconds, cost: requestCount * cost, costCurrency: 'KRW' }
+      return { featureType, requestCount, callCount: requestCount, successRate, averageSeconds, totalTokens: tokens && requestCount * tokens, cost: requestCount * cost, costCurrency: 'KRW' }
     }),
     series,
   }
