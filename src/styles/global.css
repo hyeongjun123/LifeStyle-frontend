@@ -779,6 +779,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .ai-card-body h3 a { color: var(--ink); }
 .ai-card-price { margin: 0; font-weight: 700; }
 .ai-card-price .product-rating { display: inline; margin: 0; font-weight: 400; color: var(--muted); font-size: .85rem; }
+.ai-answer { margin: 0; font-size: 1.02rem; line-height: 1.7; }
 .ai-reason { margin-top: 6px; padding: 10px 12px; background: var(--surface); border-left: 2px solid var(--brass); }
 .ai-reason-label { font-size: .75rem; font-weight: 700; color: var(--brass); }
 .ai-reason p { margin: 2px 0 0; font-size: .86rem; line-height: 1.6; }
@@ -1360,9 +1361,6 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
   .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* 서버 API가 아직 없는 관리자 화면: 안내 + 예시 화면(입력·버튼 막힘) */
-.admin-not-ready { display: grid; gap: 4px; }
-.admin-not-ready-body { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: inherit; opacity: .75; }
 .admin-policy-form { display: grid; gap: 22px; }
 
 /* 로그인·약관 화면의 제목: 헤더와의 간격을 목록·장바구니 화면(.cart-page 위쪽 48px)과 맞춘다 */

@@ -2,10 +2,11 @@ import { api } from './client.js'
 import { cardMaker, fetchCategories } from './productApi.js'
 
 // AI 상품 검색 (F-AIS-01·10~12) 서버 연결.
-//   POST /api/ai/recommendations { question(1~300자) } → { message, products: [상품 카드] } (비슷한 순서, 최대 10개)
+//   POST /api/ai/recommendations { question(1~300자) } → { message, products: [상품 카드], reasons: { 상품 번호: 추천 이유 } }
+//   AI가 찾은 상품 중에서 골라(최대 5개) 추천 순서와 이유를 준다. AI가 고르지 못하면 reasons가 비고 비슷한 순서로 최대 10개가 온다
 //   우리가 파는 물건이 아니거나 맞는 상품이 없으면 products가 빈 배열이고 message에 안내가 온다.
 //   빈 문장·300자 초과는 400, AI 장애는 503 AI_SERVICE_UNAVAILABLE.
-// 서버는 추천 이유와 'AI가 이해한 조건'을 주지 않는다. 화면은 이 둘을 빼고 서버의 message를 보여 준다.
+// 서버는 'AI가 이해한 조건'을 주지 않는다. 화면은 그 부분을 빼고 서버의 message를 보여 준다.
 // 같은 문장은 이 화면에 있는 동안 다시 부르지 않는다(상세에서 돌아와도 같은 결과, 중복 호출 방지).
 
 const sessions = new Map() // 문장 → 결과
@@ -26,11 +27,12 @@ export function toAiSearchError(error) {
 
 /** 서버 응답 → 화면 결과 (샘플 결과와 같은 자리에 같은 이름을 쓴다) */
 export function toAiResult(query, response, toCard) {
-  const items = (response.products ?? []).map((p, rank) => ({ product: toCard(p), rank, order: rank, reason: null }))
+  const items = (response.products ?? []).map((p, rank) => ({ product: toCard(p), rank, order: rank, reason: response.reasons?.[p.productId] ?? null }))
   return {
     query, message: response.message ?? '', items,
     chips: [], conditions: { outOfScope: false },
-    fromServer: true, // 추천 이유·조건·최신순 정렬이 없다
+    picked: items.some((i) => i.reason), // AI가 직접 골랐다 (아니면 비슷한 순서로 찾기만 한 결과)
+    fromServer: true, // 조건·최신순 정렬이 없다
   }
 }
 
