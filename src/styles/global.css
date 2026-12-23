@@ -141,15 +141,15 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 }
 
 /* 흰 바탕으로 헤더·본문과 구분하고, 입력칸은 가운데에 밑줄만 둔다 */
-.header-search { border-top: 1px solid var(--line); background: #fff; padding: 26px 24px 30px; box-shadow: 0 10px 24px rgb(23 23 26 / .08); position: relative; z-index: 1; }
-.header-search form { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 2px; border-bottom: 2px solid var(--ink); color: var(--ink); }
+.header-search { border-top: 1px solid var(--line); background: #fff; padding: 8px 24px 12px; box-shadow: 0 6px 16px rgb(23 23 26 / .06); position: relative; z-index: 1; }
+.header-search form { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 640px; min-height: 0; margin: 0 auto; padding: 0 2px; border-bottom: 1px solid var(--ink); color: var(--ink); }
 .header-search form > svg { flex: none; }
 .header-search input:not([type=checkbox]) {
-  flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0;
-  font-family: var(--serif); font-size: 1.25rem; color: var(--ink); outline: none;
+  flex: 1; min-width: 0; height: 38px; border: 0; background: transparent; padding: 0;
+  font-family: var(--serif); font-size: 1.05rem; color: var(--ink); outline: none;
 }
 .header-search input::placeholder { color: #8c867c; opacity: 1; }
-.header-search button { border: 0; background: transparent; color: var(--ink); padding: 10px 4px; font-weight: 600; letter-spacing: .04em; }
+.header-search button { border: 0; background: transparent; color: var(--ink); padding: 6px 4px; font-weight: 600; letter-spacing: .04em; }
 .header-search button:hover { color: var(--brass); }
 
 /* ── 공통 섹션 머리 ─────────────────── */
