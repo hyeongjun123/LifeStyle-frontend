@@ -140,18 +140,17 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
   text-align: center;
 }
 
-/* 헤더와 구분되게 한 톤 진한 띠 위에 흰 입력칸을 둔다 */
-.header-search { border-top: 1px solid var(--control-line); background: var(--band); }
-.header-search form { display: flex; align-items: center; gap: 10px; min-height: 76px; color: var(--ink); }
-.header-search form > svg { flex: none; margin-left: 16px; margin-right: -46px; position: relative; pointer-events: none; }
+/* 흰 바탕으로 헤더·본문과 구분하고, 입력칸은 가운데에 밑줄만 둔다 */
+.header-search { border-top: 1px solid var(--line); background: #fff; padding: 26px 24px 30px; box-shadow: 0 10px 24px rgb(23 23 26 / .08); position: relative; z-index: 1; }
+.header-search form { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 2px; border-bottom: 2px solid var(--ink); color: var(--ink); }
+.header-search form > svg { flex: none; }
 .header-search input:not([type=checkbox]) {
-  flex: 1; height: 48px; min-width: 0; border: 1px solid var(--ink); background: #fff; padding: 0 16px 0 46px;
-  font-family: var(--serif); font-size: 1.1rem; color: var(--ink);
+  flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; padding: 0;
+  font-family: var(--serif); font-size: 1.25rem; color: var(--ink); outline: none;
 }
-.header-search input::placeholder { color: var(--muted); opacity: 1; }
-.header-search input:focus-visible { outline: 2px solid var(--brass); outline-offset: 0; }
-.header-search button { height: 48px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 0 24px; font-weight: 500; }
-.header-search button:hover { background: var(--hover); }
+.header-search input::placeholder { color: #8c867c; opacity: 1; }
+.header-search button { border: 0; background: transparent; color: var(--ink); padding: 10px 4px; font-weight: 600; letter-spacing: .04em; }
+.header-search button:hover { color: var(--brass); }
 
 /* ── 공통 섹션 머리 ─────────────────── */
 .eyebrow { margin: 0 0 10px; font-size: .82rem; letter-spacing: .3em; color: var(--brass); text-transform: uppercase; }
