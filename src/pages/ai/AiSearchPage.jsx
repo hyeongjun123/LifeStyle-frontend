@@ -55,11 +55,11 @@ export default function AiSearchPage() {
   const [picking, setPicking] = useState(null)
   const inputRef = useRef(null)
 
-  const engine = engines[useCart().source === 'sample' ? 'sample' : 'server']
+  const limited = useCart().source === 'sample' // 샘플 로그인만 화면에서 샘플 횟수를 센다
+  const engine = engines[limited ? 'sample' : 'server']
   const { steps } = engine
-  const remaining = useAiQuota()?.search?.remaining ?? null // 모르면(실제 회원) null: 한도를 넘으면 검색할 때 429로 알려 준다
-  const usedUp = remaining !== null && remaining <= 0
-  const limited = remaining !== null // 샘플 로그인만 샘플 횟수를 센다
+  const quota = useAiQuota(done?.key)?.search // 검색이 끝나면 다시 불러온다. 모르면 없음: 한도를 넘으면 검색할 때 429로 알려 준다
+  const usedUp = Boolean(quota) && quota.remaining <= 0
   const key = `${q}#${attempt}`
   const cached = q ? engine.cached(q) : null
   const outcome = cached ? { result: cached } : done?.key === key ? done : null
@@ -119,7 +119,7 @@ export default function AiSearchPage() {
           ))}
         </div>
         <p className="ai-quota">
-          {remaining === null ? <>AI 검색은 하루 <strong>{AI_DAILY_LIMIT}</strong>회까지</> : <>오늘 남은 AI 검색 <strong>{remaining}</strong>/{AI_DAILY_LIMIT}회</>} · 매일 자정(한국 시각)에 다시 채워져요. 같은 문장을 다시 보면 횟수가 줄지 않아요.
+          {quota ? <>오늘 남은 AI 검색 <strong>{quota.remaining}</strong>/{quota.limit}회</> : <>AI 검색은 하루 <strong>{AI_DAILY_LIMIT}</strong>회까지</>} · 매일 자정(한국 시각)에 다시 채워져요. 같은 문장을 다시 보면 횟수가 줄지 않아요.
         </p>
       </header>
 
