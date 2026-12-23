@@ -140,21 +140,17 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
   text-align: center;
 }
 
-.header-search { border-top: 1px solid var(--line); background: var(--paper); }
-.header-search form { display: flex; align-items: center; gap: 14px; min-height: 64px; color: var(--muted); }
+/* 헤더와 구분되게 한 톤 진한 띠 위에 흰 입력칸을 둔다 */
+.header-search { border-top: 1px solid var(--control-line); background: var(--band); }
+.header-search form { display: flex; align-items: center; gap: 10px; min-height: 76px; color: var(--ink); }
+.header-search form > svg { flex: none; margin-left: 16px; margin-right: -46px; position: relative; pointer-events: none; }
 .header-search input:not([type=checkbox]) {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  padding: 12px 0;
-  font-family: var(--serif);
-  font-size: 1.2rem;
-  color: var(--ink);
-  outline: none;
+  flex: 1; height: 48px; min-width: 0; border: 1px solid var(--ink); background: #fff; padding: 0 16px 0 46px;
+  font-family: var(--serif); font-size: 1.1rem; color: var(--ink);
 }
-.header-search input::placeholder { color: #8c867c; }
-.header-search form:focus-within { box-shadow: inset 0 -2px 0 var(--brass); }
-.header-search button { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 8px 18px; font-weight: 500; }
+.header-search input::placeholder { color: var(--muted); opacity: 1; }
+.header-search input:focus-visible { outline: 2px solid var(--brass); outline-offset: 0; }
+.header-search button { height: 48px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 0 24px; font-weight: 500; }
 .header-search button:hover { background: var(--hover); }
 
 /* ── 공통 섹션 머리 ─────────────────── */
