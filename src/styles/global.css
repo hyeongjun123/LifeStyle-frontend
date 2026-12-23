@@ -789,10 +789,15 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .ai-card .wish-button { top: 18px; right: 18px; }
 .ai-foot-note { margin: 0; font-size: .82rem; }
 .ai-dialog { width: min(92vw, 460px); padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
-.logout-dialog { width: min(92vw, 360px); }
+.logout-dialog { width: min(92vw, 340px); background: #fff; border: 0; text-align: center; }
+.logout-dialog .ai-dialog-body { gap: 0; padding: 34px 24px 24px; }
+.logout-dialog p { margin: 8px 0 26px; font-size: .9rem; }
+.logout-dialog .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.logout-dialog .btn { font-weight: 500; }
+.logout-dialog .btn.secondary { border-color: var(--control-line); }
 .ai-dialog::backdrop { background: rgba(28, 24, 18, .45); }
 .ai-dialog form, .ai-dialog-body { display: grid; gap: 16px; padding: 26px 28px 24px; }
-.ai-dialog h2 { margin: 0; font-family: var(--serif); font-size: 1.3rem; font-weight: 500; letter-spacing: 0; }
+.ai-dialog h2 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; }
 .ai-dialog-product { display: flex; gap: 14px; align-items: center; }
 .ai-dialog-product img { width: 64px; height: 80px; object-fit: cover; }
 .ai-dialog-product p { margin: 0; }
