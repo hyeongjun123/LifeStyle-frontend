@@ -1,13 +1,13 @@
-import { Link } from 'react-router-dom'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 
-export function PageHeader({ title, desc, crumb }) {
+/** 화면 맨 위 제목. 목록·장바구니 화면과 같은 모양과 위치다(바깥은 .cart-page). eyebrow: 제목 위 영어 소제목 */
+export function PageHeader({ title, desc, eyebrow }) {
   usePageTitle(title)
   return (
-    <div className="headline">
-      {crumb && <div className="crumb"><Link to="/">홈</Link> / {crumb}</div>}
+    <header className="cart-head">
+      <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
-      {desc && <p>{desc}</p>}
-    </div>
+      {desc && <p className="muted">{desc}</p>}
+    </header>
   )
 }
