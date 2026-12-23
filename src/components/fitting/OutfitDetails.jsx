@@ -3,6 +3,7 @@ import { MeasureTable } from './MeasureTable.jsx'
 import { slotOf } from '../../data/fittingSlots.js'
 import { productPath } from '../../data/sampleProducts.js'
 import { materialText, won } from '../../utils/format.js'
+import { sizesOf } from '../../utils/productOptions.js'
 
 // 상세 정보 표의 줄. 비교할 항목을 늘릴 때는 여기에 한 줄을 추가한다.
 const detailRows = [
@@ -10,7 +11,7 @@ const detailRows = [
   ['설명', (p) => p.description],
   ['색상', (p) => p.color],
   ['소재', materialText],
-  ['사이즈', (p) => p.options.map((o) => (o.stock === 0 ? `${o.size}(품절)` : o.size)).join(' · ')],
+  ['사이즈', (p) => sizesOf(p.options).map((size) => (p.options.every((o) => o.size !== size || o.stock === 0) ? `${size}(품절)` : size)).join(' · ')],
   ['실측', (p) => <MeasureTable measures={p.measures} />, 'cm, 단면'],
   ['태그', (p) => (p.tags?.length ? <ul className="product-tags">{p.tags.map((t) => <li key={t}>#{t}</li>)}</ul> : '-')],
 ]

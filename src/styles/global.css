@@ -589,7 +589,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pd-main-image { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--surface); }
 .pd-main-image img { width: 100%; height: 100%; }
 .pd-main-image .sold-out { position: absolute; left: 14px; top: 14px; }
-.pd-thumbs { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; }
+.pd-thumbs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .pd-thumbs button { padding: 0; border: 1px solid transparent; background: none; opacity: .6; }
 .pd-thumbs button[aria-pressed="true"] { border-color: var(--ink); opacity: 1; }
 .pd-thumbs button:hover { opacity: 1; }
@@ -613,7 +613,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .option-chip { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 58px; min-height: 42px; padding: 6px 14px; border: 1px solid var(--control-line); background: #fff; cursor: pointer; }
 .option-list .option-chip { justify-content: flex-start; }
 .option-chip:hover { border-color: var(--ink); }
-.option-chip:has(input:checked) { border: 2px solid var(--ink); font-weight: 700; }
+.option-chip:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); -webkit-text-stroke: .5px currentColor; } /* 굵기를 바꾸면 버튼 폭이 변해 줄이 밀린다 */
 .option-chip:has(input:focus-visible) { outline: 2px solid var(--brass); outline-offset: 2px; }
 .option-chip.is-out { color: var(--muted); background: var(--surface); cursor: not-allowed; text-decoration: line-through; }
 .option-state { font-size: .72rem; text-decoration: none; display: inline-block; }
@@ -887,6 +887,7 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .fit-buy h2 { margin: 0; font-size: 1.05rem; letter-spacing: 0; }
 .fit-buy ul { margin: 0; padding: 0; list-style: none; }
 .fit-buy li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.fit-buy-options { display: grid; gap: 10px; max-width: 60%; }
 .fit-buy-name { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .fit-buy-name input { width: 18px; height: 18px; flex: none; }
 .fit-buy-name small { display: block; color: var(--muted); font-size: .86rem; }

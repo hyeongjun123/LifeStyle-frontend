@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
 import { CartAddedDialog } from '../cart/CartAddedDialog.jsx'
 import { Empty } from '../common/Empty.jsx'
 import { HeartIcon } from '../common/Icons.jsx'
 import { QuantityInput } from '../common/QuantityInput.jsx'
+import { OptionPicker } from './OptionPicker.jsx'
 import { ProductGallery } from './ProductGallery.jsx'
 import { ProductReviews } from './ProductReviews.jsx'
 import { RatingStars } from './RatingStars.jsx'
@@ -13,6 +14,7 @@ import { categoryName } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { useWish } from '../../hooks/useWish.js'
 import { won } from '../../utils/format.js'
+import { colorsOf, firstPick, sizesOf } from '../../utils/productOptions.js'
 import { quantityLimitMessage } from '../../utils/quantity.js'
 
 export function ProductDetail({ product, offline }) {
@@ -21,7 +23,10 @@ export function ProductDetail({ product, offline }) {
   const { isMember } = useAuth()
 
   const single = product?.options.length === 1
-  const [optionId, setOptionId] = useState(single ? product.options[0].optionId : '')
+  const [params] = useSearchParams() // 목록에서 색상 필터로 왔으면 ?color=레드
+  const [picked, setPicked] = useState(() => firstPick(product?.options ?? [], params.getAll('color'))) // { color, optionId }
+  const { optionId } = picked
+  const [image, setImage] = useState(product?.colorImages?.[picked.color] ?? product?.images[0])
   const [quantity, setQuantity] = useState(1)
   const { isWished, toggleWish } = useWish()
   const [message, setMessage] = useState('')
@@ -47,6 +52,12 @@ export function ProductDetail({ product, offline }) {
   const price = product.price + (option?.extraPrice ?? 0)
   const from = location.pathname
 
+  const handlePick = (next) => {
+    if (next.color !== picked.color) setImage(product.colorImages?.[next.color] ?? image)
+    setPicked(next)
+    setQuantity(1)
+    setMessage('')
+  }
   const requireLogin = () => { navigate('/login', { state: { from } }); return false }
   const checkReady = () => {
     if (!isMember) return requireLogin()
@@ -60,7 +71,7 @@ export function ProductDetail({ product, offline }) {
     setAdding(true)
     try {
       await addToCart({ optionId: option.optionId, quantity, sample: sampleLine() })
-      setAdded([{ name: product.name, detail: `${option.label} · ${quantity}개`, imageUrl: product.images[0] }])
+      setAdded([{ name: product.name, detail: `${option.label} · ${quantity}개`, imageUrl: product.colorImages?.[picked.color] ?? product.images[0] }])
     } catch (error) {
       setMessage(cartErrorMessage(error))
     }
@@ -81,7 +92,7 @@ export function ProductDetail({ product, offline }) {
       </nav>
 
       <div className="pd-top">
-        <ProductGallery images={product.images} name={product.name} badge={stopped ? '판매 중지' : soldOut ? '품절' : ''} />
+        <ProductGallery images={product.images} current={image} onSelect={setImage} name={product.name} badge={stopped ? '판매 중지' : soldOut ? '품절' : ''} />
 
         <section className="pd-info" aria-labelledby="pd-title">
           <p className="product-type">{product.brand} · {product.type}</p>
@@ -95,23 +106,8 @@ export function ProductDetail({ product, offline }) {
           {product.tags?.length > 0 && <ul className="product-tags" aria-label="상품 태그">{product.tags.map((t) => <li key={t}>#{t}</li>)}</ul>}
 
           <div className="pd-options">
-            {clothes && <p className="pd-row"><span className="muted">색상</span> {product.color}</p>}
-            {!single && (
-              <fieldset className="pd-option-set">
-                <legend>{clothes ? '사이즈' : '옵션'}</legend>
-                <div className={clothes ? 'size-grid' : 'option-list'}>
-                  {product.options.map((o) => (
-                    <label key={o.optionId} className={`option-chip${o.stock === 0 ? ' is-out' : ''}`}>
-                      <input type="radio" name="option" value={o.optionId} className="sr" disabled={o.stock === 0}
-                        checked={optionId === o.optionId} onChange={() => { setOptionId(o.optionId); setQuantity(1); setMessage('') }} />
-                      <span>{clothes ? o.size : o.label}</span>
-                      {!clothes && o.extraPrice > 0 && <span className="muted"> +{won(o.extraPrice)}</span>}
-                      {o.stock === 0 ? <span className="option-state">품절</span> : o.stock <= 3 && <span className="option-state low">{o.stock}개 남음</span>}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
+            {clothes && colorsOf(product.options).length <= 1 && <p className="pd-row"><span className="muted">색상</span> {product.color}</p>}
+            <OptionPicker name="pd" clothes={clothes} options={product.options} value={picked} onChange={handlePick} />
             {!clothes && option && (
               <p className="pd-row"><span className="muted">크기</span> 가로 {option.widthMm} × 깊이 {option.depthMm} × 높이 {option.heightMm} mm</p>
             )}
@@ -163,7 +159,7 @@ export function ProductDetail({ product, offline }) {
           <dl className="my-info">
             <div><dt>소재</dt><dd>{product.materials.map(([n, r]) => (r ? `${n} ${r}%` : n)).join(', ')}</dd></div>
             {clothes && <div><dt>색상</dt><dd>{product.color}</dd></div>}
-            <div><dt>{clothes ? '사이즈' : '옵션'}</dt><dd>{product.options.map((o) => (clothes ? o.size : o.label)).join(' · ')}</dd></div>
+            <div><dt>{clothes ? '사이즈' : '옵션'}</dt><dd>{(clothes ? sizesOf(product.options) : product.options.map((o) => o.label)).join(' · ')}</dd></div>
             <div><dt>배송</dt><dd>무료 배송</dd></div>
           </dl>
         </div>

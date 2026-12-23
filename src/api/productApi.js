@@ -9,6 +9,8 @@ const measureNames = {
 /** 서버의 상품 상세 응답을 상세 화면이 쓰는 모양으로 바꾼다 */
 function toProduct(d) {
   const clothes = d.category?.categoryType !== 'FURNITURE'
+  const photos = d.images.filter((i) => i.imageType === 'MAIN' || i.imageType === 'DETAIL')
+  const photoOf = (c) => photos.find((i) => i.productColorId && i.productColorId === c.productColorId)?.imageUrl
   return {
     id: d.productId,
     name: d.productName,
@@ -31,11 +33,12 @@ function toProduct(d) {
     })),
     // 고를 수 없는 옵션(품절·판매 중지)은 재고 0으로 다룬다. price는 추가 금액이 더해진 값이다.
     options: d.options.map((o) => ({
-      optionId: o.optionId, label: o.optionName, size: o.sizeName,
+      optionId: o.optionId, label: o.optionName, color: o.color, size: o.sizeName,
       extraPrice: o.price - d.basePrice, stock: o.selectable ? o.stock : 0,
       widthMm: o.widthMm, depthMm: o.depthMm, heightMm: o.heightMm,
     })),
-    images: d.images.filter((i) => i.imageType === 'MAIN' || i.imageType === 'DETAIL').map((i) => i.imageUrl),
+    images: [...new Set(photos.map((i) => i.imageUrl))], // 대표 사진이 색상 사진으로 한 번 더 오기도 한다
+    colorImages: Object.fromEntries(d.colors.map((c) => [c.colorName, photoOf(c)]).filter(([, url]) => url)), // 색상 이름 → 사진
     canTry: clothes ? d.fittingAvailable : d.placementAvailable,
     wished: d.wished,
   }

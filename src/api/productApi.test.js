@@ -54,6 +54,18 @@ describe('상품 상세 응답 변환', () => {
     expect(product.images).toEqual(['/main.jpg', '/d1.jpg'])
   })
 
+  it('색상마다 사진을 이어 주고, 겹치는 사진은 한 번만 보여 준다', async () => {
+    const product = await load({
+      colors: [{ productColorId: 7, colorName: '블루' }, { productColorId: 8, colorName: '레드' }, { productColorId: 9, colorName: '블랙' }],
+      images: [
+        { imageType: 'MAIN', imageUrl: '/blue.jpg', productColorId: null }, { imageType: 'DETAIL', imageUrl: '/blue.jpg', productColorId: 7 },
+        { imageType: 'DETAIL', imageUrl: '/red.jpg', productColorId: 8 },
+      ],
+    })
+    expect(product.images).toEqual(['/blue.jpg', '/red.jpg'])
+    expect(product.colorImages).toEqual({ 블루: '/blue.jpg', 레드: '/red.jpg' })
+  })
+
   it('태그를 한 줄로 모으고 실측 코드를 한글로 바꾼다', async () => {
     const product = await load()
     expect(product.tags).toEqual(['봄', '데일리'])

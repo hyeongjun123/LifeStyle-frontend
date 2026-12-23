@@ -5,7 +5,7 @@ import { Pager } from '../common/Pager.jsx'
 import { FilterChipGroup } from './FilterChipGroup.jsx'
 import { ProductCard } from './ProductCard.jsx'
 import { ProductRangeFilter } from './ProductRangeFilter.jsx'
-import { categoryName } from '../../data/sampleProducts.js'
+import { categoryName, productPath } from '../../data/sampleProducts.js'
 import { sampleFilterOptions } from '../../data/sampleFilterOptions.js'
 import { sampleProductList } from '../../data/sampleProductList.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
@@ -59,6 +59,7 @@ export function ProductList({ category }) {
   const handleReset = () => setParams(keyword ? { keyword } : {})
   const title = keyword ? `‘${keyword}’ 검색 결과` : categoryName[category]
   usePageTitle(title)
+  const colorQuery = selected('color').length ? `?${new URLSearchParams(selected('color').map((c) => ['color', c]))}` : '' // 상세에서도 고른 색상부터 보여 준다
   const tabs = ['all', 'clothes', 'furniture']
 
   return (
@@ -124,7 +125,7 @@ export function ProductList({ category }) {
             <>
               <div className={`product-grid product-grid--3${loading ? ' is-loading' : ''}`} aria-busy={loading}>
                 {data.items.map((p) => (
-                  <ProductCard key={p.id} product={p} wished={isWished(p)} onToggleWish={toggleWish} />
+                  <ProductCard key={p.id} product={p} to={productPath(p) + colorQuery} wished={isWished(p)} onToggleWish={toggleWish} />
                 ))}
               </div>
               <Pager page={page} totalPages={data.totalPages} linkTo={(n) => ({ search: `?${nextParams({ page: n > 1 ? String(n) : '' })}` })} />

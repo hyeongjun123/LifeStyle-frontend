@@ -4,8 +4,10 @@ import { fetchProduct } from '../../api/productApi.js'
 import { addToCart, cartErrorMessage, useCart } from '../../cart/cartStore.js'
 import { CartAddedDialog } from '../cart/CartAddedDialog.jsx'
 import { QuantityInput } from '../common/QuantityInput.jsx'
+import { OptionPicker } from '../product/OptionPicker.jsx'
 import { getSampleDetail } from '../../data/sampleProductDetail.js'
 import { won } from '../../utils/format.js'
+import { firstPick } from '../../utils/productOptions.js'
 import { quantityLimitMessage } from '../../utils/quantity.js'
 
 // 장바구니 담기·바로 구매 전에 옵션과 수량을 확인한다. 고를 옵션이 하나면 선택을 생략한다.
@@ -43,7 +45,9 @@ function OptionForm({ target, detail, sample, onClose }) {
   const navigate = useNavigate()
   const available = detail.options.filter((o) => o.stock > 0)
   const clothes = detail.category === 'clothes'
-  const [optionId, setOptionId] = useState(available.length === 1 ? available[0].optionId : '')
+  const [picked, setPicked] = useState(() => (available.length === 1
+    ? { color: available[0].color, optionId: available[0].optionId } : firstPick(detail.options))) // { color, optionId }
+  const { optionId } = picked
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState('')
   const [adding, setAdding] = useState(false)
@@ -61,7 +65,7 @@ function OptionForm({ target, detail, sample, onClose }) {
     setAdding(true)
     try {
       await addToCart(sample ? { quantity, sample: sampleLine } : { optionId: option.optionId, quantity })
-      setAdded([{ name: detail.name, detail: `${option.label} · ${quantity}개`, imageUrl: detail.imageUrl }])
+      setAdded([{ name: detail.name, detail: `${option.label} · ${quantity}개`, imageUrl: detail.colorImages?.[picked.color] ?? detail.imageUrl }])
     } catch (error) {
       setMessage(cartErrorMessage(error))
       setAdding(false)
@@ -74,24 +78,12 @@ function OptionForm({ target, detail, sample, onClose }) {
       <form onSubmit={handleSubmit}>
         <h2 id="ai-dialog-title">{target.mode === 'buy' ? '바로 구매' : '장바구니 담기'}</h2>
         <div className="ai-dialog-product">
-          <img src={detail.imageUrl} alt="" />
+          <img src={detail.colorImages?.[picked.color] ?? detail.imageUrl} alt="" />
           <div><p className="product-type">{detail.type}</p><p className="ai-dialog-name">{detail.name}</p></div>
         </div>
         {available.length > 1 ? (
-          <fieldset className="pd-option-set">
-            <legend>{clothes ? '사이즈' : '옵션'}</legend>
-            <div className={clothes ? 'size-grid' : 'option-list'}>
-              {detail.options.map((o) => (
-                <label key={o.optionId} className={`option-chip${o.stock === 0 ? ' is-out' : ''}`}>
-                  <input type="radio" name="ai-option" className="sr" value={o.optionId} disabled={o.stock === 0}
-                    checked={optionId === o.optionId} onChange={() => { setOptionId(o.optionId); setQuantity(1); setMessage('') }} />
-                  <span>{clothes ? o.size : o.label}</span>
-                  {o.extraPrice > 0 && <span className="option-extra">+{won(o.extraPrice)}</span>}
-                  {o.stock === 0 ? <span className="option-state">품절</span> : o.stock <= 3 && <span className="option-state low">{o.stock}개 남음</span>}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <OptionPicker name="ai" clothes={clothes} options={detail.options} value={picked}
+            onChange={(next) => { setPicked(next); setQuantity(1); setMessage('') }} />
         ) : option ? (
           <p className="pd-row"><span className="muted">옵션</span> {option.label}</p>
         ) : (

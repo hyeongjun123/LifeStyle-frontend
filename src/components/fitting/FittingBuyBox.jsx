@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { addToCart, cartErrorMessage } from '../../cart/cartStore.js'
 import { CartAddedDialog } from '../cart/CartAddedDialog.jsx'
+import { OptionPicker } from '../product/OptionPicker.jsx'
+import { firstPick } from '../../utils/productOptions.js'
 import { won } from '../../utils/format.js'
 
 const buyable = (product) => (product.soldOut ? [] : product.options.filter((o) => o.stock > 0))
@@ -8,11 +10,14 @@ const buyable = (product) => (product.soldOut ? [] : product.options.filter((o) 
 // 입어 본 옷 담기 (F-FIT-08). 담을 옷과 사이즈를 골라 한 번에 장바구니에 넣는다.
 export function FittingBuyBox({ products }) {
   const [checked, setChecked] = useState(() => new Set(products.filter((p) => buyable(p).length).map((p) => p.id)))
-  const [sizes, setSizes] = useState(() => Object.fromEntries(products.filter((p) => buyable(p).length === 1).map((p) => [p.id, buyable(p)[0].optionId])))
+  const [picks, setPicks] = useState(() => Object.fromEntries(products.map((p) => { // 상품 번호 → { color, optionId }
+    const [only, ...others] = buyable(p)
+    return [p.id, only && !others.length ? { color: only.color, optionId: only.optionId } : firstPick(p.options)]
+  })))
   const [message, setMessage] = useState('')
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(null)
-  const optionOf = (p) => p.options.find((o) => o.optionId === sizes[p.id])
+  const optionOf = (p) => p.options.find((o) => o.optionId === picks[p.id].optionId)
   const chosen = products.filter((p) => checked.has(p.id))
   const total = chosen.reduce((sum, p) => sum + p.price + (optionOf(p)?.extraPrice ?? 0), 0)
 
@@ -29,7 +34,7 @@ export function FittingBuyBox({ products }) {
     for (const p of chosen) {
       const o = optionOf(p)
       try {
-        await addToCart({ quantity: 1, sample: { productId: p.id, option: o.label, extraPrice: o.extraPrice, stock: o.stock } })
+        await addToCart({ optionId: typeof o.optionId === 'number' ? o.optionId : undefined, quantity: 1, sample: { productId: p.id, option: o.label, extraPrice: o.extraPrice, stock: o.stock } })
       } catch (error) {
         failed.push({ id: p.id, text: `${p.name}: ${cartErrorMessage(error)}` })
       }
@@ -57,15 +62,9 @@ export function FittingBuyBox({ products }) {
                 <span>{p.name}<small>{off ? '품절이라 담을 수 없어요' : won(p.price + (optionOf(p)?.extraPrice ?? 0))}</small></span>
               </label>
               {!off && (
-                <div className="size-grid" role="radiogroup" aria-label={`${p.name} 사이즈`}>
-                  {p.options.map((o) => (
-                    <label key={o.optionId} className={`option-chip${o.stock === 0 ? ' is-out' : ''}`}>
-                      <input type="radio" name={`fit-size-${p.id}`} className="sr" disabled={o.stock === 0} checked={sizes[p.id] === o.optionId}
-                        onChange={() => { setSizes((prev) => ({ ...prev, [p.id]: o.optionId })); check(p.id, true) }} />
-                      <span>{o.size}</span>
-                      {o.stock === 0 && <span className="option-state">품절</span>}
-                    </label>
-                  ))}
+                <div role="group" aria-label={`${p.name} 옵션`} className="fit-buy-options">
+                  <OptionPicker name={`fit-${p.id}`} clothes options={p.options} value={picks[p.id]}
+                    onChange={(next) => { setPicks((prev) => ({ ...prev, [p.id]: next })); check(p.id, true) }} />
                 </div>
               )}
             </li>
