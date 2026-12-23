@@ -113,7 +113,7 @@ function Header() {
         <Link className="brand" to="/">FORM &amp; ROOM</Link>
         <div className="header-tools">
           {/* 관리자 계정에만 보인다 */}
-          {isAdmin && <Link className="admin-link" to="/admin/products">관리자 페이지</Link>}
+          {isAdmin && <Link className="admin-link" to="/admin/dashboard">관리자 페이지</Link>}
           <button type="button" className="icon-button" aria-label={searchOpen ? '검색 닫기' : '상품 검색'}
             aria-expanded={searchOpen} aria-controls="header-search" onClick={() => setSearchOpen((v) => !v)}>
             {searchOpen ? <CloseIcon /> : <SearchIcon />}

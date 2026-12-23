@@ -95,7 +95,7 @@ export default function AdminAiDataPage() {
       </section>
 
       <section className="admin-section admin-optional" aria-labelledby="ad-rebuild">
-        <h2 id="ad-rebuild">벡터 재구축 <span className="admin-badge">추가 기능</span></h2>
+        <h2 id="ad-rebuild">벡터 재구축</h2>
         <p className="muted">임베딩 모델을 바꿨거나 벡터가 어긋났을 때 새 벡터를 따로 만들고, 검증한 뒤 검색 대상을 바꿔요. 실패하면 지금 벡터로 계속 검색해요.</p>
         <div className="admin-order-actions">
           <button type="button" className="btn secondary" disabled={rebuild === 'running'} onClick={handleStartRebuild}>{rebuild === 'running' ? '재구축 중…' : '벡터 재구축'}</button>

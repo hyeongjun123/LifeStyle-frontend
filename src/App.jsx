@@ -84,7 +84,7 @@ export default function App() {
         {/* 관리자 전용 */}
         <Route path="admin" element={<RequireAdmin />}>
           <Route element={<AdminLayout />}>
-          <Route index element={<Navigate to="products" replace />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="products/new" element={<AdminProductFormPage />} />
           <Route path="products/:productId/edit" element={<AdminProductFormPage />} />
