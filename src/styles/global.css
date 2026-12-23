@@ -1349,3 +1349,4 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 /* 서버 API가 아직 없는 관리자 화면: 안내 + 예시 화면(입력·버튼 막힘) */
 .admin-not-ready { display: grid; gap: 4px; }
 .admin-not-ready-body { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: inherit; opacity: .75; }
+.admin-policy-form { display: grid; gap: 22px; }

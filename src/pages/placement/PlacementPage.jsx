@@ -23,7 +23,7 @@ import { won } from '../../utils/format.js'
 //   F-FUR-03 옵션 고르기 · F-FUR-01 방 사진 · F-FUR-02 방 크기 입력 · F-FUR-04 규격 비교 · F-FUR-09 구매 연결
 //   F-FUR-05 배치 요청 · F-FUR-07 처리 상태 · F-FUR-08 결과
 // 규격을 비교하면 입력한 크기의 방을 3D로 열어 가구를 놓아 본다(RoomViewer).
-// 방 사진에서 바닥 네 모서리를 찍고 '사진으로 방 만들기'를 누르면 서버가 깊이를 계산해 사진 속 방을 입체로 돌려준다(하루 3회).
+// 방 사진에서 바닥 네 모서리를 찍고 '사진으로 방 만들기'를 누르면 서버가 깊이를 계산해 사진 속 방을 입체로 돌려준다(하루 한도는 관리자가 정한다).
 // 결과는 한 번만 받을 수 있어서, 받은 뒤 화면을 떠나려 하면 묻는다. 규칙은 팀 문서 '가구배치_3D_프론트.md'.
 // API: GET /api/placements/products · POST /api/placements/size-check · POST /api/placements · GET /api/placements/{key}(/result, /room)
 export default function PlacementPage() {
@@ -303,7 +303,7 @@ function RoomPhoto({ photo, onPick, error, onError, points, onPointsChange, corn
 const progressTexts = { PENDING: '요청을 받았어요. 순서를 기다리고 있어요', PROCESSING: '사진 속 방의 깊이를 재고 있어요' }
 const requestMessages = {
   busy: '이미 진행 중인 가상 체험(피팅·배치)이 있어요. 끝난 뒤 다시 요청해 주세요.',
-  limit: '오늘 사진으로 방 만들기 횟수(3회)를 모두 썼어요. 자정(한국 시각)에 다시 쓸 수 있어요. 크기로 만든 방은 계속 쓸 수 있어요.',
+  limit: '오늘 사진으로 방 만들기 횟수를 모두 썼어요. 자정(한국 시각)에 다시 쓸 수 있어요. 크기로 만든 방은 계속 쓸 수 있어요.',
   gone: '결과가 만료되었어요. 다시 요청해 주세요. 다시 요청하면 이용 횟수가 차감돼요.',
   failed: '사진으로 방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 }
@@ -391,7 +391,7 @@ function PhotoRoomRequest({ photo, points, check, option, source, hasRoom, onPho
     <section className="pl-request" aria-labelledby="pl-request-title">
       <h2 id="pl-request-title">내 방 사진에 놓아 보기</h2>
       <p className="muted">
-        서버가 사진 속 방의 깊이와 바닥 위치를 계산해 입체로 만들어요. 하루 3회까지{remaining !== null && ` (오늘 남은 ${remaining}회)`} 쓸 수 있고, 실패하면 차감되지 않아요.
+        서버가 사진 속 방의 깊이와 바닥 위치를 계산해 입체로 만들어요. 하루에 쓸 수 있는 횟수가 정해져 있고{remaining !== null && ` (오늘 남은 ${remaining}회)`}, 실패하면 차감되지 않아요.
         {hasRoom && ' 가구나 옵션만 바꾸는 건 다시 요청하지 않아도 돼요.'}
       </p>
       {missing.length > 0 && !busy && <p className="pl-request-missing">먼저 해 주세요: {missing.join(' · ')}</p>}
