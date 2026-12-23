@@ -18,6 +18,9 @@ import { won } from '../../utils/format.js'
 import { colorsOf, firstPick, sizesOf } from '../../utils/productOptions.js'
 import { quantityLimitMessage } from '../../utils/quantity.js'
 
+// 색상·사이즈처럼 여러 개인 값을 하나씩 구분해 보여 준다
+const ValueList = ({ values }) => <ul className="pd-values">{values.map((v) => <li key={v}>{v}</li>)}</ul>
+
 export function ProductDetail({ product, offline }) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -46,6 +49,7 @@ export function ProductDetail({ product, offline }) {
   }
 
   const clothes = product.category === 'clothes'
+  const colors = colorsOf(product.options)
   const wished = isWished(product) // 비회원은 찜 상태를 보여 주지 않는다
   const option = product.options.find((o) => o.optionId === optionId)
   const stopped = product.saleStatus === 'STOPPED'
@@ -107,7 +111,7 @@ export function ProductDetail({ product, offline }) {
           {product.tags?.length > 0 && <ul className="product-tags" aria-label="상품 태그">{product.tags.map((t) => <li key={t}>#{t}</li>)}</ul>}
 
           <div className="pd-options">
-            {clothes && colorsOf(product.options).length <= 1 && <p className="pd-row"><span className="muted">색상</span> {product.color}</p>}
+            {clothes && colors.length <= 1 && <p className="pd-row"><span className="muted">색상</span> {product.color}</p>}
             <OptionPicker name="pd" clothes={clothes} options={product.options} value={picked} onChange={handlePick} />
             {!clothes && option && (
               <p className="pd-row"><span className="muted">크기</span> 가로 {option.widthMm} × 깊이 {option.depthMm} × 높이 {option.heightMm} mm</p>
@@ -152,22 +156,27 @@ export function ProductDetail({ product, offline }) {
 
       <section className="pd-section" aria-labelledby="pd-detail-title">
         <h2 id="pd-detail-title">상품 정보</h2>
-        <div className="pd-detail-grid">
+        <div className="pd-block">
+          <h3>상품 설명</h3>
           <div>
             <p className="pd-desc">{product.description}</p>
             {product.features.length > 0 && <ul className="pd-features">{product.features.map((f) => <li key={f}>{f}</li>)}</ul>}
           </div>
+        </div>
+
+        <div className="pd-block">
+          <h3>기본 정보</h3>
           <dl className="my-info">
             <div><dt>소재</dt><dd>{product.materials.map(([n, r]) => (r ? `${n} ${r}%` : n)).join(', ')}</dd></div>
-            {clothes && <div><dt>색상</dt><dd>{product.color}</dd></div>}
-            <div><dt>{clothes ? '사이즈' : '옵션'}</dt><dd>{(clothes ? sizesOf(product.options) : product.options.map((o) => o.label)).join(' · ')}</dd></div>
+            {clothes && <div><dt>색상</dt><dd><ValueList values={colors.length ? colors.map((c) => c.name) : [product.color]} /></dd></div>}
+            <div><dt>{clothes ? '사이즈' : '옵션'}</dt><dd><ValueList values={clothes ? sizesOf(product.options) : product.options.map((o) => o.label)} /></dd></div>
             <div><dt>배송</dt><dd>무료 배송</dd></div>
           </dl>
         </div>
 
         {clothes ? (product.measures.length > 0 && (
-          <div className="pd-table-wrap">
-            <h3>사이즈별 실측 <span className="muted">(cm, 단면 기준)</span></h3>
+          <div className="pd-block">
+            <h3>사이즈별 실측 <span className="muted">cm, 단면 기준</span></h3>
             <table className="pd-table">
               <thead><tr><th scope="col">사이즈</th>{product.measures[0].items.map(([k]) => <th key={k} scope="col">{k}</th>)}</tr></thead>
               <tbody>
@@ -180,8 +189,8 @@ export function ProductDetail({ product, offline }) {
             </table>
           </div>
         )) : (
-          <div className="pd-table-wrap">
-            <h3>규격 <span className="muted">(mm)</span></h3>
+          <div className="pd-block">
+            <h3>규격 <span className="muted">mm</span></h3>
             <table className="pd-table">
               <thead><tr><th scope="col">옵션</th><th scope="col">가로</th><th scope="col">깊이</th><th scope="col">높이</th></tr></thead>
               <tbody>

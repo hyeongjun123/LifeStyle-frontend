@@ -633,11 +633,17 @@ h1, h2, h3, .product-name, .collection-card strong { word-break: keep-all; }
 .pd-ship { margin: 0; font-size: .85rem; }
 .pd-section { display: grid; gap: 20px; }
 .pd-section > h2 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--ink); font-family: var(--serif); font-size: 1.5rem; font-weight: 500; letter-spacing: 0; }
-.pd-detail-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 48px; align-items: start; }
-.pd-desc { font-size: 1.02rem; line-height: 1.8; }
+.pd-section:has(.pd-block) { gap: 0; }
+.pd-block { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 40px; align-items: start; padding: 36px 0; }
+.pd-block + .pd-block { border-top: 1px solid var(--line); }
+.pd-block > h3 { margin: 0; font-size: 1.08rem; font-weight: 700; }
+.pd-block > h3 .muted { display: block; margin-top: 4px; font-size: .85rem; font-weight: 400; }
+.pd-block .my-info div { padding: 14px 0; }
+.pd-block .my-info div:first-child { padding-top: 0; border-top: 0; }
+.pd-values { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pd-values li { padding: 2px 10px; background: var(--surface); font-size: .9rem; }
+.pd-desc { margin: 0; max-width: 760px; font-size: 1.02rem; line-height: 1.8; }
 .pd-features { margin: 0; padding-left: 18px; color: #4a4640; }
-.pd-table-wrap h3 { margin: 0 0 10px; font-size: 1rem; }
-.pd-table-wrap h3 .muted { font-weight: 400; font-size: .85rem; }
 .pd-table { width: 100%; border-collapse: collapse; text-align: center; font-size: .92rem; }
 .pd-table th, .pd-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
 .pd-table thead th { background: var(--surface); font-weight: 700; }
