@@ -9,6 +9,7 @@ import { OutfitItem } from './OutfitItem.jsx'
 import { SlotDialog } from './SlotDialog.jsx'
 import { FITTING_MAX_ITEMS, fittingPath, fittingSlots, pickOutfit, slotOf, wearOptionId } from '../../data/fittingSlots.js'
 import { checkPhoto, fittingErrors, getPhoto, setPhoto } from '../../data/sampleFitting.js'
+import { useAiQuota } from '../../hooks/useAiQuota.js'
 import { useFittingWork } from '../../hooks/useFittingWork.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
@@ -31,6 +32,7 @@ export function FittingWorkspace({ outfit }) {
   const [photo, setPhotoState] = useState(getPhoto)
   const [photoError, setPhotoError] = useState('')
   const [stage, setStage] = useState('input') // input → running → done | failed
+  const quota = useAiQuota(stage)?.fitting // 피팅이 끝나면 다시 불러온다
   const [requestKey, setRequestKey] = useState(null)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
@@ -81,8 +83,7 @@ export function FittingWorkspace({ outfit }) {
       setError('결과를 이미 받았거나 지워졌어요. 다시 요청해 주세요.'); setStage('failed')
     }
   }
-  const remaining = work.remaining() // 서버는 아직 남은 횟수를 알려 주지 않는다 (null)
-  const limitReached = remaining !== null && remaining <= 0
+  const limitReached = Boolean(quota) && quota.remaining <= 0
   const step = stage === 'done' ? 3 : 2
   const worn = outfit.length === 1 ? outfit[0].name : `${outfit.length}벌 함께`
   const editable = stage !== 'running'
@@ -100,7 +101,7 @@ export function FittingWorkspace({ outfit }) {
           <p className="eyebrow">Virtual Fitting</p>
           <h1>{stage === 'done' ? '입어 본 모습' : '가상 피팅'}</h1>
         </div>
-        <FittingQuota remaining={remaining} />
+        <FittingQuota quota={quota} />
       </header>
 
       <ol className="fit-flow" aria-label="이용 순서">

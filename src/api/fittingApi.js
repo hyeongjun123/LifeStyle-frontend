@@ -69,5 +69,4 @@ export function fittingErrorOf(error) {
 /** 피팅 화면이 쓰는 서버 작업 묶음 (샘플 로그인이면 sampleFitting.js의 sampleFittingWork) */
 export const serverFittingWork = {
   request: requestFitting, status: fittingStatus, result: fittingResult, errorOf: fittingErrorOf,
-  remaining: () => null, // 남은 횟수 API가 아직 없다. 한도를 넘으면 요청할 때 429로 알려 준다
 }

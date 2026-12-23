@@ -4,7 +4,7 @@ import { fetchFittingCatalog } from '../../api/fittingApi.js'
 import { LoadState } from '../../components/common/LoadState.jsx'
 import { FittingQuota } from '../../components/fitting/FittingQuota.jsx'
 import { getPhoto, sampleCatalog } from '../../data/sampleFitting.js'
-import { useFittingWork } from '../../hooks/useFittingWork.js'
+import { useAiQuota } from '../../hooks/useAiQuota.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
@@ -20,7 +20,7 @@ export default function FittingSelectPage() {
   const slot = fittingSlots.find((s) => s.label === wanted || s.types.includes(wanted)) ?? null
   const type = slot ? wanted : ''
   const catalog = useMemberRequest({}, fetchFittingCatalog, sampleCatalog)
-  const remaining = useFittingWork().remaining()
+  const quota = useAiQuota()?.fitting
   const products = (catalog.data ?? []).filter((p) => !slot || (type === slot.label ? slot.types.includes(p.type) : p.type === type))
   const photo = getPhoto()
   const pick = (t) => setParams(t ? { type: t } : {}, { replace: true, preventScrollReset: true })
@@ -33,7 +33,7 @@ export default function FittingSelectPage() {
           <h1>가상 피팅</h1>
           <p className="muted">입어 볼 옷을 하나 골라 주세요. 함께 입을 다른 옷은 다음 화면에서 더할 수 있어요.</p>
         </div>
-        <FittingQuota remaining={remaining} />
+        <FittingQuota quota={quota} />
       </header>
 
       <ol className="fit-flow" aria-label="이용 순서">
