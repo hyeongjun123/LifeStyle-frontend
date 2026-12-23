@@ -5,6 +5,7 @@ import { useAdminAction } from '../../hooks/useAdminAction.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { won } from '../../utils/format.js'
 import { MAX_STOCK, stockError } from '../../utils/stockRules.js'
+import { particle } from '../../utils/particle.js'
 import { LoadState } from '../common/LoadState.jsx'
 import { ActionNotice } from './ActionNotice.jsx'
 
@@ -32,7 +33,7 @@ export function StockPanel({ product, save, onChanged }) {
     const error = stockError(text)
     if (error) { setErrors({ ...errors, [o.optionId]: error }); return }
     await run(() => save(o.optionId, Number(text), o.stock), (r) => `‘${o.name}’ 재고를 ${r.stock}개로 바꿨어요.`
-      + (r.productStatus !== product.saleStatus ? ` 상품은 ‘${saleStatusLabel[r.productStatus]}’(으)로 바뀌었어요.` : ''))
+      + (r.productStatus !== product.saleStatus ? ` 상품은 ‘${saleStatusLabel[r.productStatus]}’${particle(saleStatusLabel[r.productStatus], '으로/로')} 바뀌었어요.` : ''))
     forget(o.optionId) // 성공하면 저장된 값을, 재고가 바뀌어 실패하면 새 재고를 보여 준다
     onChanged() // 목록의 재고 합계와 판매 상태도 새로
   }

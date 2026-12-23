@@ -3,6 +3,7 @@ import { furnitureShape } from '../../utils/furnitureShape.js'
 import { modelProgressSnapshot, subscribeModelProgress } from '../../utils/modelProgress.js'
 import { toRoomPoint, visibleFloorArea } from '../../utils/placementPhoto.js'
 import { clampToArea, freeSpot, hasSize, nearestFreeSpot, overflowAxes, overlappingPairs, placeableOption, roomArea, startPosition, wallGaps } from '../../utils/placementLayout.js'
+import { particle } from '../../utils/particle.js'
 import { FurniturePicker } from './FurniturePicker.jsx'
 
 const RoomScene = lazy(() => import('./RoomScene.jsx'))
@@ -131,9 +132,9 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
           <Suspense fallback={<p className="muted pl-3d-wait" role="status">3D 화면을 준비하는 중이에요…</p>}>
             {photo
               ? <PhotoRoomScene photo={photo} area={area} items={sceneItems} view={view} onView={setView} onMove={move} onSelect={setSelectedKey} captureRef={captureRef}
-                  label={`내 방 사진에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
+                  label={`내 방 사진에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}${particle(selected.product.name, '이에요/예요')}. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
               : <RoomScene room={room} items={sceneItems} viewKey={viewKey} onMove={move} onSelect={setSelectedKey}
-                  label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
+                  label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}${particle(selected.product.name, '이에요/예요')}. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
           </Suspense>
         </SceneBoundary>
         <ModelDownloads />

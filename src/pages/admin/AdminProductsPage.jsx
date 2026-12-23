@@ -13,6 +13,7 @@ import { useAdminAction } from '../../hooks/useAdminAction.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { won } from '../../utils/format.js'
 import { pageOf } from '../../utils/pageOf.js'
+import { particle } from '../../utils/particle.js'
 
 // M-01 상품 관리 목록 (F-ADM-02 목록 · F-ADM-07 재고 · F-ADM-06 판매 상태·삭제). 판매 중지·삭제 상품도 보인다.
 // API: GET /api/admin/products · PATCH /api/admin/products/{id}/status · DELETE /api/admin/products/{id} · 옵션 재고(StockPanel)
@@ -50,13 +51,13 @@ export default function AdminProductsPage() {
   const changeStatus = (p, next) => {
     setNotice('')
     action.run(() => work.setSaleStatus(p.productId, next), (after) => (next === 'ON_SALE' && after.saleStatus === 'SOLD_OUT'
-      ? `‘${p.name}’은 재고가 없어 판매를 열어도 품절로 표시돼요. 재고를 먼저 채워 주세요.`
-      : `‘${p.name}’을 ${saleStatusLabel[after.saleStatus]} 상태로 바꿨어요.${next === 'STOPPED' ? ' 상품 목록과 AI 검색에서 빠져요.' : ''}`))
+      ? `‘${p.name}’${particle(p.name, '은/는')} 재고가 없어 판매를 열어도 품절로 표시돼요. 재고를 먼저 채워 주세요.`
+      : `‘${p.name}’${particle(p.name, '을/를')} ${saleStatusLabel[after.saleStatus]} 상태로 바꿨어요.${next === 'STOPPED' ? ' 상품 목록과 AI 검색에서 빠져요.' : ''}`))
   }
   const remove = (p) => {
-    if (!window.confirm(`‘${p.name}’을 삭제할까요? 쇼핑 화면과 AI 검색에서 빠지고, 주문 기록은 그대로 남아요. 되돌릴 수 없어요.`)) return
+    if (!window.confirm(`‘${p.name}’${particle(p.name, '을/를')} 삭제할까요? 쇼핑 화면과 AI 검색에서 빠지고, 주문 기록은 그대로 남아요. 되돌릴 수 없어요.`)) return
     setNotice('')
-    action.run(() => work.deleteAdminProduct(p.productId), `‘${p.name}’을 삭제했어요.`)
+    action.run(() => work.deleteAdminProduct(p.productId), `‘${p.name}’${particle(p.name, '을/를')} 삭제했어요.`)
   }
 
   return (

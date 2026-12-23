@@ -15,6 +15,7 @@ import {
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { isAllowedImage } from '../../utils/imageFile.js'
 import { createRowKey } from '../../utils/rowKey.js'
+import { particle } from '../../utils/particle.js'
 
 // M-01 상품 등록·수정 (F-ADM-03 등록 · 04 이미지 · 05 수정 · 07 재고).
 // 의류는 색상당 피팅 이미지 1장, 가구는 옵션마다 배치 사진 1장(F-FUR-03). 사진이 있어야 가상 체험에 나온다.
@@ -133,7 +134,7 @@ function ProductForm({ productId, original, formData, server }) {
       setSaving(true)
       try {
         const done = original ? await updateAdminProduct(productId, v, formData) : await createAdminProduct(v, formData)
-        const notes = [`‘${v.name.trim()}’을 ${original ? '수정' : '등록'}했어요.`]
+        const notes = [`‘${v.name.trim()}’${particle(v.name, '을/를')} ${original ? '수정' : '등록'}했어요.`]
         if (done.saleStatus === 'SOLD_OUT') notes.push(original ? '살 수 있는 옵션이 없어 품절로 바뀌었어요.' : '재고가 모두 0이라 품절로 등록됐어요.')
         if (done.failedImages) notes.push(`사진 ${done.failedImages}장은 올리지 못했어요.`)
         navigate('/admin/products', { state: { message: notes.join(' ') } })
@@ -150,7 +151,7 @@ function ProductForm({ productId, original, formData, server }) {
     })
     // 샘플 저장소가 미리보기 주소를 그대로 쓰므로 저장한 사진은 해제하지 않는다 (API가 붙으면 서버 주소로 바뀌니 이 줄을 지운다)
     previews.current.clear()
-    navigate('/admin/products', { state: { message: `‘${saved.name}’을 ${original ? '수정' : '등록'}했어요. AI 검색 데이터도 다시 맞춰요(벡터 동기화).` } })
+    navigate('/admin/products', { state: { message: `‘${saved.name}’${particle(saved.name, '을/를')} ${original ? '수정' : '등록'}했어요. AI 검색 데이터도 다시 맞춰요(벡터 동기화).` } })
   }
 
   return (

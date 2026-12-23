@@ -9,6 +9,7 @@ import { MyHead } from '../../components/common/MyHead.jsx'
 import { sampleTagApi, sampleTagGroups, tagScopeLabel } from '../../data/sampleAdmin.js'
 import { useAdminAction } from '../../hooks/useAdminAction.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
+import { particle } from '../../utils/particle.js'
 
 // M-06 태그 관리 (F-ADM-14). 의류·가구·공용 세 갈래로 나눠 태그를 추가·수정·사용 중지한다.
 // F-ADM-15 필수 분류는 분류 카드의 '필수' 체크로 상품군 단위로 정한다(문서대로). 서버는 하위 카테고리마다 저장하므로
@@ -73,7 +74,7 @@ export default function AdminTagsPage() {
           <section key={g.groupId} className="admin-group" aria-label={`${g.name} 분류`}>
             <header>
               <h2>{work.renameGroup
-                ? <InlineName value={g.name} label="분류" onSave={(n) => run(() => work.renameGroup(g.groupId, n), `분류 이름을 ‘${n}’(으)로 바꿨어요.`)} />
+                ? <InlineName value={g.name} label="분류" onSave={(n) => run(() => work.renameGroup(g.groupId, n), `분류 이름을 ‘${n}’${particle(n, '으로/로')} 바꿨어요.`)} />
                 : g.name}</h2>
               <span className="muted">태그 {g.tags.length}개</span>
               {req.state && (
@@ -95,7 +96,7 @@ export default function AdminTagsPage() {
             <ul className="admin-tag-list">
               {g.tags.map((t) => (
                 <li key={t.tagId} className={t.enabled ? '' : 'is-off'}>
-                  <span className="admin-tag-name">#<InlineName value={t.name} label="태그" onSave={(n) => run(() => work.renameTag(t.tagId, n), withImpact(`태그 이름을 ‘${n}’(으)로 바꿨어요.`))} /></span>
+                  <span className="admin-tag-name">#<InlineName value={t.name} label="태그" onSave={(n) => run(() => work.renameTag(t.tagId, n), withImpact(`태그 이름을 ‘${n}’${particle(n, '으로/로')} 바꿨어요.`))} /></span>
                   <span className="muted admin-tag-used">상품 {t.used}개</span>
                   {!t.enabled && <span className="admin-status is-STOPPED">사용 중지</span>}
                   <span className="admin-tag-actions">
