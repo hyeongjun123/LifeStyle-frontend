@@ -17,7 +17,7 @@ const OUTLINE = 'space-outline' // 전후 비교 캡처에서는 숨기는 공�
 const SHOT_MAX_WIDTH = 2048 // 캡처 이미지 가로(원본 사진이 더 작으면 사진 크기)
 
 // captureRef.current() → 지금 보이는 화면(사진 보기면 원본 사진 + 3D)을 JPEG Blob으로 (전후 비교용)
-export default function PhotoRoomScene({ photo, items, view, onView, onMove, onSelect, label, captureRef }) {
+export default function PhotoRoomScene({ photo, area, items, view, onView, onMove, onSelect, label, captureRef }) {
   const { result, imageUrl } = photo
   const photoView = view.yaw === 0 && view.pitch === 0
   const imgRef = useRef(null)
@@ -27,7 +27,7 @@ export default function PhotoRoomScene({ photo, items, view, onView, onMove, onS
       <div className="pl-photo-scene-canvas">
         <Canvas flat frameloop="demand" dpr={[1, 2]} role="img" aria-label={label}
           camera={{ fov: result.camera.verticalFovDeg, near: 0.05, far: 200, position: [0, 0, 0] }}>
-          <SceneBody photo={photo} photoView={photoView} items={items} view={view} onView={onView} onMove={onMove} onSelect={onSelect} />
+          <SceneBody photo={photo} area={area} photoView={photoView} items={items} view={view} onView={onView} onMove={onMove} onSelect={onSelect} />
           {captureRef && <Capture captureRef={captureRef} photoImg={photoView ? imgRef : null} imageWidth={result.image.width} />}
         </Canvas>
       </div>
@@ -69,7 +69,7 @@ function Capture({ captureRef, photoImg, imageWidth }) {
   return null
 }
 
-function SceneBody({ photo, photoView, items, view, onView, onMove, onSelect }) {
+function SceneBody({ photo, area, photoView, items, view, onView, onMove, onSelect }) {
   const { result } = photo
   return (
     <>
@@ -80,7 +80,8 @@ function SceneBody({ photo, photoView, items, view, onView, onMove, onSelect }) 
       <CameraRig result={result} view={view} />
       <RoomSurface photo={photo} photoView={photoView} view={view} onView={onView} />
       <SpaceGroup result={result}>
-        <ContactShadows position-y={0.002} scale={[result.space.width / 1000 + 1, result.space.depth / 1000 + 1]}
+        {/* 그림자 바닥은 가구를 옮길 수 있는 바닥 전체(area)를 덮는다. 공간 가운데가 원점이라 양쪽 중 먼 쪽 기준 */}
+        <ContactShadows position-y={0.002} scale={[(2 * Math.max(-area.minX, area.maxX)) / 1000 + 0.5, (2 * Math.max(-area.minZ, area.maxZ)) / 1000 + 0.5]}
           resolution={512} far={1.2} blur={2.4} opacity={0.5} color="#3b2a1a" />
         <SpaceOutline space={result.space} />
         {items.map((item) => <Furniture key={item.key} item={item} onMove={(p) => onMove(item.key, p)} onSelect={() => onSelect(item.key)} />)}

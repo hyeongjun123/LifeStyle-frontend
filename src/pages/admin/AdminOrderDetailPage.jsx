@@ -12,6 +12,7 @@ import { adminCancelReasons, formatAddress, orderStatusFlow, orderStatusLabel } 
 import { useAdminAction } from '../../hooks/useAdminAction.js'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { formatDate, won } from '../../utils/format.js'
+import { particle } from '../../utils/particle.js'
 
 // M-03 주문 상세 (F-ADM-10 상세 · 11 배송 상태 변경 · 12 관리자 취소, F-ORD-06 이력 · 07 취소 사유).
 // 배송 상태는 한 단계씩만 넘긴다. 실제 배송·송장 추적은 하지 않는다. 취소는 배송 중이 되기 전까지만.
@@ -40,8 +41,8 @@ function OrderDetail({ orderId }) {
   const { orderer, next } = o
   const step = orderStatusFlow.indexOf(o.status)
   const handleAdvance = () => {
-    if (!window.confirm(`주문 ${o.orderId}을 ‘${orderStatusLabel[next]}’(으)로 바꿀까요? 되돌릴 수 없어요.`)) return
-    run(() => work.advanceOrder(o.orderId, next), `‘${orderStatusLabel[next]}’(으)로 바꿨어요.`)
+    if (!window.confirm(`주문 ${o.orderId}번을 ‘${orderStatusLabel[next]}’${particle(orderStatusLabel[next], '으로/로')} 바꿀까요? 되돌릴 수 없어요.`)) return
+    run(() => work.advanceOrder(o.orderId, next), `‘${orderStatusLabel[next]}’${particle(orderStatusLabel[next], '으로/로')} 바꿨어요.`)
   }
   const handleCancel = async (e) => {
     e.preventDefault()
@@ -68,7 +69,7 @@ function OrderDetail({ orderId }) {
           </ol>
         )}
         <div className="admin-order-actions">
-          {next && <button type="button" className="btn" onClick={handleAdvance}>‘{orderStatusLabel[next]}’(으)로 넘기기</button>}
+          {next && <button type="button" className="btn" onClick={handleAdvance}>‘{orderStatusLabel[next]}’{particle(orderStatusLabel[next], '으로/로')} 넘기기</button>}
           {o.cancelable && !cancelOpen && <button type="button" className="btn secondary admin-danger" onClick={() => setCancelOpen(true)}>주문 취소</button>}
           {!next && o.status !== 'CANCELED' && <p className="muted">배송이 끝난 주문이에요.</p>}
           {o.status === 'SHIPPING' && <p className="muted">배송 중인 주문은 취소할 수 없어요.</p>}

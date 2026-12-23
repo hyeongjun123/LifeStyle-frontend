@@ -7391,7 +7391,7 @@ INSERT INTO tblWishlist (memberId, productId, createdAt) VALUES ((SELECT memberI
 -- ============================================================
 INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'DAILY_LIMIT_AI_SEARCH', 20, '회', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));
 INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'DAILY_LIMIT_FITTING', 5, '회', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));
-INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'DAILY_LIMIT_PLACEMENT', 3, '회', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));
+INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'DAILY_LIMIT_PLACEMENT', 20, '회', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));
 INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'DAILY_BUDGET', 5, 'USD', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));
 INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'MONTHLY_BUDGET', 50, 'USD', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));
 INSERT INTO tblAiPolicy (adminId, policyCode, policyValue, unitName, updatedAt) VALUES ((SELECT memberId FROM tblMember WHERE nickname = '관리자'), 'SEARCH_TOP_K', 50, '개', LOCALTIMESTAMP - (1440 * INTERVAL '1 hour'));

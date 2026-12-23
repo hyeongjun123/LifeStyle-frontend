@@ -1,8 +1,9 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { furnitureShape } from '../../utils/furnitureShape.js'
 import { modelProgressSnapshot, subscribeModelProgress } from '../../utils/modelProgress.js'
-import { toRoomPoint } from '../../utils/placementPhoto.js'
-import { clampToRoom, freeSpot, hasSize, overflowAxes, overlappingPairs, placeableOption, startPosition, wallGaps } from '../../utils/placementLayout.js'
+import { toRoomPoint, visibleFloorArea } from '../../utils/placementPhoto.js'
+import { clampToArea, freeSpot, hasSize, nearestFreeSpot, overflowAxes, overlappingPairs, placeableOption, roomArea, startPosition, wallGaps } from '../../utils/placementLayout.js'
+import { particle } from '../../utils/particle.js'
 import { FurniturePicker } from './FurniturePicker.jsx'
 
 const RoomScene = lazy(() => import('./RoomScene.jsx'))
@@ -32,6 +33,8 @@ function hasWebGL() {
 // 놓은 상태(layout)는 페이지가 들고 있어서, 방 크기를 고쳐 다시 비교해도 놓은 가구가 남는다.
 // layout의 모양은 utils/placementLayout.js의 emptyLayout에 적어 두었다.
 // photo(사진으로 만든 방 결과)를 주면 그 방에 놓는다. 방 크기는 요청할 때 보낸 공간 크기이고, 이 가구는 서버가 정한 자리에서 시작한다.
+// 사진 방에서 네 점으로 표시한 공간은 크기를 재는 기준이자 이 가구의 첫 자리일 뿐이다. 가구는 사진에 보이는 바닥 어디로든
+// 옮길 수 있고(visibleFloorArea), 더 놓는 가구는 이 가구 옆 빈자리부터 놓는다. 표시한 공간보다 큰지는 이 가구만 따진다.
 
 const zeroView = { yaw: 0, pitch: 0 }
 const PHOTO_STAGE_MAX_HEIGHT = 640
@@ -49,6 +52,9 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
   const captureRef = useRef(null) // 사진 방 화면 캡처 (PhotoRoomScene이 채운다)
   const [shot, setShot] = useState(null) // 전후 비교: { url } 또는 { error }
   useEffect(() => () => { if (shot?.url) URL.revokeObjectURL(shot.url) }, [shot])
+  // 가구를 옮길 수 있는 바닥: 크기로 만든 방은 방 전체, 사진 방은 사진에 보이는 바닥 전체
+  const result = photo?.result
+  const area = useMemo(() => (result ? visibleFloorArea(result) : roomArea(sizeRoom)), [result, sizeRoom])
 
   if (!hasSize(option)) return <p className="muted">이 옵션은 규격 정보가 없어 3D로 놓아 볼 수 없어요. 다른 옵션을 골라 주세요.</p>
   if (!hasWebGL()) return <p className="field-error" role="alert">이 브라우저에서는 3D 화면을 볼 수 없어요. 최신 Chrome이나 Edge에서 다시 열어 주세요. 규격 비교 결과는 그대로 쓸 수 있어요.</p>
@@ -60,12 +66,14 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
     ...extras.map((e) => ({ ...e, option: e.product.options.find((o) => o.optionId === e.optionId) })),
   ].map((item) => {
     const size = sizeOf(item.option)
-    return { ...item, size, position: clampToRoom(item.moved ?? item.start, size, item.rotation, room) }
+    return { ...item, size, position: clampToArea(item.moved ?? item.start, size, item.rotation, area) }
   })
   const pairs = overlappingPairs(items)
   const overlapping = new Set(pairs.flat())
+  // 사진 방에서 표시한 공간보다 큰지는 이 화면의 가구만 따진다 (더 놓은 가구는 공간 밖에 놓이는 게 정상)
+  const checksSpace = (item) => !photo || item.key === 'main'
   const warnings = items.map((item, i) => [
-    overflowAxes(item.size, item.rotation, room).length > 0 && '방보다 커요',
+    checksSpace(item) && overflowAxes(item.size, item.rotation, room).length > 0 && (photo ? '표시한 공간보다 커요' : '방보다 커요'),
     overlapping.has(i) && '다른 가구와 겹쳐요',
   ].filter(Boolean))
   const sceneItems = items.map((item, i) => ({ ...item, selected: item.key === selectedKey, over: warnings[i].length > 0 }))
@@ -79,11 +87,11 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
   }
   const move = (key, next) => {
     const item = items.find((i) => i.key === key)
-    update(key, { moved: clampToRoom(next, item.size, item.rotation, room) })
+    update(key, { moved: clampToArea(next, item.size, item.rotation, area) })
   }
   const add = (picked) => {
     const pickedOption = placeableOption(picked)
-    const start = freeSpot(sizeOf(pickedOption), room, items)
+    const start = photo ? nearestFreeSpot(sizeOf(pickedOption), area, items, items[0].position) : freeSpot(sizeOf(pickedOption), room, items)
     const key = `extra-${Date.now()}`
     setLayout((l) => ({ extras: [...l.extras, { key, product: picked, optionId: pickedOption.optionId, start, moved: null, rotation: 0 }], selectedKey: key }))
     setPicking(false)
@@ -92,15 +100,21 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
     setLayout((l) => ({ extras: l.extras.filter((e) => e.key !== key), selectedKey: l.selectedKey === key ? 'main' : l.selectedKey }))
   }
 
-  const over = overflowAxes(selected.size, selected.rotation, room)
+  const over = checksSpace(selected) ? overflowAxes(selected.size, selected.rotation, room) : []
   const gaps = wallGaps(selected.position, selected.size, selected.rotation, room)
+  const insideSpace = Object.values(gaps).every((g) => g >= 0)
   const crossing = pairs.filter((pair) => pair.includes(selectedIndex)).map(([a, b]) => items[a === selectedIndex ? b : a].product.name)
   const otherCrossing = pairs.some((pair) => !pair.includes(selectedIndex))
+  const gapText = `왼쪽 ${mm(gaps.left)} · 오른쪽 ${mm(gaps.right)} · 안쪽 ${mm(gaps.back)} · 앞쪽 ${mm(gaps.front)}`
   const status = over.length
-    ? `‘${selected.product.name}’ 가구는 지금 방향으로 ${over.join('·')} 크기가 방보다 커요.`
+    ? `‘${selected.product.name}’ 가구는 지금 방향으로 ${over.join('·')} 크기가 ${photo ? '표시한 공간' : '방'}보다 커요.`
     : crossing.length
       ? `‘${selected.product.name}’ 가구가 다른 가구와 겹쳐요: ${crossing.map((n) => `‘${n}’`).join(', ')}`
-      : `‘${selected.product.name}’ 벽까지 거리: 왼쪽 ${mm(gaps.left)} · 오른쪽 ${mm(gaps.right)} · 안쪽 ${mm(gaps.back)} · 앞쪽 ${mm(gaps.front)}`
+      : !photo
+        ? `‘${selected.product.name}’ 벽까지 거리: ${gapText}`
+        : insideSpace
+          ? `‘${selected.product.name}’ 표시한 공간 가장자리까지: ${gapText}`
+          : `‘${selected.product.name}’ 표시한 공간 밖, 사진 속 바닥에 놓여 있어요. 다른 가구와 겹치지 않아요.`
   const takeShot = async () => {
     try {
       const blob = await captureRef.current?.()
@@ -117,10 +131,10 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
         <SceneBoundary>
           <Suspense fallback={<p className="muted pl-3d-wait" role="status">3D 화면을 준비하는 중이에요…</p>}>
             {photo
-              ? <PhotoRoomScene photo={photo} items={sceneItems} view={view} onView={setView} onMove={move} onSelect={setSelectedKey} captureRef={captureRef}
-                  label={`내 방 사진에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
+              ? <PhotoRoomScene photo={photo} area={area} items={sceneItems} view={view} onView={setView} onMove={move} onSelect={setSelectedKey} captureRef={captureRef}
+                  label={`내 방 사진에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}${particle(selected.product.name, '이에요/예요')}. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />
               : <RoomScene room={room} items={sceneItems} viewKey={viewKey} onMove={move} onSelect={setSelectedKey}
-                  label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}이에요. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
+                  label={`방에 가구 ${items.length}개를 놓은 3D 화면. 지금 고른 가구는 ${selected.product.name}${particle(selected.product.name, '이에요/예요')}. 아래 버튼으로 옮기고 돌릴 수 있어요.`} />}
           </Suspense>
         </SceneBoundary>
         <ModelDownloads />
@@ -187,7 +201,7 @@ export function RoomViewer({ room: sizeRoom, photo = null, option, product, layo
 
       <p className="pl-result-note">
         가구를 누르면 고를 수 있고, 끌면 옮겨져요. 빈 곳을 끌면 보는 방향이 바뀌어요.
-        {photo && ' 사진 한 장으로 만든 입체라 처음 각도 근처에서만 자연스럽고, 화면 속 크기는 참고용이에요. 들어가는지는 위의 규격 비교 결과로 확인해 주세요.'}
+        {photo && ' 네 모서리로 표시한 공간(초록 테두리)은 크기를 재는 기준이에요. 가구는 사진에 보이는 바닥 어디로든 옮길 수 있어요. 사진 한 장으로 만든 입체라 처음 각도 근처에서만 자연스럽고, 화면 속 크기는 참고용이에요. 들어가는지는 위의 규격 비교 결과로 확인해 주세요.'}
         {items.every((item) => item.option.modelUrl)
           ? ''
           : ` 크기는 실제 규격과 같고, 모양과 색은 비슷하게 만든 모형이에요. 자세한 디자인은 상품 사진을 확인해 주세요.${items.some((item) => item.product.type === '침대') ? ' 매트리스와 이불은 상품에 포함되지 않을 수 있어요.' : ''}${items.some((item) => !hasModel(item)) ? ' 모양을 만들 수 없는 가구는 실제 크기의 상자에 사진을 붙여 보여 드려요.' : ''}`}

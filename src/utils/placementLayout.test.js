@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
-import { clampToRoom, coverTexture, footprint, freeSpot, overflowAxes, overlappingPairs, overlaps, startPosition, wallGaps } from './placementLayout.js'
+import {
+  clampToArea, clampToRoom, coverTexture, footprint, freeSpot, nearestFreeSpot, overflowAxes, overlappingPairs, overlaps, roomArea, startPosition, wallGaps,
+} from './placementLayout.js'
 
 const room = { width: 3000, depth: 4000, height: 2400 }
 const sofa = { width: 2000, depth: 900, height: 800 }
@@ -73,4 +75,33 @@ it('새 가구는 다른 가구와 겹치지 않는 안쪽 빈자리에 둔다',
   expect(freeSpot(table, room, [])).toEqual({ x: 0, z: -1700 })
   // 방보다 크면 가운데
   expect(freeSpot({ width: 5000, depth: 600 }, room, [])).toEqual({ x: 0, z: 0 })
+})
+
+// ── 사진 방: 표시한 공간보다 넓은 바닥 범위 ──
+it('범위가 가운데에 있지 않아도 가구를 범위 안으로 맞춘다', () => {
+  const area = { minX: -3000, maxX: 1000, minZ: -2000, maxZ: 4000 }
+  expect(clampToArea({ x: -5000, z: 9000 }, sofa, 0, area)).toEqual({ x: -2000, z: 3550 })
+  expect(clampToArea({ x: 0, z: 0 }, sofa, 0, area)).toEqual({ x: 0, z: 0 })
+  expect(clampToRoom({ x: 5000, z: 0 }, sofa, 0, room)).toEqual(clampToArea({ x: 5000, z: 0 }, sofa, 0, roomArea(room)))
+})
+
+it('사진 방에 더 놓는 가구는 표시한 공간이 좁아도 첫 가구 옆 빈자리에 놓인다', () => {
+  // 표시한 공간은 600×600이지만 바닥은 넓게 보이는 경우
+  const area = { minX: -3000, maxX: 3000, minZ: -1500, maxZ: 3000 }
+  const first = { position: { x: 0, z: 0 }, size: sofa, rotation: 0 }
+  const chair = { width: 600, depth: 600, height: 800 }
+  const spot = nearestFreeSpot(chair, area, [first], first.position)
+  expect(overlaps({ position: spot, size: chair, rotation: 0 }, first)).toBe(false)
+  expect(Math.abs(spot.z)).toBeLessThan(400) // 앞뒤보다 옆으로 나란히
+  expect(Math.abs(spot.x)).toBeGreaterThanOrEqual(1300) // 소파(가로 2000)의 끝 + 의자 반
+  // 세 번째 가구도 앞 두 가구와 겹치지 않는다
+  const second = { position: spot, size: chair, rotation: 0 }
+  const third = nearestFreeSpot(chair, area, [first, second], first.position)
+  expect([first, second].some((o) => overlaps({ position: third, size: chair, rotation: 0 }, o))).toBe(false)
+})
+
+it('빈자리가 없으면 기준점(범위 안으로 맞춘 자리)에 놓는다', () => {
+  const area = { minX: -1000, maxX: 1000, minZ: -500, maxZ: 500 }
+  const first = { position: { x: 0, z: 0 }, size: sofa, rotation: 0 }
+  expect(nearestFreeSpot(sofa, area, [first], { x: 0, z: 0 })).toEqual({ x: 0, z: 0 })
 })

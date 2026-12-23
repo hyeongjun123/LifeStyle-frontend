@@ -8,6 +8,7 @@ import { Pager } from '../../components/common/Pager.jsx'
 import { ProductCard } from '../../components/product/ProductCard.jsx'
 import { useMemberRequest } from '../../hooks/useMemberRequest.js'
 import { sampleWishlist, toggleWish } from '../../wish/wishStore.js'
+import { particle } from '../../utils/particle.js'
 
 // U-01 찜 목록 (F-WIS-02·03). 최신순, 품절·판매 중지 상품도 표시. 하트를 누르면 찜 해제.
 // API: GET /api/wishlist?page=
@@ -38,7 +39,7 @@ export default function WishlistPage() {
 
       {removed && (
         <p className="notice my-undo" role="status">
-          ‘{removed.name}’을(를) 찜 목록에서 뺐어요.
+          ‘{removed.name}’{particle(removed.name, '을/를')} 찜 목록에서 뺐어요.
           <button type="button" className="link" onClick={() => change(removed, null)}>되돌리기</button>
         </p>
       )}

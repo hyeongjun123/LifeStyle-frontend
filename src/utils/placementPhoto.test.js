@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   boxRoomDepth, buildSurface, estimateFloorPose, parsePlacementResult, projectToPhoto,
-  readDepth, spaceFrame, toRoomPoint, writeDepth,
+  readDepth, spaceFrame, toRoomPoint, visibleFloorArea, writeDepth,
 } from './placementPhoto.js'
 
 // 카메라 1300mm 높이, 정면을 보는 카메라 앞 바닥 2500×1000mm (뒤 4000mm, 앞 3000mm)
@@ -125,5 +125,40 @@ describe('결과 읽기', () => {
 
   it('꼭 필요한 값이 빠지면 오류', () => {
     expect(() => parsePlacementResult({ ...raw, floor: null })).toThrow()
+  })
+})
+
+describe('사진에 보이는 바닥 범위', () => {
+  // 카메라 높이 1300mm, 바닥은 y = -1300 평면, 6000mm 앞에 벽. 표시한 공간은 카메라 앞 3500mm 가운데 2500×1000
+  const floor = { origin: [-1250, -1300, -4000], widthAxis: [1, 0, 0], depthAxis: [0, 0, 1], up: [0, 1, 0] }
+  const space = { width: 2500, depth: 1000, height: 2400 }
+  const camera = { horizontalFovDeg: 90 }
+  const image = { width: 800, height: 600 }
+  const [w, h] = [80, 60]
+  const values = new Uint16Array(w * h)
+  for (let py = 0; py < h; py += 1) {
+    for (let px = 0; px < w; px += 1) {
+      const yn = ((py + 0.5) / h - 0.5) * 2 * 0.75 // tanH = 1, 세로/가로 = 0.75
+      const floorDepth = yn > 0 ? 1300 / yn : Infinity
+      values[py * w + px] = Math.min(floorDepth, 6000) // 바닥이 벽보다 멀면 벽
+    }
+  }
+  const area = visibleFloorArea({ depth: { width: w, height: h, values }, floor, space, camera, image })
+
+  it('표시한 공간보다 넓은 바닥까지 범위에 넣고, 공간은 꼭 포함한다', () => {
+    expect(area.minX).toBeLessThan(-1250)
+    expect(area.maxX).toBeGreaterThan(1250)
+    expect(area.maxZ).toBeGreaterThan(500)
+  })
+
+  it('벽 쪽 점은 빼서, 안쪽으로는 벽(카메라 앞 6000mm = 방 좌표 z -2500)까지만 간다', () => {
+    expect(area.minZ).toBeGreaterThan(-2700)
+    expect(area.minZ).toBeLessThan(-2000)
+  })
+
+  it('바닥 점이 거의 없으면 표시한 공간만', () => {
+    const wall = new Uint16Array(w * h).fill(6000)
+    expect(visibleFloorArea({ depth: { width: w, height: h, values: wall }, floor, space, camera, image }))
+      .toEqual({ minX: -1250, maxX: 1250, minZ: -500, maxZ: 500 })
   })
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ServerNotReady } from '../../components/admin/ServerNotReady.jsx'
+import { useCart } from '../../cart/cartStore.js'
+import { AiLimitForm } from '../../components/admin/AiLimitForm.jsx'
 import { MyHead } from '../../components/common/MyHead.jsx'
 import { aiEnvSettings, aiPolicy, aiPolicyMeta, aiSpend, saveAiPolicy } from '../../data/sampleAdminOps.js'
 import { won } from '../../utils/format.js'
@@ -7,11 +8,20 @@ import { won } from '../../utils/format.js'
 // M-07 AI 운영 설정 (F-ADM-16). 회원 하루 한도·일일/월간 예산·검색 기준값을 바꾼다.
 // 비밀값·모델·처리 제한 시간·재시도는 서버 환경 설정이라 여기서 못 바꾸고 보기만 한다.
 // API: GET /api/admin/ai-policy · PUT /api/admin/ai-policy [{ policyCode, policyValue }] (음수·범위 밖은 400)
-// 서버에 아직 이 API가 없어서, 실제 로그인이면 예시 화면으로만 보여 주고 저장은 막는다(ServerNotReady). 샘플 로그인은 샘플로 동작한다
-const apis = ['GET /api/admin/ai-policy', 'PUT /api/admin/ai-policy']
+// 실제 로그인은 서버가 지키는 하루 한도(피팅·가구 배치)만 바꾼다(AiLimitForm). 샘플 로그인은 전체 화면을 샘플로 보여 준다
 const toForm = () => Object.fromEntries(aiPolicy.map((p) => [p.code, String(p.value)]))
 
 export default function AdminAiPolicyPage() {
+  if (useCart().source === 'sample') return <SamplePolicyPage />
+  return (
+    <div className="my-sub admin-page">
+      <MyHead eyebrow="AI Policy" title="AI 운영 설정" desc="회원이 하루에 쓸 수 있는 AI 기능 횟수를 정해요." />
+      <AiLimitForm />
+    </div>
+  )
+}
+
+function SamplePolicyPage() {
   const [values, setValues] = useState(toForm)
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
@@ -35,7 +45,6 @@ export default function AdminAiPolicyPage() {
   return (
     <form className="my-sub admin-page" onSubmit={handleSave} noValidate>
       <MyHead eyebrow="AI Policy" title="AI 운영 설정" desc={`AI 이용 한도와 예산, 검색 기준을 정해요. 마지막 변경 ${aiPolicyMeta.updatedAt} · ${aiPolicyMeta.updatedBy}`} />
-      <ServerNotReady apis={apis}>
       {notice && <p className="notice" role="status">{notice}</p>}
 
       <section className="admin-section" aria-labelledby="pol-spend">
@@ -83,7 +92,6 @@ export default function AdminAiPolicyPage() {
         <button type="button" className="btn secondary" disabled={!changed} onClick={() => { setValues(toForm()); setErrors({}) }}>되돌리기</button>
         <button type="submit" className="btn" disabled={!changed}>설정 저장</button>
       </div>
-      </ServerNotReady>
     </form>
   )
 }

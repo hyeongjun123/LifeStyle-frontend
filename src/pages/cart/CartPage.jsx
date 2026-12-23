@@ -7,6 +7,7 @@ import { totalQuantity, unitPrice } from '../../data/sampleCart.js'
 import { productPath } from '../../data/sampleProducts.js'
 import { usePageTitle } from '../../hooks/usePageTitle.js'
 import { won } from '../../utils/format.js'
+import { particle } from '../../utils/particle.js'
 
 // S-04 장바구니 (F-CRT-02 조회 · 03 수량 변경 · 04 삭제 · 05 구매 상품 선택·금액 확인).
 // 품절·판매 중지·재고 부족 항목은 표시하되 고를 수 없다 (재고 부족은 수량을 줄이면 고를 수 있다). 합계는 현재 단가 × 수량, 배송비는 의류·가구 모두 0원.
@@ -34,7 +35,7 @@ export default function CartPage() {
   const handleToggleAll = () => setUnchecked(allChecked ? new Set(buyable.map((i) => i.cartItemId)) : new Set())
   const remove = async (ids, what) => {
     if (!ids.length || removing) return
-    if (!window.confirm(`${what}을(를) 장바구니에서 삭제할까요?`)) return
+    if (!window.confirm(`${what}${particle(what, '을/를')} 장바구니에서 삭제할까요?`)) return
     setFailure('')
     setRemoving(true)
     try { await removeFromCart(ids) } catch (error) { setFailure(`삭제하지 못했어요. ${cartErrorMessage(error)}`) }
