@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthContext.jsx'
 import { openCart, useCart } from '../../cart/cartStore.js'
 import { useScrollPosition } from '../../hooks/useScrollPosition.js'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
+import { LogoutDialog } from './LogoutDialog.jsx'
 import { WishNotice } from './WishNotice.jsx'
 import { BagIcon, CloseIcon, HeartIcon, SearchIcon, UserIcon } from './Icons.jsx'
 import { AiQuotaSummary } from './AiQuotaSummary.jsx'
@@ -23,10 +24,11 @@ function ActiveOrderCount() {
 // 계정 메뉴: 사람 아이콘을 누르면 열린다. 바깥을 누르거나 Esc를 누르면 닫힌다.
 // 비회원은 안내 + 로그인/회원가입 버튼 하나(소셜 로그인이라 가입도 같은 버튼으로 시작), 회원은 이름·AI 남은 횟수·주문·찜·로그아웃. 관리자 페이지 버튼은 헤더에 따로 둔다.
 // 회원가입도 소셜 로그인으로 시작한다. 처음 로그인한 회원은 추가 정보 입력(/signup)으로 이동한다.
-function AccountMenu({ me, isMember, logout }) {
+function AccountMenu({ me, isMember }) {
   const location = useLocation()
   const wish = useWishState()
   const [open, setOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false) // 로그아웃 확인 창
   const ref = useRef(null)
 
   useEffect(() => {
@@ -60,7 +62,7 @@ function AccountMenu({ me, isMember, logout }) {
                   {wish.status === 'ready' && <span className="count muted-count"><span className="sr">, </span>{wish.ids.size}<span className="sr">개</span></span>}</Link></li>
               </ul>
               <ul>
-                <li><button type="button" onClick={() => { handleClose(); logout() }}>로그아웃</button></li>
+                <li><button type="button" onClick={() => { handleClose(); setLeaving(true) }}>로그아웃</button></li>
               </ul>
             </>
           ) : (
@@ -73,12 +75,13 @@ function AccountMenu({ me, isMember, logout }) {
           )}
         </div>
       )}
+      {leaving && <LogoutDialog onClose={() => setLeaving(false)} />}
     </div>
   )
 }
 
 function Header() {
-  const { me, isMember, isAdmin, logout } = useAuth()
+  const { me, isMember, isAdmin } = useAuth()
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
   const cartCount = totalQuantity(useCart().items) // 장바구니 배지: 담긴 상품의 총수량
@@ -124,7 +127,7 @@ function Header() {
             <BagIcon />
             {isMember && cartCount > 0 && <span className="cart-badge" aria-hidden="true">{cartCount > 99 ? '99+' : cartCount}</span>}
           </Link>
-          <AccountMenu me={me} isMember={isMember} logout={logout} />
+          <AccountMenu me={me} isMember={isMember} />
         </div>
       </div>
       {searchOpen && (

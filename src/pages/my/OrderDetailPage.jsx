@@ -60,7 +60,7 @@ export default function OrderDetailPage() {
                   <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 수정</Link>
                 </div>
               ) : i.reviewable && (
-                <Link className="btn" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 쓰기</Link>
+                <Link className="btn secondary" to={`/orders/${order.orderId}/items/${i.orderItemId}/review`}>리뷰 쓰기</Link>
               )}
             </li>
           ))}
