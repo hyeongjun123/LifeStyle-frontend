@@ -5,7 +5,7 @@
 
 ## 실행 방법
 
-**백엔드와 DB 없이도 샘플 데이터로 화면을 볼 수 있다.** (가구 배치는 아직 준비 중) Docker, Spring Boot, `.env`가 없어도 된다.
+**백엔드와 DB 없이도 샘플 데이터로 화면을 볼 수 있다.** (AI가 사진을 새로 만드는 기능은 백엔드가 있어야 한다) Docker, Spring Boot, `.env`가 없어도 된다.
 
 ### 1. 준비
 
@@ -18,7 +18,7 @@ node -v
 ### 2. 받기
 
 ```powershell
-git clone https://github.com/hyeongjun123/LifeStyle-frontend.git
+git clone -b develop https://github.com/hyeongjun123/LifeStyle-frontend.git
 cd LifeStyle-frontend
 ```
 
@@ -39,7 +39,7 @@ npm run dev
 
 로그인 화면 아래의 버튼을 쓴다 (개발 서버에서만 보임).
 
-- **샘플 회원으로 로그인**: 장바구니, 주문, 마이페이지, AI 검색, 가상 피팅
+- **샘플 회원으로 로그인**: 장바구니, 주문, 마이페이지, AI 검색, 가상 피팅, 가구 배치
 - **샘플 관리자로 로그인**: 헤더의 "관리자 페이지"
 
 새로고침하면 샘플 로그인과 바꾼 내용이 처음 상태로 돌아간다.
@@ -83,10 +83,14 @@ LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼�
 새로 추가된 더미 상품(225개)을 보려면 [`database/README.md`](database/README.md)의 순서대로 DB를 다시 넣는다.
 `/api`, `/oauth2`, `/login/oauth2`, `/images` 요청은 `http://localhost:8080`으로 넘어간다 (`vite.config.js`).
 
-구글 로그인은 끝난 뒤 `http://localhost:5173`으로 돌아온다. 구글 콘솔의 **승인된 리디렉션 URI**에
-`http://localhost:5173/login/oauth2/code/google`이 등록되어 있어야 한다.
+소셜 로그인은 끝난 뒤 `http://localhost:5173`으로 돌아온다. 아래 주소가 각 콘솔에 등록되어 있어야 한다.
 
-> 지금은 **메인의 상품, 상품 목록과 필터, 상품 상세, 리뷰 목록·쓰기·수정·삭제, 장바구니, 주문서와 결제, 주문 완료, 주문 내역·상세·취소, 찜, 배송지 관리, 회원 정보 조회·수정·탈퇴, 관리자 상품 목록·재고, 태그·주문·회원 관리**만 실제 API에 연결돼 있고, 나머지 화면은 샘플 데이터를 쓴다.
+- 구글 콘솔의 **승인된 리디렉션 URI**: `http://localhost:5173/login/oauth2/code/google`
+- 카카오 콘솔의 **Redirect URI**: `http://localhost:5173/login/oauth2/code/kakao`
+
+가구 배치의 "사진으로 방 만들기"는 AI 서버(포트 8000)도 켜져 있어야 한다. 방 크기로 만드는 3D 방은 AI 서버 없이 쓸 수 있다.
+
+> 쇼핑 화면(상품·리뷰·찜·장바구니·주문·회원), AI 화면(AI 검색·가상 피팅·가구 배치), 관리자 화면(대시보드·상품·회원·주문·태그·AI 데이터·AI 운영 설정)이 모두 실제 API에 연결돼 있다. 결제는 모의 결제다. 샘플 데이터는 샘플 로그인을 쓰거나, 백엔드가 꺼진 채로 상품 화면을 열 때만 나온다.
 
 ## 폴더 구조
 
@@ -100,7 +104,7 @@ LifeStyle-backend 저장소의 안내대로 DB와 백엔드(포트 8080)를 먼�
 | `src/api/` | 백엔드 요청. 업무별로 `productApi.js`처럼 나누고, `client.js`가 세션 쿠키, CSRF, 오류를 공통으로 처리 |
 | `src/auth/` | 로그인 상태 |
 | `src/cart/` | 장바구니 상태. 실제 회원은 서버 장바구니, 샘플 로그인은 샘플 장바구니를 쓴다 |
-| `src/data/` | API 연결 전 샘플 데이터. 가상 피팅 옷 종류는 `fittingSlots.js` |
+| `src/data/` | 샘플 로그인과 백엔드가 꺼졌을 때 쓰는 샘플 데이터. 가상 피팅 옷 종류는 `fittingSlots.js` |
 | `src/utils/` | 금액·날짜 표시, 입력 검사 등 공통 함수 |
 | `src/styles/global.css` | 전체 스타일 |
 | `sample-images/` | 개발용 샘플 상품 사진. `database/dummy/dummy.sql`의 상품과 짝이 맞고 배포 파일에는 들어가지 않는다 |
